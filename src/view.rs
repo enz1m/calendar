@@ -196,6 +196,24 @@ fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message>
         .into(),
         None => period_text.into(),
     };
+    let heading: Element<'_, Message> = if app.content_density() == Density::Phone {
+        // the titlebar's Today / ‹ / › on a phone, at the period they move
+        let nav = |icon: &'static str, label: &str, msg: Message| {
+            enz_toolbar_icon(icon, msg).tooltip(crate::l10n::tr(label)).into_element()
+        };
+        row![
+            container(heading).width(Length::Fill),
+            nav("chevron-left", "Previous period", Message::ShiftPeriod(-1)),
+            nav("calendar-check", "Today", Message::JumpToday),
+            nav("chevron-right", "Next period", Message::ShiftPeriod(1)),
+        ]
+        .mirrored(crate::l10n::rtl())
+        .align_y(Alignment::Center)
+        .width(Length::Fill)
+        .into()
+    } else {
+        heading
+    };
     let header = container(heading)
         .width(Length::Fill)
         .padding(Padding::from([

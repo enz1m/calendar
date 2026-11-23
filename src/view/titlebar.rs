@@ -50,7 +50,7 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
         .fluid_content(
             enzui_widgets::toolbar_icon::TitlebarAffordanceTokens::DEFAULT.effective_control_size(),
         )
-        .actions(titlebar_actions(), Message::ToggleTitlebarOverflow)
+        .actions(titlebar_actions(density == Density::Phone), Message::ToggleTitlebarOverflow)
         .action_dismiss(Message::CloseTitlebarOverflow)
         .overflow_open(app.titlebar_overflow_open)
         .action_overflow_trigger_id(titlebar_overflow_button_id())
@@ -59,7 +59,17 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
         .into_element()
 }
 
-fn titlebar_actions<'a>() -> Vec<TitlebarActionItem<'a, Message>> {
+/// On a phone the period navigation (Today, ‹, ›) sits beside the period label under the bar
+/// (`period_nav`), leaving the bar room for the view picker, search and New event at touch size.
+fn titlebar_actions<'a>(phone: bool) -> Vec<TitlebarActionItem<'a, Message>> {
+    if phone {
+        return vec![TitlebarActionItem::icon(
+            "calendar.new-event",
+            "plus",
+            crate::l10n::tr("New event"),
+            Message::NewEvent,
+        )];
+    }
     vec![
         TitlebarActionItem::icon(
             "calendar.today",
