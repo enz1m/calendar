@@ -97,6 +97,38 @@ impl App {
                     next.preference == enzui_widgets::nav_split::SidebarPreference::Hidden;
             }
             Message::DismissSidebar => self.nav.dismiss_overlay(),
+            // Phone Back: the top thing closes first (file chooser, menu, dialog or popover,
+            // sidebar drawer); with nothing open nothing redraws and the compositor leaves the app
+            Message::PhoneBack => {
+                if self.picker.fallback_is_open() {
+                    let generation = self.picker.generation();
+                    return self.update(Message::ChooserEvent(
+                        generation,
+                        enzui_widgets::file_chooser::FallbackEvent::Cancel,
+                    ));
+                }
+                if self.state.menu.is_open() {
+                    self.state.menu.close();
+                    return Task::none();
+                }
+                if self.state.overlay_focus.is_some() {
+                    return self.reduce_overlay_host(
+                        enzui_widgets::modal_host::ModalHostEvent::Dismissed(
+                            enzui_core::modal::DismissCause::Escape,
+                        ),
+                    );
+                }
+                if self.state.overlay != Overlay::None {
+                    self.state.overlay = Overlay::None;
+                    self.state.selected = None;
+                    return Task::none();
+                }
+                let before = self.nav;
+                self.nav.dismiss_overlay();
+                if self.nav == before {
+                    return Task::none();
+                }
+            }
 
             Message::OverlayEvent(event) => return self.reduce_overlay_host(event),
             Message::ImportEvents => {

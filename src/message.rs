@@ -36,6 +36,8 @@ pub(crate) enum Message {
     ToggleCalendar(String),
     SidebarState(enzui_widgets::nav_split::NavSplitState),
     DismissSidebar,
+    /// Phone: the system Back (Alt+Left from the compositor)
+    PhoneBack,
 
     OpenEditor(u64),
     OpenOccurrenceEditor {
@@ -199,6 +201,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::ToggleCalendar(..) => "ToggleCalendar",
             Self::SidebarState(..) => "SidebarState",
             Self::DismissSidebar => "DismissSidebar",
+            Self::PhoneBack => "PhoneBack",
             Self::OpenEditor(..) => "OpenEditor",
             Self::OpenOccurrenceEditor { .. } => "OpenOccurrenceEditor",
             Self::OpenDetails { .. } => "OpenDetails",

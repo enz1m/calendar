@@ -92,6 +92,10 @@ impl Picker {
     pub(crate) fn completion_subscription(&self) -> iced::Subscription<PortalWake> {
         self.session.subscription()
     }
+    /// The in-app (phone) chooser is on screen
+    pub(crate) fn fallback_is_open(&self) -> bool {
+        self.session.is_fallback_open()
+    }
     pub(crate) fn generation(&self) -> u64 {
         self.generation
     }

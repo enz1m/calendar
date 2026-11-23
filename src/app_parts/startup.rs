@@ -260,6 +260,13 @@ pub(super) fn boot_accepts(message: &Message) -> bool {
 
 pub(super) fn classify_event(event: &iced::Event, status: iced::event::Status) -> Option<Message> {
     let captured = matches!(status, iced::event::Status::Captured);
+    // phone Back, whatever widget took the key
+    if let iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, .. }) = event
+        && enzui_widgets::phone::is_phone()
+        && enzui_widgets::phone::is_back_key(key, *modifiers)
+    {
+        return Some(Message::PhoneBack);
+    }
     match event {
         iced::Event::Window(iced::window::Event::Resized(size)) => {
             Some(Message::WindowResized(size.width, size.height))
