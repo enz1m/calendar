@@ -222,11 +222,21 @@ fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message>
         ]));
     iced::widget::column![]
         .push(header)
-        .push(
-            container(main_pane(app, theme))
+        .push({
+            let pane: Element<'_, Message> = container(main_pane(app, theme))
                 .width(Length::Fill)
-                .height(Length::Fill),
-        )
+                .height(Length::Fill)
+                .into();
+            // Phone: a sideways swipe moves to the previous / next day, week or month (as the
+            // ‹ › buttons do), like Google Calendar
+            if app.content_density() == Density::Phone {
+                let (back, forward) = (Message::ShiftPeriod(-1), Message::ShiftPeriod(1));
+                let (prev, next) = if crate::l10n::rtl() { (forward, back) } else { (back, forward) };
+                enzui_widgets::phone::enz_swipe_pages(pane, Some(prev), Some(next))
+            } else {
+                pane
+            }
+        })
         .spacing(SpaceToken::Sm.px())
         .width(Length::Fill)
         .height(Length::Fill)
