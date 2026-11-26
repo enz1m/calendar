@@ -17,6 +17,12 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
             .aria_label(crate::l10n::tr("Calendar view"))
             .id(iced::advanced::widget::Id::new("calendar-view-selector"))
             .size(TextFieldSize::Sm)
+            // a phone's app bar: a plain "Week ⌄" (text and chevron), not a boxed field
+            .variant(if enzui_widgets::phone::is_phone() {
+                enzui_widgets::tokens::FieldVariant::Inline
+            } else {
+                enzui_widgets::tokens::FieldVariant::default()
+            })
             .radius(enzui_theme::text_defaults::shape_radius(|_| {
                 enzui_theme::RadiusStep::Full
             }))
