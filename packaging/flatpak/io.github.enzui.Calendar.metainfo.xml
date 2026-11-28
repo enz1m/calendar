@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.5" date="2026-11-28">
+      <description><p>Update enzUI and iced for more efficient redraws on supported Wayland systems and press-and-hold number controls.</p></description>
+    </release>
     <release version="0.1.4" date="2026-11-28">
       <description><p>Open Calendar without a background reminder warning in the Flatpak. The Reminders settings explain when reminders are delivered.</p></description>
     </release>
