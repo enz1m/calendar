@@ -99,6 +99,7 @@ impl ReminderLog {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Due {
     pub key: ReminderKey,
+    pub display_date: Date,
     pub title: String,
     pub start_minute: i32,
     pub all_day: bool,
@@ -141,8 +142,9 @@ pub(crate) fn plan<'a>(
             event.start_minute.get()
         };
         // An alert in (floor, now] comes from a start in (floor + lead, now + lead].
-        let first_day = (floor + lead).div_euclid(MINUTES_PER_DAY);
-        let last_day = (now + lead).div_euclid(MINUTES_PER_DAY);
+        let zone_range = if event.series_zone.is_some() { 2 } else { 0 };
+        let first_day = (floor + lead).div_euclid(MINUTES_PER_DAY) - zone_range;
+        let last_day = (now + lead).div_euclid(MINUTES_PER_DAY) + zone_range;
         for day in first_day..=last_day {
             let Ok(day) = i32::try_from(day) else {
                 continue;
@@ -151,7 +153,11 @@ pub(crate) fn plan<'a>(
             if !event.occurs_on(date) {
                 continue;
             }
-            let at = abs_minute(date, start_minute) - lead;
+            // Around a local fold, compare zoned alarms by their UTC instant.
+            let at = event.source_start_utc(date).map_or_else(
+                || abs_minute(date, start_minute) - lead,
+                |utc| utc - lead + offset_now,
+            );
             if at <= floor || at > now {
                 continue;
             }
@@ -162,10 +168,12 @@ pub(crate) fn plan<'a>(
             if log.has_fired(key) {
                 continue;
             }
+            let occurrence = event.occurrence_on(date);
             eligible.push(Due {
                 key,
+                display_date: occurrence.date,
                 title: event.title.clone(),
-                start_minute,
+                start_minute: occurrence.start_minute.get(),
                 all_day: event.all_day,
                 at,
                 from_snooze: false,
@@ -186,10 +194,12 @@ pub(crate) fn plan<'a>(
             {
                 continue;
             }
+            let occurrence = event.occurrence_on(snoozed.key.on);
             eligible.push(Due {
                 key: snoozed.key,
+                display_date: occurrence.date,
                 title: event.title.clone(),
-                start_minute,
+                start_minute: occurrence.start_minute.get(),
                 all_day: event.all_day,
                 at: snoozed.until_utc + offset_now,
                 from_snooze: true,
@@ -221,7 +231,11 @@ pub(crate) fn plan<'a>(
 }
 
 pub(crate) fn occurrence_utc_minute(event: &Event, on: Date) -> Option<i64> {
-    let wall = abs_minute(on, event.start_minute.get()) - i64::from(event.alert?);
+    let lead = i64::from(event.alert?);
+    if event.series_zone.is_some() {
+        return Some(event.source_start_utc(on)? - lead);
+    }
+    let wall = abs_minute(on, event.start_minute.get()) - lead;
     if let Some((start_offset, _)) = event.tz_anchor.offsets() {
         return Some(wall - i64::from(start_offset));
     }
@@ -263,10 +277,12 @@ pub(crate) fn apply_claimed(state: &mut AppState, key: ReminderKey) -> Claim {
     if due_at < now_utc.saturating_sub(MISSED_WINDOW_MINUTES) {
         return Claim::Stale;
     }
+    let occurrence = event.occurrence_on(key.on);
     let due = Due {
         key,
+        display_date: occurrence.date,
         title: event.title.clone(),
-        start_minute: event.start_minute.get(),
+        start_minute: occurrence.start_minute.get(),
         all_day: event.all_day,
         at: due_at,
         from_snooze: snoozed_until.is_some(),
@@ -324,7 +340,7 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
 
 #[must_use]
 pub(crate) fn reminder_when(due: &Due, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
-    let date = crate::model::date_label(due.key.on);
+    let date = crate::model::date_label(due.display_date);
     if due.all_day {
         format!("{date} · {}", crate::l10n::tr("All day"))
     } else {

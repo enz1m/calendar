@@ -98,6 +98,47 @@ pub(super) fn wallclock_endpoints(event: &Event) -> (Date, Date, MinuteOfDay, Mi
     )
 }
 
+// The editor displays the desktop clock. Translate a series edit back into its source clock.
+fn store_source_time(draft: &mut Event, original: &Event, on: Date) {
+    draft.occurrence_date = None;
+    let Some(mut series) = original.series_zone.clone() else {
+        return;
+    };
+    draft.tz_anchor = model::TzAnchor::Floating;
+    if draft.all_day || draft.recurrence == model::Recurrence::None {
+        draft.series_zone = None;
+        return;
+    }
+    let projected = original.occurrence_on(on);
+    if wallclock_endpoints(draft) == wallclock_endpoints(&projected) {
+        draft.date = on;
+        draft.end_date = on.add_days(original.span_days());
+        draft.start_minute = original.start_minute;
+        draft.end_minute = original.end_minute;
+    } else {
+        let to_utc = |date: Date, minute: MinuteOfDay, offset: i32| {
+            let wall = crate::reminders::abs_minute(date, minute.get());
+            match crate::sysclock::local_minute_to_utc(wall) {
+                crate::sysclock::LocalInstant::Utc(utc)
+                | crate::sysclock::LocalInstant::Ambiguous(utc) => utc,
+                crate::sysclock::LocalInstant::Unresolvable => wall - i64::from(offset),
+            }
+        };
+        let (start_offset, end_offset) = projected.tz_anchor.offsets().unwrap_or_default();
+        let start = to_utc(draft.date, draft.start_minute, start_offset);
+        let end = to_utc(draft.end_date, draft.end_minute, end_offset).max(start);
+        let source_time = |utc| {
+            let wall = utc + i64::from(series.zone.offset_at_utc(utc).unwrap_or_default());
+            let (date, minute) = crate::ics::split_wall_minute(wall);
+            (date, MinuteOfDay::new(minute))
+        };
+        (draft.date, draft.start_minute) = source_time(start);
+        (draft.end_date, draft.end_minute) = source_time(end);
+        series.duration = i32::try_from(end - start).ok();
+    }
+    draft.series_zone = Some(series);
+}
+
 // Moving either endpoint retires its fixed-UTC anchor: an ambiguous local fold has no unique
 // inverse.
 pub(super) fn retire_anchor_on_wallclock_change(
@@ -195,6 +236,15 @@ pub(super) fn apply_edit_to_this_occurrence(
     draft.recurrence_until = None;
     draft.recurrence_count = None;
     draft.exceptions.clear();
+    if draft.series_zone.take().is_some()
+        && let Some(original) = state.event(pending.event_id)
+    {
+        retire_anchor_on_wallclock_change(
+            &mut draft,
+            wallclock_endpoints(&original.occurrence_on(pending.occurrence)),
+        );
+    }
+    draft.occurrence_date = None;
     state.focus = draft.date;
     state.selected = Some(new_id);
     state.publish_toast(
@@ -215,6 +265,8 @@ pub(super) fn apply_edit_to_following_occurrences(
     let Some(original) = state.event(pending.event_id).cloned() else {
         return;
     };
+    let displayed_date = draft.date;
+    store_source_time(&mut draft, &original, pending.occurrence);
     let delta = draft.date.to_days() - pending.occurrence.to_days();
     let ordinal = occurrence_ordinal(&original, pending.occurrence).unwrap_or(1);
     // Reserve the successor identity before truncating the original series.
@@ -256,7 +308,7 @@ pub(super) fn apply_edit_to_following_occurrences(
         }
     }
 
-    state.focus = draft.date;
+    state.focus = displayed_date;
     state.selected = Some(new_id);
     state.publish_toast(
         crate::l10n::format(
@@ -277,6 +329,7 @@ pub(super) fn apply_edit_to_all_occurrences(
         return;
     };
     let edited_occurrence_date = draft.date;
+    store_source_time(&mut draft, &original, pending.occurrence);
     let delta = draft.date.to_days() - pending.occurrence.to_days();
     let span = draft.span_days();
     draft.id = original.id;

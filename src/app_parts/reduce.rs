@@ -392,7 +392,14 @@ impl App {
                                 s.pending_recurrence_edit = None;
                                 if let Some(e) = s.event(key.event_id).cloned() {
                                     s.selected = Some(key.event_id);
-                                    s.set_overlay(Overlay::Editor(Box::new(e)));
+                                    if e.series_zone.is_some() {
+                                        s.editing_occurrence = Some(key.on);
+                                        s.set_overlay(Overlay::Editor(Box::new(
+                                            e.occurrence_on(key.on),
+                                        )));
+                                    } else {
+                                        s.set_overlay(Overlay::Editor(Box::new(e)));
+                                    }
                                 }
                             }
                             notify::ReminderAction::Snooze => {

@@ -57,8 +57,16 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
             s.menu.close();
             s.editing_occurrence = None;
             s.pending_recurrence_edit = None;
-            if let Some(e) = s.event(id).cloned() {
+            if let Some(mut e) = s.event(id).cloned() {
                 s.selected = Some(id);
+                if e.series_zone.is_some()
+                    && let Some(occurrence) = e
+                        .next_display_occurrence(s.focus)
+                        .or_else(|| e.next_occurrence(e.date).map(|on| e.occurrence_on(on)))
+                {
+                    s.editing_occurrence = occurrence.occurrence_date;
+                    e = occurrence;
+                }
                 s.set_overlay(Overlay::Editor(Box::new(e)));
             }
         }
@@ -391,6 +399,10 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                         title: e.title.clone(),
                     }));
                 } else {
+                    if e.occurrence_date.is_some() {
+                        e.series_zone = None;
+                        e.occurrence_date = None;
+                    }
                     if let Some(before) = s.event(e.id).map(wallclock_endpoints) {
                         retire_anchor_on_wallclock_change(&mut e, before);
                     }
@@ -519,10 +531,12 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
             s.search_query.clear();
             if let Some(e) = s.event(id).cloned() {
                 s.view = View::Day;
-                let on = e.next_occurrence(s.today).unwrap_or(e.date);
-                s.focus = on;
-                s.focus_mini_day(on);
-                open_details_overlay(s, id, Some(on), None);
+                let next = e
+                    .next_display_occurrence(s.today)
+                    .unwrap_or_else(|| e.occurrence_on(e.date));
+                s.focus = next.date;
+                s.focus_mini_day(next.date);
+                open_details_overlay(s, id, Some(next.occurrence_key()), None);
             }
         }
 

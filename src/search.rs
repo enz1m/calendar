@@ -84,15 +84,15 @@ fn entries(state: &AppState) -> Vec<Entry> {
     let time_format = state.time_format();
     for offset in 0..HORIZON_DAYS {
         let date = state.today.add_days(offset);
-        for (event, _) in state.occurrences_on(date) {
+        for event in state.events_on(date) {
             if event.title.trim().is_empty() {
                 continue;
             }
             out.push(Entry {
-                id: result_id(event, date),
+                id: result_id(&event, event.occurrence_date.unwrap_or(date)),
                 folded: enzui_core::text_fold::fold(&event.title),
                 title: event.title.clone(),
-                when: when(event, date, &time_format),
+                when: when(&event, date, &time_format),
             });
         }
     }
@@ -148,13 +148,16 @@ fn search(entries: &[Entry], query: &SearchQuery) -> Vec<SearchResult> {
         .collect()
 }
 
-pub(crate) fn messages_for(request: &SearchRequest) -> Vec<Message> {
+pub(crate) fn messages_for(state: &AppState, request: &SearchRequest) -> Vec<Message> {
     match request {
         SearchRequest::Open { id, .. } => parse_result_id(id)
             .map(|(id, date)| {
+                let display_date = state
+                    .event(id)
+                    .map_or(date, |event| event.occurrence_on(date).date);
                 vec![
                     Message::SelectView(crate::model::View::Day),
-                    Message::JumpTo(date),
+                    Message::JumpTo(display_date),
                     Message::OpenDetails {
                         id,
                         on: Some(date),
@@ -190,10 +193,13 @@ mod tests {
         };
         let found = search(&lock(&index.entries), &query);
         assert_eq!(found.len(), 2);
-        for message in messages_for(&SearchRequest::Open {
-            id: found[1].id().to_owned(),
-            query: String::new(),
-        }) {
+        for message in messages_for(
+            &state,
+            &SearchRequest::Open {
+                id: found[1].id().to_owned(),
+                query: String::new(),
+            },
+        ) {
             drop(crate::reducer::reduce_state(&mut state, message));
         }
         assert_eq!(state.focus, date.add_days(7));

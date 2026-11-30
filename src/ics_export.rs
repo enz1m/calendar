@@ -21,6 +21,15 @@ fn serialize_events<'a>(
     lines.push("VERSION:2.0".to_owned());
     lines.push(format!("PRODID:{PRODID}"));
     lines.push("CALSCALE:GREGORIAN".to_owned());
+    let mut components = std::collections::BTreeSet::new();
+    for event in &events {
+        if let Some(series) = &event.series_zone
+            && let Some(component) = &series.component
+            && components.insert(component.as_ref())
+        {
+            lines.extend(component.lines().map(str::to_owned));
+        }
+    }
     for event in &events {
         write_vevent(&mut lines, event, &events, stamp, &mut omissions);
     }
@@ -151,6 +160,13 @@ fn write_vevent(
             .unwrap_or(e);
         if series.all_day {
             lines.push(format!("RECURRENCE-ID;VALUE=DATE:{}", fmt_date(rid)));
+        } else if let Some(zone) = &series.series_zone {
+            lines.push(zoned_property(
+                "RECURRENCE-ID",
+                zone,
+                rid,
+                series.start_minute.get(),
+            ));
         } else {
             let (start_offset, _) = series.tz_anchor.offsets().unwrap_or((0, 0));
             lines.push(format!(
@@ -173,6 +189,24 @@ fn write_vevent(
             lines.push(format!(
                 "DTEND;VALUE=DATE:{}",
                 fmt_date(e.end_date.add_days(1))
+            ));
+        }
+    } else if let Some(zone) = &e.series_zone {
+        lines.push(zoned_property(
+            "DTSTART",
+            zone,
+            e.date,
+            e.start_minute.get(),
+        ));
+        if let (Some(start), Some(duration)) = (e.source_start_utc(e.date), zone.duration) {
+            let (date, minute) = crate::ics::split_wall_minute(start + i64::from(duration));
+            lines.push(format!("DTEND:{}", fmt_datetime(date, minute, true)));
+        } else {
+            lines.push(zoned_property(
+                "DTEND",
+                zone,
+                e.end_date,
+                e.end_minute.get(),
             ));
         }
     } else {
@@ -246,15 +280,24 @@ fn write_vevent(
         })
         .collect();
     if !exdates.is_empty() {
+        let zone = e.series_zone.as_ref();
         let dates = exdates
             .iter()
-            .map(|&date| fmt_recurrence_date(date, occurrence_minute))
+            .map(|&date| {
+                if let Some(zone) = zone {
+                    fmt_datetime(date, e.start_minute.get(), zone.id == "UTC")
+                } else {
+                    fmt_recurrence_date(date, occurrence_minute)
+                }
+            })
             .collect::<Vec<_>>()
             .join(",");
-        let property = if occurrence_minute.is_some() {
-            "EXDATE"
+        let property = if let Some(zone) = zone.filter(|zone| zone.id != "UTC") {
+            format!("EXDATE;TZID={}", zone_parameter(&zone.id))
+        } else if occurrence_minute.is_some() || zone.is_some() {
+            "EXDATE".to_owned()
         } else {
-            "EXDATE;VALUE=DATE"
+            "EXDATE;VALUE=DATE".to_owned()
         };
         lines.push(format!("{property}:{dates}"));
     }
@@ -263,6 +306,26 @@ fn write_vevent(
     }
 
     lines.push("END:VEVENT".to_owned());
+}
+
+fn zone_parameter(id: &str) -> String {
+    if id.contains(' ') {
+        format!("\"{id}\"")
+    } else {
+        id.to_owned()
+    }
+}
+
+fn zoned_property(name: &str, zone: &crate::ics::SeriesZone, date: Date, minute: i32) -> String {
+    if zone.id == "UTC" && zone.component.is_none() {
+        format!("{name}:{}", fmt_datetime(date, minute, true))
+    } else {
+        format!(
+            "{name};TZID={}:{}",
+            zone_parameter(&zone.id),
+            fmt_datetime(date, minute, false)
+        )
+    }
 }
 
 fn write_valarm(lines: &mut Vec<String>, e: &Event, minutes: i32) {
@@ -323,11 +386,14 @@ fn rrule_line(e: &Event, occurrence_minute: Option<i32>) -> Option<String> {
     }
     // UNTIL takes precedence over COUNT if both are present in recovered data.
     if let Some(until) = e.recurrence_until {
-        let _ = write!(
-            rule,
-            ";UNTIL={}",
-            fmt_recurrence_date(until, occurrence_minute)
+        let value = e.source_start_utc(until).map_or_else(
+            || fmt_recurrence_date(until, occurrence_minute),
+            |utc| {
+                let (date, minute) = crate::ics::split_wall_minute(utc);
+                fmt_datetime(date, minute, true)
+            },
         );
+        let _ = write!(rule, ";UNTIL={}", value);
     } else if let Some(count) = e.recurrence_count {
         let _ = write!(rule, ";COUNT={}", count.max(1));
     }

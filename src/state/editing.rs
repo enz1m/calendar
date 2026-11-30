@@ -20,31 +20,19 @@ impl AppState {
 
     #[must_use]
     pub(crate) fn events_on(&self, date: Date) -> Vec<Event> {
-        self.occurrences_on(date)
-            .into_iter()
-            .map(|(event, start)| event.occurrence_on(start))
-            .collect()
-    }
-
-    #[must_use]
-    pub(crate) fn occurrences_on(&self, date: Date) -> Vec<(&Event, Date)> {
-        let mut out: Vec<_> = self
+        let mut out: Vec<Event> = self
             .events
             .iter()
             .filter(|e| self.is_visible(e))
-            .flat_map(|e| {
-                e.occurrence_starts_intersecting(date, date)
-                    .into_iter()
-                    .map(move |start| (e, start))
-            })
+            .flat_map(|e| e.occurrences_intersecting(date, date))
             .collect();
-        out.sort_by_key(|(e, start)| {
-            let visible_start = if *start < date {
+        out.sort_by_key(|e| {
+            let visible_start = if e.date < date {
                 0
             } else {
                 e.start_minute.get()
             };
-            (!e.all_day, visible_start, e.id, *start)
+            (!e.all_day, visible_start, e.id, e.occurrence_key())
         });
         out
     }
@@ -65,11 +53,15 @@ impl AppState {
     pub(crate) fn has_events_on(&self, date: Date) -> bool {
         self.events.iter().any(|e| {
             self.is_visible(e)
-                && crate::recurrence::has_occurrence_in_range(
-                    e,
-                    date.add_days(-e.span_days()),
-                    date,
-                )
+                && if e.series_zone.is_some() {
+                    !e.occurrence_starts_intersecting(date, date).is_empty()
+                } else {
+                    crate::recurrence::has_occurrence_in_range(
+                        e,
+                        date.add_days(-e.span_days()),
+                        date,
+                    )
+                }
         })
     }
 
@@ -250,6 +242,14 @@ impl AppState {
         // span.
         for mut ev in parents.into_iter().chain(overrides) {
             calendar_id.clone_into(&mut ev.calendar_id);
+            if let (Some(uid), Some(date)) = (&ev.uid, ev.recurrence_id) {
+                ev.recurrence_id = Some(self.imported_recurrence_date(
+                    calendar_id,
+                    uid,
+                    date,
+                    &parsed.recurrence_instants,
+                ));
+            }
             if ev.tz_anchor.is_anchored() {
                 let start_offset =
                     crate::sysclock::local_offset_at_utc(ev.date, ev.start_minute.get());
@@ -283,10 +283,34 @@ impl AppState {
             report.added += 1;
         }
         for (uid, date) in &parsed.cancelled_occurrences {
-            self.except_series_occurrence(calendar_id, uid, *date);
+            let date =
+                self.imported_recurrence_date(calendar_id, uid, *date, &parsed.recurrence_instants);
+            self.except_series_occurrence(calendar_id, uid, date);
         }
 
         report
+    }
+
+    fn imported_recurrence_date(
+        &self,
+        calendar_id: &str,
+        uid: &str,
+        date: Date,
+        instants: &std::collections::BTreeMap<(String, Date), i64>,
+    ) -> Date {
+        let Some(&instant) = instants.get(&(uid.to_owned(), date)) else {
+            return date;
+        };
+        self.events
+            .iter()
+            .find(|event| {
+                event.calendar_id == calendar_id
+                    && event.recurrence_id.is_none()
+                    && event.uid.as_deref() == Some(uid)
+                    && event.series_zone.is_some()
+            })
+            .and_then(|event| event.series_zone.as_ref()?.date_at(instant))
+            .unwrap_or(date)
     }
 
     fn except_series_occurrence(&mut self, calendar_id: &str, uid: &str, date: Date) {

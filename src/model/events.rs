@@ -28,6 +28,9 @@ pub(crate) struct Event {
     pub recurrence_raw: Option<String>,
     pub uid: Option<String>,
     pub recurrence_id: Option<Date>,
+    pub series_zone: Option<crate::ics::SeriesZone>,
+    // Set on a projected occurrence only. Actions keep the source date as their identity.
+    pub occurrence_date: Option<Date>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
@@ -86,6 +89,8 @@ impl Event {
             recurrence_raw: None,
             uid: None,
             recurrence_id: None,
+            series_zone: None,
+            occurrence_date: None,
         }
     }
 
@@ -226,11 +231,72 @@ impl Event {
 
     #[must_use]
     pub(crate) fn occurrence_on(&self, date: Date) -> Self {
+        self.project_occurrence(date, &crate::ics::SystemZone)
+    }
+
+    pub(crate) fn occurrence_key(&self) -> Date {
+        self.occurrence_date.unwrap_or(self.date)
+    }
+
+    pub(crate) fn source_start_utc(&self, date: Date) -> Option<i64> {
+        self.series_zone
+            .as_ref()?
+            .zone
+            .local_to_utc(crate::reminders::abs_minute(date, self.start_minute.get()))
+    }
+
+    pub(crate) fn project_occurrence(&self, date: Date, local: &dyn crate::ics::LocalZone) -> Self {
         let end_date = date.add_days(self.span_days());
-        Self {
+        let mut event = Self {
             date,
             end_date,
             ..self.clone()
+        };
+        if let Some(series) = &self.series_zone
+            && let Some(start) = self.source_start_utc(date)
+        {
+            let end = series
+                .duration
+                .map(|minutes| start + i64::from(minutes))
+                .or_else(|| {
+                    series.zone.local_to_utc(crate::reminders::abs_minute(
+                        end_date,
+                        self.end_minute.get(),
+                    ))
+                });
+            let end = end.unwrap_or(start).max(start);
+            let (start_date, start_minute) = crate::ics::split_wall_minute(start);
+            let (end_date, end_minute) = crate::ics::split_wall_minute(end);
+            event.date = start_date;
+            event.end_date = end_date;
+            event.start_minute = MinuteOfDay::new(start_minute);
+            event.end_minute = MinuteOfDay::new(end_minute);
+            event.anchor_utc_to_local(local.offset_at_utc(start), local.offset_at_utc(end));
+            // An end at midnight remains part of the start day's span.
+            if event.end_minute.get() == 0 && event.end_date > event.date {
+                event.end_date = event.end_date.add_days(-1);
+                event.end_minute = MinuteOfDay::new(MINUTES_PER_DAY);
+            }
+            event.recurrence_until = self.recurrence_until;
+            event.exceptions.clone_from(&self.exceptions);
+            event.occurrence_date = Some(date);
+        }
+        event
+    }
+
+    pub(crate) fn next_display_occurrence(&self, date: Date) -> Option<Self> {
+        let lookback = if self.series_zone.is_some() { 2 } else { 0 };
+        let mut on = self.next_occurrence(date.add_days(-lookback))?;
+        loop {
+            let projected = self.occurrence_on(on);
+            if projected.date >= date {
+                return Some(projected);
+            }
+            let next = self.next_occurrence(on.add_days(1))?;
+            if next <= on {
+                return None;
+            }
+            on = next;
         }
     }
 
@@ -239,10 +305,17 @@ impl Event {
         if end < start {
             return Vec::new();
         }
-        let first_start = start.add_days(-self.span_days());
-        crate::recurrence::occurrences_in_range(self, first_start, end)
+        let zone_range = if self.series_zone.is_some() { 2 } else { 0 };
+        let first_start = start.add_days(-self.span_days().saturating_add(zone_range));
+        crate::recurrence::occurrences_in_range(self, first_start, end.add_days(zone_range))
             .into_iter()
-            .filter(|date| date.add_days(self.span_days()) >= start)
+            .filter(|&date| {
+                if self.series_zone.is_none() {
+                    return date.add_days(self.span_days()) >= start;
+                }
+                let projected = self.occurrence_on(date);
+                projected.date <= end && projected.end_date >= start
+            })
             .collect()
     }
 

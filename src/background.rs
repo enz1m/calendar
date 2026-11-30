@@ -92,9 +92,12 @@ impl App {
         if !launched && searches.is_empty() {
             return Task::none();
         }
-        let mut tasks: Vec<Task<Message>> = searches
+        let messages: Vec<_> = searches
             .iter()
-            .flat_map(|activation| crate::search::messages_for(&activation.request))
+            .flat_map(|activation| crate::search::messages_for(&self.state, &activation.request))
+            .collect();
+        let mut tasks: Vec<Task<Message>> = messages
+            .into_iter()
             .map(|message| self.update(message))
             .collect();
         let contexts = calls

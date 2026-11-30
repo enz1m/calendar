@@ -111,7 +111,7 @@ pub(crate) fn blocks_for_dates(
                 usize::try_from(visible_end.to_days() - first.to_days()).unwrap_or(start_col);
             // Occurrence keys use the start date rather than continuation dates to avoid duplicate
             // announcements.
-            let Some(key) = app.schedule_block_id(e.id, e.date) else {
+            let Some(key) = app.schedule_block_id(e.id, e.occurrence_key()) else {
                 continue;
             };
             let id = EventId(key);

@@ -137,6 +137,20 @@ pub(crate) struct EventRec {
         deserialize_with = "bounded::short_option_string"
     )]
     pub recurrence_id: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "bounded::short_option_string"
+    )]
+    pub series_tzid: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "bounded::text_option_string"
+    )]
+    pub series_vtimezone: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub series_duration_minutes: Option<i32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -292,6 +306,12 @@ fn event_to_rec(e: &Event) -> EventRec {
         recurrence_raw: e.recurrence_raw.clone(),
         uid: e.uid.clone(),
         recurrence_id: e.recurrence_id.map(date_to_iso),
+        series_tzid: e.series_zone.as_ref().map(|series| series.id.clone()),
+        series_vtimezone: e
+            .series_zone
+            .as_ref()
+            .and_then(|series| series.component.as_deref().map(str::to_owned)),
+        series_duration_minutes: e.series_zone.as_ref().and_then(|series| series.duration),
     }
 }
 
@@ -372,6 +392,14 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
         recurrence_raw: r.recurrence_raw.clone(),
         uid: r.uid.clone(),
         recurrence_id: r.recurrence_id.as_deref().and_then(date_from_iso),
+        series_zone: r.series_tzid.as_deref().and_then(|id| {
+            crate::ics::SeriesZone::restore(
+                id,
+                r.series_vtimezone.as_deref(),
+                r.series_duration_minutes,
+            )
+        }),
+        occurrence_date: None,
     })
 }
 

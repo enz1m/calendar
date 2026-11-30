@@ -348,6 +348,7 @@ pub(super) fn apply_startup_overrides(state: &mut AppState) {
                                     event_id: ev.id,
                                     on: state.today,
                                 },
+                                display_date: state.today,
                                 title: ev.title.clone(),
                                 start_minute: ev.start_minute.get(),
                                 all_day: ev.all_day,

@@ -1,5 +1,6 @@
 //! iCalendar TZID resolution: embedded VTIMEZONE rules, IANA names and Windows zone names.
 
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use enzui_core::civil_date::{Date, Weekday};
@@ -8,6 +9,54 @@ use super::recurrence::parse_byday_token;
 use super::{Prop, eq_prop, find_end, parse_date_prefix, parse_utc_offset};
 
 const MINUTES_PER_DAY: i64 = 1440;
+const MAX_ZONE_COMPONENT_BYTES: usize = 16 * 1024;
+
+/// A recurring event keeps its wall clock and recurrence dates in this source zone.
+#[derive(Debug, Clone)]
+pub(crate) struct SeriesZone {
+    pub(crate) zone: Zone,
+    pub(crate) id: String,
+    pub(crate) component: Option<Arc<str>>,
+    pub(crate) duration: Option<i32>,
+}
+
+impl PartialEq for SeriesZone {
+    fn eq(&self, other: &Self) -> bool {
+        (&self.id, &self.component, self.duration) == (&other.id, &other.component, other.duration)
+    }
+}
+
+impl Hash for SeriesZone {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        (&self.id, &self.component, self.duration).hash(state);
+    }
+}
+
+impl SeriesZone {
+    pub(crate) fn restore(
+        id: &str,
+        component: Option<&str>,
+        duration: Option<i32>,
+    ) -> Option<Self> {
+        let table = component.map(|value| {
+            let lines = value.lines().map(str::to_owned).collect::<Vec<_>>();
+            ZoneTable::from_lines(&lines)
+        });
+        let mut series = match table {
+            Some(table) => table.series(id)?,
+            None => ZoneTable::empty().series(id)?,
+        };
+        series.duration = duration.filter(|minutes| *minutes >= 0);
+        Some(series)
+    }
+
+    pub(crate) fn date_at(&self, utc: i64) -> Option<Date> {
+        let wall = utc + i64::from(self.zone.offset_at_utc(utc)?);
+        Some(Date::from_days(
+            i32::try_from(wall.div_euclid(MINUTES_PER_DAY)).ok()?,
+        ))
+    }
+}
 
 /// A source time zone that maps wall-clock minutes to UTC minutes.
 #[derive(Debug, Clone)]
@@ -72,7 +121,7 @@ fn civil_from_minute(local: i64) -> Option<jiff::civil::DateTime> {
 
 /// The zones a file declares, resolved by TZID.
 pub(crate) struct ZoneTable {
-    declared: Vec<(String, Option<Zone>)>,
+    declared: Vec<(String, Option<Zone>, Option<Arc<str>>)>,
 }
 
 impl ZoneTable {
@@ -90,7 +139,14 @@ impl ZoneTable {
                 && let Some(end) = find_end(lines, i + 1, "VTIMEZONE")
             {
                 if let Some((id, zone)) = parse_vtimezone(&lines[i + 1..end]) {
-                    declared.push((id, zone.map(|rules| Zone::Rules(Arc::new(rules)))));
+                    let component = zone
+                        .as_ref()
+                        .and_then(|_| clean_component(&id, &lines[i + 1..end]));
+                    declared.push((
+                        id,
+                        zone.map(|rules| Zone::Rules(Arc::new(rules))),
+                        component,
+                    ));
                 }
                 i = end + 1;
                 continue;
@@ -107,13 +163,92 @@ impl ZoneTable {
         if let Some(zone) = self
             .declared
             .iter()
-            .find(|(id, _)| id == tzid)
-            .and_then(|(_, zone)| zone.clone())
+            .find(|(id, ..)| id == tzid)
+            .and_then(|(_, zone, _)| zone.clone())
         {
             return Some(zone);
         }
         resolve_name(tzid)
     }
+
+    pub(crate) fn series(&self, id: &str) -> Option<SeriesZone> {
+        let id = id.trim();
+        if let Some((_, Some(zone), Some(component))) =
+            self.declared.iter().find(|(key, ..)| key == id)
+        {
+            return Some(SeriesZone {
+                zone: zone.clone(),
+                id: id.to_owned(),
+                component: Some(component.clone()),
+                duration: None,
+            });
+        }
+        let zone = resolve_name(id)?;
+        let id = match &zone {
+            Zone::Utc => "UTC",
+            Zone::Iana(iana) => iana.iana_name()?,
+            Zone::Rules(_) => return None,
+        }
+        .to_owned();
+        Some(SeriesZone {
+            zone,
+            id,
+            component: None,
+            duration: None,
+        })
+    }
+}
+
+// Retain the rule properties only. Rebuild property names and delimiters so an imported
+// component cannot introduce arbitrary properties or content lines when exported again.
+fn clean_component(id: &str, lines: &[String]) -> Option<Arc<str>> {
+    if id.is_empty()
+        || id.len() > 128
+        || !id
+            .bytes()
+            .all(|byte| byte.is_ascii_graphic() || byte == b' ')
+    {
+        return None;
+    }
+    if id
+        .bytes()
+        .any(|byte| matches!(byte, b':' | b';' | b',' | b'"' | b'\\'))
+    {
+        return None;
+    }
+    let mut result = format!("BEGIN:VTIMEZONE\nTZID:{id}\n");
+    for line in lines {
+        let Some(prop) = Prop::parse(line) else {
+            continue;
+        };
+        let key = prop.name.to_ascii_uppercase();
+        let value = prop.value.trim();
+        let allowed = match key.as_str() {
+            "BEGIN" | "END" => {
+                matches!(value.to_ascii_uppercase().as_str(), "STANDARD" | "DAYLIGHT")
+            }
+            "DTSTART" | "TZOFFSETFROM" | "TZOFFSETTO" | "RRULE" | "RDATE" => true,
+            _ => false,
+        };
+        if !allowed {
+            continue;
+        }
+        if !value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"+-;,= ".contains(&byte))
+        {
+            return None;
+        }
+        result.push_str(&key);
+        result.push(':');
+        result.push_str(value);
+        result.push('\n');
+        if result.len() + "END:VTIMEZONE".len() > MAX_ZONE_COMPONENT_BYTES {
+            return None;
+        }
+    }
+    result.push_str("END:VTIMEZONE");
+    Some(Arc::from(result))
 }
 
 fn resolve_name(tzid: &str) -> Option<Zone> {

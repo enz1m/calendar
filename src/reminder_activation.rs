@@ -453,7 +453,8 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
         let Some(lead) = event.alert.map(i64::from) else {
             continue;
         };
-        let Ok(day) = i32::try_from((floor + lead).div_euclid(MINUTES_PER_DAY)) else {
+        let zone_range = if event.series_zone.is_some() { 2 } else { 0 };
+        let Ok(day) = i32::try_from((floor + lead).div_euclid(MINUTES_PER_DAY) - zone_range) else {
             continue;
         };
         let mut occurrence = event.next_occurrence(enzui_core::civil_date::Date::from_days(day));
@@ -462,7 +463,13 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
                 event_id: event.id,
                 on,
             };
-            let wall = abs_minute(on, event.start_minute.get()) - lead;
+            let wall = if event.series_zone.is_some() {
+                let utc =
+                    occurrence_utc_minute(event, on).ok_or_else(unrepresentable_reminder_time)?;
+                utc + now - crate::sysclock::utc_minute_now()
+            } else {
+                abs_minute(on, event.start_minute.get()) - lead
+            };
             if wall > floor && !state.reminders.has_fired(key) {
                 let utc =
                     occurrence_utc_minute(event, on).ok_or_else(unrepresentable_reminder_time)?;

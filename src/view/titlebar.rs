@@ -99,10 +99,13 @@ fn titlebar_search(app: &AppState) -> Element<'_, Message> {
         .iter()
         .take(TITLEBAR_SEARCH_MAX_RESULTS)
         .map(|e| {
+            let time = e
+                .next_display_occurrence(app.today)
+                .unwrap_or_else(|| e.occurrence_on(e.date));
             let subtitle = format!(
                 "{}, {}",
                 search_result_date_label(e, app.today),
-                e.time_label(&fmt)
+                time.time_label(&fmt)
             );
             SuggestionOption::new(e.id.to_string(), e.title.clone(), e.id).subtitle(subtitle)
         })
@@ -126,10 +129,13 @@ pub(crate) fn search_result_date_label(
     today: enzui_core::civil_date::Date,
 ) -> String {
     if e.recurrence != crate::model::Recurrence::None
-        && let Some(next) = e.next_occurrence(today)
+        && let Some(next) = e.next_display_occurrence(today)
     {
-        crate::l10n::format("Next: {}", &[("arg0", (date_label(next)).as_str().into())])
+        crate::l10n::format(
+            "Next: {}",
+            &[("arg0", (date_label(next.date)).as_str().into())],
+        )
     } else {
-        date_label(e.date)
+        date_label(e.occurrence_on(e.date).date)
     }
 }

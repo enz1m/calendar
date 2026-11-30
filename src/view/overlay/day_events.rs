@@ -15,6 +15,7 @@ pub(super) fn day_events(app: &AppState, date: Date) -> Element<'_, Message> {
         for e in &evs {
             let color = e.color(&app.calendars);
             let id = e.id;
+            let on = e.occurrence_date.unwrap_or(date);
             let time_label = if e.all_day {
                 "All day".to_owned()
             } else {
@@ -50,13 +51,13 @@ pub(super) fn day_events(app: &AppState, date: Date) -> Element<'_, Message> {
                         .width(Length::Fill),
                     Message::OpenDetails {
                         id,
-                        on: Some(date),
+                        on: Some(on),
                         at: None,
                     },
                 )
                 .on_press_with_point(move |at| Message::OpenDetails {
                     id,
-                    on: Some(date),
+                    on: Some(on),
                     at,
                 })
                 .aria_label(e.title.clone())

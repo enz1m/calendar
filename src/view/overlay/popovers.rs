@@ -69,11 +69,14 @@ fn details_popover<'a>(app: &'a AppState, e: &'a Event, on: Option<Date>) -> Ele
     let mut lines = column![title].spacing(SpaceToken::Xxs.px());
 
     let when = match on {
-        Some(date) => format!(
-            "{} · {}",
-            date_label(date),
-            e.time_label(&app.time_format())
-        ),
+        Some(date) => {
+            let occurrence = e.occurrence_on(date);
+            format!(
+                "{} · {}",
+                date_label(occurrence.date),
+                occurrence.time_label(&app.time_format())
+            )
+        }
         None => e.time_label(&app.time_format()),
     };
     lines = lines.push(enz_text(when).size(TextSize::Callout).tone(TextTone::Muted));

@@ -178,6 +178,7 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
             for e in events.iter().take(shown) {
                 let color = e.color(&app.calendars);
                 let id = e.id;
+                let on = e.occurrence_date.unwrap_or(date);
                 // Dense event chips cannot use a hit floor that overlaps neighboring calendar
                 // cells.
                 inner = inner.push(
@@ -210,13 +211,13 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
                         .clip(true),
                         Message::OpenDetails {
                             id,
-                            on: Some(date),
+                            on: Some(on),
                             at: None,
                         },
                     )
                     .on_press_with_point(move |at| Message::OpenDetails {
                         id,
-                        on: Some(date),
+                        on: Some(on),
                         at,
                     })
                     .aria_label(e.title.clone())
@@ -472,6 +473,7 @@ pub(crate) fn agenda(app: &AppState) -> Element<'_, Message> {
         for e in events {
             let color = e.color(&app.calendars);
             let id = e.id;
+            let on = e.occurrence_date.unwrap_or(date);
             let title = e.title.clone();
             list = list.push(
                 enz_context_target(
@@ -514,7 +516,7 @@ pub(crate) fn agenda(app: &AppState) -> Element<'_, Message> {
                         .clip(true),
                         Message::OpenDetails {
                             id,
-                            on: Some(date),
+                            on: Some(on),
                             at: None,
                         },
                     )
@@ -522,7 +524,7 @@ pub(crate) fn agenda(app: &AppState) -> Element<'_, Message> {
                     .content_padding(SpaceToken::Xxs.px())
                     .on_activate_with_point(move |at| Message::OpenDetails {
                         id,
-                        on: Some(date),
+                        on: Some(on),
                         at,
                     })
                     .label(title)
@@ -533,7 +535,7 @@ pub(crate) fn agenda(app: &AppState) -> Element<'_, Message> {
                     move |at| {
                         // Occurrence dates must reach details and deletion so recurring actions
                         // cannot silently target the whole series.
-                        Message::ContextMenu(MenuTarget::Event { id, on: Some(date) }, at)
+                        Message::ContextMenu(MenuTarget::Event { id, on: Some(on) }, at)
                     },
                 )
                 .height(Length::Shrink),

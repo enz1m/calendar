@@ -308,7 +308,7 @@ impl App {
                 "the range may cover at most 62 days",
             ));
         }
-        let mut occurrences: Vec<(Date, i32, &Event, String)> = Vec::new();
+        let mut occurrences: Vec<(Event, &str)> = Vec::new();
         for event in &self.state.events {
             let Some(calendar) = self
                 .state
@@ -319,26 +319,21 @@ impl App {
                 continue;
             };
             for occurrence in event.occurrences_intersecting(from, to) {
-                occurrences.push((
-                    occurrence.date,
-                    event.start_minute.get(),
-                    event,
-                    calendar.name.clone(),
-                ));
+                occurrences.push((occurrence, &calendar.name));
             }
         }
-        occurrences.sort_by_key(|(date, minute, event, _)| (*date, *minute, event.id));
+        occurrences.sort_by_key(|(event, _)| (event.date, event.start_minute.get(), event.id));
         let truncated = occurrences.len() > LIST_LIMIT;
         let events: Vec<Value> = occurrences
             .into_iter()
             .take(LIST_LIMIT)
-            .map(|(date, _, event, calendar)| {
+            .map(|(event, calendar)| {
                 json!({
                     "event_id": event.id,
                     "title": event.title,
                     "calendar": calendar,
                     "location": event.location,
-                    "date": date.to_string(),
+                    "date": event.date.to_string(),
                     "all_day": event.all_day,
                     "start_minute": event.start_minute.get(),
                     "end_minute": event.end_minute.get(),

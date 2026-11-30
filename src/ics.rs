@@ -127,6 +127,7 @@ pub(crate) struct ParsedIcs {
     pub events: Vec<Event>,
     pub cancelled_occurrences: Vec<(String, Date)>,
     pub cancelled_events: usize,
+    pub recurrence_instants: std::collections::BTreeMap<(String, Date), i64>,
     pub warnings: Vec<String>,
     pub omitted_warnings: usize,
 }
@@ -164,9 +165,6 @@ impl LocalZone for Zone {
 
 const MINUTES_PER_DAY: i64 = crate::model::MINUTES_PER_DAY as i64;
 
-// Occurrences checked for a series whose zone and the local zone change clocks on different dates.
-const SERIES_CHECK_DAYS: i32 = 2 * 366;
-
 pub(crate) fn parse_ics(text: &str, default_calendar_id: &str) -> Result<ParsedIcs, String> {
     parse_ics_in(text, default_calendar_id, &SystemZone)
 }
@@ -191,7 +189,12 @@ pub(crate) fn parse_ics_in(
             match find_end(&unfolded, i + 1, "VEVENT") {
                 Some(end) => {
                     match parse_vevent(&unfolded[i + 1..end], default_calendar_id, &tzdb, local) {
-                        Ok((ev, warnings, cancelled)) => {
+                        Ok((ev, warnings, cancelled, recurrence_instant)) => {
+                            if let (Some(uid), Some(date), Some(instant)) =
+                                (&ev.uid, ev.recurrence_id, recurrence_instant)
+                            {
+                                out.recurrence_instants.insert((uid.clone(), date), instant);
+                            }
                             match (cancelled, &ev.uid, ev.recurrence_id) {
                                 (false, ..) => out.events.push(ev),
                                 (true, Some(uid), Some(date)) => {
@@ -392,7 +395,7 @@ fn parse_vevent(
     calendar_id: &str,
     tz: &ZoneTable,
     local: &dyn LocalZone,
-) -> Result<(Event, Vec<String>, bool), String> {
+) -> Result<(Event, Vec<String>, bool, Option<i64>), String> {
     let mut title = String::new();
     let mut location = String::new();
     let mut notes = String::new();
@@ -553,10 +556,23 @@ fn parse_vevent(
         ));
     }
 
-    // A zoned series repeats at its zone's wall-clock time, which becomes local floating time.
-    let series_zone = (recurrence != Recurrence::None)
-        .then(|| start.zone.clone())
-        .flatten();
+    // A zoned series repeats at its source wall clock and is projected when displayed.
+    let mut series_zone = if recurrence != Recurrence::None && start.zone.is_some() {
+        let Some(series) = tz.series(start_tzid.as_deref().unwrap_or("UTC")) else {
+            let safe_title = safe_feedback_fragment(&title, "untitled event");
+            let safe_zone = safe_feedback_fragment(start_tzid.as_deref().unwrap_or("UTC"), "UTC");
+            return Err(crate::l10n::format(
+                "Skipped \"{safe_title}\": its time zone \"{safe_zone}\" is not recognized, so its exact time could not be resolved.",
+                &[
+                    ("safe_title", safe_title.as_str().into()),
+                    ("safe_zone", safe_zone.as_str().into()),
+                ],
+            ));
+        };
+        Some(series)
+    } else {
+        None
+    };
     let (start_date, start_min, tz_offset) = if series_zone.is_some() {
         (start.date, start.minute, None)
     } else {
@@ -566,8 +582,12 @@ fn parse_vevent(
     // RFC 5545 DATE ends are exclusive; the domain stores inclusive end dates.
     let has_all_day_extent = all_day && (end.is_some() || duration_minutes.is_some());
     let (raw_end_date, end_min) = if let Some(e) = &end {
-        let (d, m, _) = if series_zone.is_some() {
-            (e.date, e.minute, None)
+        let (d, m, _) = if let Some(start_zone) = &series_zone {
+            let placed = e.utc_minute().and_then(|utc| {
+                let wall = utc + i64::from(start_zone.zone.offset_at_utc(utc)?);
+                Some(split_wall_minute(wall))
+            });
+            placed.map_or((e.date, e.minute, None), |(d, m)| (d, Some(m), None))
         } else {
             place(e)
         };
@@ -619,8 +639,30 @@ fn parse_vevent(
         uid_rejected,
     ));
 
-    let floating_exceptions = exceptions.iter().map(|dt| dt.local_date(local)).collect();
-    let mut event = Event {
+    if let Some(series) = &mut series_zone {
+        series.duration = end
+            .as_ref()
+            .and_then(|end| Some(end.utc_minute()? - start.utc_minute()?))
+            .and_then(|duration| i32::try_from(duration).ok())
+            .filter(|&duration| duration >= 0);
+        if let Some(until) = recurrence_until_raw
+            .as_deref()
+            .and_then(|raw| zoned_until(raw, series, start_minute.get()))
+        {
+            recurrence_until = Some(until);
+        }
+    }
+    let exceptions = exceptions
+        .iter()
+        .map(|dt| match &series_zone {
+            Some(series) => dt
+                .utc_minute()
+                .and_then(|utc| series.date_at(utc))
+                .unwrap_or(dt.date),
+            None => dt.local_date(local),
+        })
+        .collect();
+    let event = Event {
         id: 0,
         calendar_id: calendar_id.to_owned(),
         title,
@@ -637,7 +679,7 @@ fn parse_vevent(
         recurrence_until,
         recurrence_count,
         recurrence_interval,
-        exceptions: floating_exceptions,
+        exceptions,
         alert,
         color_category: None,
         // Resolve each anchored endpoint independently when importing to the system timezone.
@@ -652,31 +694,27 @@ fn parse_vevent(
         recurrence_weekdays,
         recurrence_raw,
         uid,
-        recurrence_id: recurrence_id.map(|dt| dt.local_date(local)),
+        recurrence_id: recurrence_id.as_ref().map(|dt| dt.local_date(local)),
+        series_zone,
+        occurrence_date: None,
     };
-    if let Some(zone) = &series_zone {
-        let until = recurrence_until_raw
-            .as_deref()
-            .and_then(|raw| zoned_until(raw, zone, local));
-        if !localize_series(&mut event, &start, end.as_ref(), zone, local) {
-            let safe_zone = safe_feedback_fragment(start_tzid.as_deref().unwrap_or("UTC"), "UTC");
-            warnings.push(crate::l10n::format(
-                "Imported \"{safe_title}\" in this computer's time zone. Its own time zone \"{safe_zone}\" changes clocks on different dates, so occurrences near those changes may be an hour off.",
-                &[
-                    ("safe_title", safe_title.as_str().into()),
-                    ("safe_zone", safe_zone.as_str().into()),
-                ],
-            ));
-        }
-        if let Some(until) = until {
-            event.recurrence_until = Some(until);
-        }
-    }
-    Ok((event, warnings, cancelled))
+    Ok((
+        event,
+        warnings,
+        cancelled,
+        recurrence_id.and_then(|dt| dt.utc_minute()),
+    ))
 }
 
-// A date-time UNTIL bounds the last local occurrence date.
-fn zoned_until(raw: &str, zone: &Zone, local: &dyn LocalZone) -> Option<Date> {
+pub(crate) fn split_wall_minute(minute: i64) -> (Date, i32) {
+    (
+        Date::from_days(i32::try_from(minute.div_euclid(MINUTES_PER_DAY)).unwrap_or(i32::MAX)),
+        i32::try_from(minute.rem_euclid(MINUTES_PER_DAY)).unwrap_or_default(),
+    )
+}
+
+// Recurrence uses the source calendar date. UTC UNTIL can exclude that day's occurrence.
+fn zoned_until(raw: &str, series: &SeriesZone, start_minute: i32) -> Option<Date> {
     let value = raw.trim();
     if value.len() <= 8 {
         return None;
@@ -685,64 +723,12 @@ fn zoned_until(raw: &str, zone: &Zone, local: &dyn LocalZone) -> Option<Date> {
     let utc = if value.ends_with('Z') {
         dt.utc_minute()?
     } else {
-        zone.local_to_utc(dt.wall_minute())?
+        series.zone.local_to_utc(dt.wall_minute())?
     };
-    let local_minute = utc + i64::from(local.offset_at_utc(utc));
-    Some(Date::from_days(
-        i32::try_from(local_minute.div_euclid(MINUTES_PER_DAY)).ok()?,
-    ))
-}
-
-// Moves a series from its zone's wall clock to local wall clock. Returns false when some
-// occurrence in the checked span lands at a different local time than the first one.
-fn localize_series(
-    event: &mut Event,
-    start: &IcsDateTime,
-    end: Option<&IcsDateTime>,
-    zone: &Zone,
-    local: &dyn LocalZone,
-) -> bool {
-    let to_local = |dt: &IcsDateTime, zone: &Zone| -> Option<i64> {
-        let wall = dt.wall_minute();
-        let utc = zone.local_to_utc(wall)?;
-        Some(utc + i64::from(local.offset_at_utc(utc)) - wall)
-    };
-    let Some(start_delta) = to_local(start, zone) else {
-        return false;
-    };
-    let end_delta = end
-        .filter(|e| e.minute.is_some())
-        .and_then(|e| to_local(e, e.zone.as_ref().unwrap_or(zone)))
-        .unwrap_or(start_delta);
-    let wall_series = event.clone();
-    let exceptions = std::mem::take(&mut event.exceptions);
-    let until = event.recurrence_until;
-    let before = event.date;
-    event.shift_wallclock(
-        i32::try_from(start_delta).unwrap_or(0),
-        i32::try_from(end_delta).unwrap_or(0),
-    );
-    let carry = event.date.to_days() - before.to_days();
-    event.exceptions = exceptions;
-    event.recurrence_until = until.map(|date| date.add_days(carry));
-    if carry != 0 {
-        for weekday in &mut event.recurrence_weekdays {
-            let index = (weekday.index() as i32 + carry).rem_euclid(7);
-            *weekday = Weekday::from_index(usize::try_from(index).unwrap_or(0));
-        }
-    }
-
-    let minute = i64::from(wall_series.start_minute.get());
-    let mut wall = wall_series;
-    wall.exceptions.clear();
-    crate::recurrence::occurrences_in_range(&wall, wall.date, wall.date.add_days(SERIES_CHECK_DAYS))
-        .into_iter()
-        .all(|date| {
-            let occurrence = i64::from(date.to_days()) * MINUTES_PER_DAY + minute;
-            zone.local_to_utc(occurrence).is_some_and(|utc| {
-                utc + i64::from(local.offset_at_utc(utc)) - occurrence == start_delta
-            })
-        })
+    let date = series.date_at(utc)?;
+    let start_wall = crate::reminders::abs_minute(date, start_minute);
+    let start = series.zone.local_to_utc(start_wall)?;
+    Some(if start > utc { date.add_days(-1) } else { date })
 }
 
 fn place(dt: &IcsDateTime) -> (Date, Option<i32>, Option<i32>) {
@@ -862,6 +848,7 @@ mod recurrence;
 #[path = "ics/zones.rs"]
 mod zones;
 
+pub(crate) use zones::SeriesZone;
 pub(crate) use zones::Zone;
 use zones::ZoneTable;
 

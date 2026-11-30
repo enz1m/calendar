@@ -101,7 +101,7 @@ fn google_weekly_invite_in_a_dst_zone_keeps_its_local_time_across_the_change() {
 }
 
 #[test]
-fn a_series_from_a_zone_with_other_change_dates_is_imported_with_a_warning() {
+fn a_series_keeps_its_instant_between_the_source_and_local_dst_changes() {
     let parsed = parse_ics_in(
         &fixture("google-budapest-weekly.ics"),
         "cal.home",
@@ -109,24 +109,51 @@ fn a_series_from_a_zone_with_other_change_dates_is_imported_with_a_warning() {
     )
     .unwrap();
     let event = by_title(&parsed, "Weekly Standup");
-    // 10:00 CEST is 08:00 UTC, which is 04:00 EDT.
-    assert_eq!(
-        (event.date, event.start_minute.get()),
-        (d(2026, 10, 22), 4 * 60)
-    );
+    let local = zone("America/New_York");
+    for (date, local_hour, utc_hour) in [
+        (d(2026, 10, 22), 4, 8),
+        (d(2026, 10, 29), 5, 9),
+        (d(2026, 11, 12), 4, 9),
+        (d(2027, 3, 25), 5, 9),
+        (d(2027, 4, 1), 4, 8),
+    ] {
+        let occurrence = event.project_occurrence(date, &local);
+        assert_eq!(occurrence.occurrence_key(), date);
+        assert_eq!(occurrence.start_minute.get(), local_hour * 60, "{date}");
+        assert_eq!(occurrence.end_minute.get(), local_hour * 60 + 30, "{date}");
+        assert_eq!(
+            crate::reminders::occurrence_utc_minute(event, date),
+            Some(crate::reminders::abs_minute(date, utc_hour * 60 - 10)),
+        );
+    }
     assert_eq!(event.recurrence_weekdays, vec![Weekday::Thursday]);
-    assert!(
-        parsed
-            .warnings
-            .iter()
-            .any(|warning| warning.contains("Europe/Budapest") && warning.contains("hour")),
-        "{:?}",
-        parsed.warnings
+    assert!(parsed.warnings.is_empty(), "{:?}", parsed.warnings);
+
+    let mut state = crate::state::AppState::empty(d(2026, 10, 22), 0);
+    state.commit_import(parsed, "cal.home");
+    let raw = serde_json::to_string(&crate::persistence::snapshot(&state)).unwrap();
+    let restored =
+        crate::persistence::restore(state.today, 0, &serde_json::from_str(&raw).unwrap());
+    let restored = restored.events.first().unwrap();
+    let shifted = restored.project_occurrence(d(2026, 10, 29), &local);
+    assert_eq!(shifted.start_minute.get(), 5 * 60);
+    let (exported, skipped, _) =
+        crate::ics_export::serialize_calendar_checked(std::slice::from_ref(restored), state.today);
+    assert!(skipped.is_empty());
+    assert!(exported.contains("BEGIN:VTIMEZONE\r\nTZID:Europe/Budapest\r\n"));
+    let reimported = parse_ics_in(&exported, "cal.home", &local).unwrap();
+    let reimported_event = by_title(&reimported, "Weekly Standup");
+    assert_eq!(
+        reimported_event
+            .project_occurrence(d(2026, 10, 29), &local)
+            .start_minute
+            .get(),
+        5 * 60
     );
 }
 
 #[test]
-fn a_series_moved_across_midnight_moves_its_weekdays_and_exceptions() {
+fn an_occurrence_across_midnight_keeps_its_source_identity() {
     let text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n\
         BEGIN:VEVENT\r\nUID:late@example.com\r\n\
         DTSTART;TZID=America/Los_Angeles:20270104T200000\r\n\
@@ -137,15 +164,49 @@ fn a_series_moved_across_midnight_moves_its_weekdays_and_exceptions() {
     let parsed = parse_ics_in(text, "cal.home", &zone("Europe/Budapest")).unwrap();
     let event = by_title(&parsed, "Late call");
     // Monday 20:00 PST is Tuesday 04:00 UTC and 05:00 CET.
+    let projected = event.project_occurrence(event.date, &zone("Europe/Budapest"));
     assert_eq!(
-        (event.date, event.start_minute.get()),
+        (projected.date, projected.start_minute.get()),
         (d(2027, 1, 5), 5 * 60)
     );
-    assert_eq!(event.end_minute.get(), 6 * 60);
-    assert_eq!(event.recurrence_weekdays, vec![Weekday::Tuesday]);
-    assert_eq!(event.exceptions, vec![d(2027, 1, 19)]);
-    assert!(event.occurs_on(d(2027, 1, 12)));
-    assert!(!event.occurs_on(d(2027, 1, 19)));
+    assert_eq!(projected.end_minute.get(), 6 * 60);
+    assert_eq!(projected.occurrence_key(), d(2027, 1, 4));
+    assert_eq!(event.recurrence_weekdays, vec![Weekday::Monday]);
+    assert_eq!(event.exceptions, vec![d(2027, 1, 18)]);
+    assert!(event.occurs_on(d(2027, 1, 11)));
+    assert!(!event.occurs_on(d(2027, 1, 18)));
+}
+
+#[test]
+fn a_utc_override_matches_the_source_date_after_local_midnight() {
+    let text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n\
+        BEGIN:VEVENT\r\nUID:early@example.com\r\n\
+        DTSTART;TZID=Europe/Budapest:20261022T010000\r\n\
+        RRULE:FREQ=WEEKLY;COUNT=3\r\nSUMMARY:Early call\r\nEND:VEVENT\r\n\
+        BEGIN:VEVENT\r\nUID:early@example.com\r\n\
+        RECURRENCE-ID:20261029T000000Z\r\n\
+        DTSTART;TZID=Europe/Budapest:20261029T090000\r\n\
+        SUMMARY:Late start\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let parsed = parse_ics_in(text, "cal.home", &zone("America/New_York")).unwrap();
+    let mut state = crate::state::AppState::empty(d(2026, 10, 22), 0);
+    state.commit_import(parsed, "cal.home");
+    let parent = state
+        .events
+        .iter()
+        .find(|event| event.title == "Early call")
+        .unwrap();
+    let changed = state
+        .events
+        .iter()
+        .find(|event| event.title == "Late start")
+        .unwrap();
+    let source_date = d(2026, 10, 29);
+    assert_eq!(parent.exceptions, [source_date]);
+    assert!(!parent.occurs_on(source_date));
+    assert_eq!(changed.recurrence_id, Some(source_date));
+    let (export, _, _) = crate::ics_export::serialize_calendar_checked(&state.events, state.today);
+    assert!(export.contains("RECURRENCE-ID;TZID=Europe/Budapest:20261029T010000"));
+    assert!(!export.contains("EXDATE"));
 }
 
 #[test]
@@ -227,17 +288,35 @@ fn iana_zone_without_vtimezone_utc_and_floating_values_all_import() {
 }
 
 #[test]
-fn a_utc_series_is_local_time_with_a_warning_when_local_clocks_change() {
+fn a_utc_series_keeps_its_instant_when_local_clocks_change() {
     let text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n\
         BEGIN:VEVENT\r\nUID:utc-series@example.com\r\nDTSTART:20261001T080000Z\r\n\
         RRULE:FREQ=WEEKLY\r\nSUMMARY:UTC series\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
     let parsed = parse_ics_in(text, "cal.home", &zone("Europe/Budapest")).unwrap();
     let event = by_title(&parsed, "UTC series");
-    assert_eq!(event.start_minute.get(), 10 * 60);
-    assert_eq!(parsed.warnings.len(), 1, "{:?}", parsed.warnings);
-    let stable = parse_ics_in(text, "cal.home", &zone("Asia/Tokyo")).unwrap();
-    assert!(stable.warnings.is_empty(), "{:?}", stable.warnings);
-    assert_eq!(by_title(&stable, "UTC series").start_minute.get(), 17 * 60);
+    let budapest = zone("Europe/Budapest");
+    assert_eq!(
+        event
+            .project_occurrence(event.date, &budapest)
+            .start_minute
+            .get(),
+        10 * 60
+    );
+    assert_eq!(
+        event
+            .project_occurrence(d(2026, 10, 29), &budapest)
+            .start_minute
+            .get(),
+        9 * 60
+    );
+    assert_eq!(
+        event
+            .project_occurrence(event.date, &zone("Asia/Tokyo"))
+            .start_minute
+            .get(),
+        17 * 60
+    );
+    assert!(parsed.warnings.is_empty(), "{:?}", parsed.warnings);
 }
 
 #[test]
