@@ -136,6 +136,7 @@ fn a_windowless_delivery_releases_the_dialog_and_raises_the_next_reminder() {
 fn a_window_keeps_its_reminder_dialog() {
     let (mut app, _) = App::test_new();
     app.state = weekly_state(9 * 60 + 46);
+    app.state.reminders.last_checked = Some(abs_minute(day(), 9 * 60 + 44));
     assert!(crate::reminders::check_alerts(&mut app.state));
     let _ = app.release_windowless_reminder();
     assert!(matches!(app.state.overlay, Overlay::ReminderAlert { .. }));
