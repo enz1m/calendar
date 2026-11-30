@@ -2,7 +2,7 @@
   "app-id": "io.github.enzui.Calendar",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
-  "runtime-version": "26.08",
+  "runtime-version": "25.08",
   "sdk": "org.freedesktop.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
@@ -37,8 +37,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.5/calendar-cargo-vendor-0.1.5.tar.xz",
-          "sha256": "35db65fb0ff14faa6d7ef83092696ef3c0a3aeda0edf9d380dc825a1dc0d45b6",
+          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.6/calendar-cargo-vendor-0.1.6.tar.xz",
+          "sha256": "f620e18e116104d59b737cba815aa48c7e3d5d0e5a97e0836e1696bff5da0730",
           "strip-components": 1
         },
         {
