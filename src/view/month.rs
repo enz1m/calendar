@@ -502,13 +502,22 @@ pub(crate) fn agenda(app: &AppState) -> Element<'_, Message> {
                                         .tone(TextTone::Muted)
                                 )
                                 .width(Length::Fixed(TIME_LABEL_COL_W_PX)),
-                                column![
-                                    enz_text(e.title.clone()).size(TextSize::Footnote),
-                                    enz_text(e.location.clone())
-                                        .size(TextSize::Caption2)
-                                        .tone(TextTone::Subtle),
-                                ]
-                                .spacing(StrokeToken::Hairline.px()),
+                                {
+                                    // the location line only when there is one: an empty second
+                                    // line would lift the title above its time
+                                    let mut text = column![
+                                        enz_text(e.title.clone()).size(TextSize::Footnote),
+                                    ]
+                                    .spacing(StrokeToken::Hairline.px());
+                                    if !e.location.trim().is_empty() {
+                                        text = text.push(
+                                            enz_text(e.location.clone())
+                                                .size(TextSize::Caption2)
+                                                .tone(TextTone::Subtle),
+                                        );
+                                    }
+                                    text
+                                },
                             ]
                             .mirrored(crate::l10n::rtl())
                             .spacing(SpaceToken::Sm.px())
