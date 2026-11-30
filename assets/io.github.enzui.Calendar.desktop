@@ -1,6 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Calendar
+Name[de]=Kalender
+Name[es]=Calendario
+Name[fr]=Calendrier
+Name[hu]=Naptár
+Name[it]=Calendario
+Name[nl]=Agenda
+Name[pl]=Kalendarz
+Name[pt_BR]=Calendário
+Name[sv]=Kalender
 Exec=calendar-app %U
 TryExec=calendar-app
 Icon=io.github.enzui.Calendar

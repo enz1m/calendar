@@ -9,12 +9,23 @@ static KEYS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
 });
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     let mut builder = CatalogBuilder::new();
-    builder
-        .add_resource("en-US", include_str!("../assets/locales/en-US.ftl"))
-        .expect("embedded English catalog");
-    builder
-        .add_resource("de", include_str!("../assets/locales/de.ftl"))
-        .expect("embedded German catalog");
+    for (locale, resource) in [
+        ("en-US", include_str!("../assets/locales/en-US.ftl")),
+        ("en-GB", include_str!("../assets/locales/en-GB.ftl")),
+        ("de", include_str!("../assets/locales/de.ftl")),
+        ("es", include_str!("../assets/locales/es.ftl")),
+        ("fr", include_str!("../assets/locales/fr.ftl")),
+        ("hu", include_str!("../assets/locales/hu.ftl")),
+        ("it", include_str!("../assets/locales/it.ftl")),
+        ("nl", include_str!("../assets/locales/nl.ftl")),
+        ("pl", include_str!("../assets/locales/pl.ftl")),
+        ("pt-BR", include_str!("../assets/locales/pt-BR.ftl")),
+        ("sv", include_str!("../assets/locales/sv.ftl")),
+    ] {
+        builder
+            .add_resource(locale, resource)
+            .expect("embedded Calendar catalog");
+    }
     builder.build()
 });
 pub(crate) fn app_localizer() -> Localizer {

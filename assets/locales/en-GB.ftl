@@ -1,0 +1,7 @@
+# British English: only the messages whose spelling differs from en-US. Everything else falls back to en-US.
+
+calendar-choose-one-of-the-calendar-colors-6bfe62 = Choose one of the calendar colours.
+calendar-color-6b7319 = Colour
+calendar-colors-88c45d = Colours
+calendar-skipped-safe-title-its-normalized-dates-exceed-the-ccb24b = Skipped "{ $safe_title }": its normalised dates exceed the supported calendar.
+calendar-gray-0e92d6 = grey
