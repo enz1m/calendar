@@ -2,6 +2,7 @@
 
 pub(crate) mod month;
 pub(crate) mod overlay;
+mod phone;
 pub(crate) mod schedule;
 pub(crate) mod sidebar;
 use enzui_core::semantics::HeadingLevel;
@@ -197,20 +198,7 @@ fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message>
         None => period_text.into(),
     };
     let heading: Element<'_, Message> = if app.content_density() == Density::Phone {
-        // the titlebar's Today / ‹ / › on a phone, at the period they move
-        let nav = |icon: &'static str, label: &str, msg: Message| {
-            enz_toolbar_icon(icon, msg).tooltip(crate::l10n::tr(label)).into_element()
-        };
-        row![
-            container(heading).width(Length::Fill),
-            nav("chevron-left", "Previous period", Message::ShiftPeriod(-1)),
-            nav("calendar-check", "Today", Message::JumpToday),
-            nav("chevron-right", "Next period", Message::ShiftPeriod(1)),
-        ]
-        .mirrored(crate::l10n::rtl())
-        .align_y(Alignment::Center)
-        .width(Length::Fill)
-        .into()
+        phone::period_heading(heading)
     } else {
         heading
     };
@@ -227,12 +215,8 @@ fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message>
                 .width(Length::Fill)
                 .height(Length::Fill)
                 .into();
-            // Phone: a sideways swipe moves to the previous / next day, week or month (as the
-            // ‹ › buttons do), like Google Calendar
             if app.content_density() == Density::Phone {
-                let (back, forward) = (Message::ShiftPeriod(-1), Message::ShiftPeriod(1));
-                let (prev, next) = if crate::l10n::rtl() { (forward, back) } else { (back, forward) };
-                enzui_widgets::phone::enz_swipe_pages(pane, Some(prev), Some(next))
+                phone::period_swipe(pane)
             } else {
                 pane
             }

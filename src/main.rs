@@ -198,6 +198,8 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
 mod app_shell;
 #[path = "app_parts/editing.rs"]
 mod editing;
+#[path = "app_parts/phone.rs"]
+mod phone_reduce;
 #[path = "app_parts/reduce.rs"]
 mod reduce;
 #[path = "app_parts/reduce_state.rs"]
