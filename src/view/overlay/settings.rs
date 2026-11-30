@@ -131,7 +131,7 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
         enz_text(crate::l10n::tr(if enzui_core::portal::sandbox::is_sandboxed(
             &enzui_core::portal::sandbox::SandboxEvidence::from_host(),
         ) {
-            "Keep Calendar open to receive reminders in this sandboxed build. Reminders cannot wake the app after it closes."
+            "After you close Calendar, it keeps running without a window to deliver reminders and starts at login while reminders are scheduled. You can snooze or dismiss reminders in the app or desktop notifications."
         } else {
             "Calendar can schedule the next reminder while closed when your desktop supports it. \
              If background reminders are unavailable, keep Calendar open. \

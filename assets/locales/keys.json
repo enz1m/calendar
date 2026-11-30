@@ -251,7 +251,6 @@
   "Other": "calendar-other-f97e9d",
   "Skipped an event with a missing or invalid start date/time (\"{safe_title}\").": "calendar-skipped-an-event-with-a-missing-or-invalid-start-d-3142e5",
   "Skipped \"{safe_title}\": its end date/time is invalid.": "calendar-skipped-safe-title-its-end-date-time-is-invalid-fca07a",
-  "Skipped a recurring event with a fixed time zone (UTC or TZID), which isn't supported yet (\"{safe_title}\").": "calendar-skipped-a-recurring-event-with-a-fixed-time-zone-u-790e02",
   "Skipped \"{safe_title}\": its normalized dates exceed the supported calendar.": "calendar-skipped-safe-title-its-normalized-dates-exceed-the-ccb24b",
   "Imported \"{safe_title}\" but ignored an unsupported repeat rule ({}); editing it may change how it repeats.": "calendar-imported-safe-title-but-ignored-an-unsupported-rep-5392b1",
   "Imported \"{safe_title}\" but left out an unsafe {field}.": "calendar-imported-safe-title-but-left-out-an-unsafe-field-c6f642",
@@ -280,9 +279,13 @@
   "identity": "calendar-identity",
   "Could not retire {} — admission did not retain its identity.": "calendar-retirement-identity",
   "Could not move {} aside — this calendar is still read-only.": "calendar-retirement-failed",
-  "Skipped \"{safe_title}\": its time zone \"{safe_zone}\" is missing or requires unsupported daylight-saving transitions, so its exact time could not be resolved.": "calendar-skipped-safe-title-its-time-zone-safe-zone-has-no--52f95b",
   "Choose one calendar file to import.": "calendar-import-one-file",
   "An import is already waiting. Try opening the file again later.": "calendar-import-waiting",
   "File drops are unavailable. Use Import Events to keep the source file safe.": "calendar-import-drop-unavailable",
-  "Keep Calendar open to receive reminders in this sandboxed build. Reminders cannot wake the app after it closes.": "calendar-sandbox-reminders"
+  "After you close Calendar, it keeps running without a window to deliver reminders and starts at login while reminders are scheduled. You can snooze or dismiss reminders in the app or desktop notifications.": "calendar-sandbox-reminders",
+  "Skipped \"{safe_title}\": its time zone \"{safe_zone}\" is not recognized, so its exact time could not be resolved.": "calendar-skipped-unknown-time-zone",
+  "Imported \"{safe_title}\" in this computer's time zone. Its own time zone \"{safe_zone}\" changes clocks on different dates, so occurrences near those changes may be an hour off.": "calendar-imported-series-in-local-time",
+  "Calendar delivers event reminders while its window is closed.": "calendar-background-reminders-reason",
+  "Waiting for event reminders": "calendar-background-reminders-status",
+  "Enter a valid date in YYYY-MM-DD format.": "calendar-editor-invalid-date"
 }

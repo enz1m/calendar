@@ -357,6 +357,20 @@ impl App {
         }
     }
 
+    // A windowless process has no reminder dialog to hold; the delivered notification replaces
+    // it so later reminders are not blocked behind it.
+    pub(super) fn release_windowless_reminder(&mut self) -> Task<Message> {
+        #[cfg(feature = "center")]
+        if self.agent.is_windowless()
+            && matches!(self.state.overlay, state::Overlay::ReminderAlert { .. })
+        {
+            self.state.overlay = state::Overlay::None;
+            crate::reminders::check_alerts(&mut self.state);
+            return self.schedule_persistence().unwrap_or_else(Task::none);
+        }
+        Task::none()
+    }
+
     pub(super) fn retry_persistence(&mut self) -> Task<Message> {
         // Retry preserves the vetoed window identity and renews its retained save and reminder
         // debt.
@@ -581,7 +595,10 @@ impl App {
         let window = *window;
         self.state.close_state = CloseState::Idle;
         #[cfg(feature = "center")]
-        self.shutdown_center();
+        {
+            self.shutdown_center();
+            crate::background::note_window_closing(self);
+        }
         Some(iced::window::close(window))
     }
 

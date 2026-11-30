@@ -313,6 +313,7 @@ pub(super) fn editor<'a>(
                 Message::SaveEvent,
             )
             .id(iced::advanced::widget::Id::new("event-edit-save"))
+            .enabled(app.editor_date_text.iter().all(Option::is_none))
             .kind(ButtonKind::Accent)
             .size(ButtonSize::Sm),
         );

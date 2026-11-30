@@ -21,7 +21,7 @@ impl TimeDrafts {
         Self {
             format: Some(fmt.clone()),
             start: event.start_minute.format(fmt),
-            end: event.end_minute.format(fmt),
+            end: work_hour_text(event.end_minute.get(), fmt),
             start_error: None,
             end_error: None,
         }
@@ -29,7 +29,7 @@ impl TimeDrafts {
 
     pub(crate) fn reseed(&mut self, event: &Event, fmt: &TimeFormat) {
         self.start = event.start_minute.format(fmt);
-        self.end = event.end_minute.format(fmt);
+        self.end = work_hour_text(event.end_minute.get(), fmt);
     }
 }
 
@@ -83,7 +83,12 @@ pub(crate) fn apply_end(
         TimeFieldEvent::Committed(time) => {
             event.end_minute = minute_of(time);
             if event.end_date == event.date && event.end_minute.get() <= event.start_minute.get() {
-                event.end_date = event.date.add_days(1);
+                // A midnight end closes the start day at 24:00 rather than opening the next day.
+                if event.end_minute.get() == 0 && event.start_minute.get() > 0 {
+                    event.end_minute = MinuteOfDay::new(MINUTES_PER_DAY);
+                } else {
+                    event.end_date = event.date.add_days(1);
+                }
             }
             drafts.reseed(event, fmt);
             drafts.start_error = None;
@@ -148,7 +153,10 @@ mod tests {
         });
         with_settings(desktop(true), || {
             assert_eq!(state.time_format().cycle(), HourCycle::H23);
-            let parsed = state.entry_time_format().parse(&state.time_drafts.start).unwrap();
+            let parsed = state
+                .entry_time_format()
+                .parse(&state.time_drafts.start)
+                .unwrap();
             assert_eq!(parsed, TimeOfDay::hm(17, 30).unwrap());
             state.settings.time_format = TimeFormatPref::TwelveHour;
             assert_eq!(state.time_format().cycle(), HourCycle::H12);
@@ -172,6 +180,52 @@ mod tests {
         assert_eq!(
             work_hour_text(MINUTES_PER_DAY, &h12()),
             work_hour_text(0, &h12())
+        );
+    }
+
+    #[test]
+    fn an_event_ending_at_midnight_shows_midnight_and_keeps_its_day() {
+        let fmt = TimeFormat::new(HourCycle::H23);
+        let date = enzui_core::civil_date::Date::new(2026, 12, 5).unwrap();
+        let mut event = Event::new(1, "cal.home", date);
+        event.start_minute = MinuteOfDay::hm(23, 0);
+        event.end_minute = MinuteOfDay::new(MINUTES_PER_DAY);
+        let mut drafts = TimeDrafts::seeded(&event, &fmt);
+        assert_eq!(drafts.end, "00:00");
+        assert_eq!(duration_label(&event), format_duration(60));
+
+        event.end_minute = MinuteOfDay::hm(23, 30);
+        apply_end(
+            &mut event,
+            &mut drafts,
+            &fmt,
+            TimeFieldEvent::Committed(TimeOfDay::MIDNIGHT),
+        );
+        assert_eq!(
+            (event.end_date, event.end_minute.get()),
+            (date, MINUTES_PER_DAY)
+        );
+        assert_eq!(event.duration_minutes(), 60);
+    }
+
+    #[test]
+    fn a_new_event_starts_at_the_next_hour_while_today_is_shown() {
+        use crate::model::View;
+        use crate::state::AppState;
+        let today = enzui_core::civil_date::Date::new(2026, 11, 30).unwrap();
+        let mut state = AppState::empty(today, 14 * 60 + 15);
+        state.view = View::Week;
+        state.focus = today;
+        assert_eq!(state.new_event_slot(), (today, 15 * 60));
+
+        state.now_minute = 23 * 60 + 40;
+        assert_eq!(state.new_event_slot(), (today, 23 * 60));
+
+        state.focus = today.add_days(14);
+        assert_eq!(
+            state.new_event_slot(),
+            (today.add_days(14), state.settings.work_start_minute),
+            "another week starts at working hours on the focused day"
         );
     }
 }

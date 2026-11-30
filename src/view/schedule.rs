@@ -34,7 +34,7 @@ pub(crate) fn schedule<'a>(
         })
         .now(now)
         .compact(density.schedule_compact())
-        .initial_scroll_minute(Some(app.settings.work_start_minute - 60))
+        .initial_scroll_minute(Some(initial_scroll_minute(app, &dates)))
         .label(crate::l10n::tr(match app.view {
             View::Day => "Day schedule",
             _ => "Week schedule",
@@ -42,6 +42,16 @@ pub(crate) fn schedule<'a>(
         .width(Length::Fill)
         .height(Length::Fill)
         .into()
+}
+
+// Today's column opens an hour before the current time; other weeks open at working hours.
+pub(crate) fn initial_scroll_minute(app: &AppState, dates: &[enzui_core::civil_date::Date]) -> i32 {
+    let anchor = if dates.contains(&app.today) {
+        app.now_minute
+    } else {
+        app.settings.work_start_minute
+    };
+    (anchor - 60).max(0)
 }
 
 pub(crate) fn schedule_columns(

@@ -125,3 +125,26 @@ fn following_edit_of_a_counted_series_keeps_its_end_after_deletions() {
             .any(|event| event.occurs_on(last.add_days(7)))
     );
 }
+
+#[test]
+fn typed_dates_update_the_draft_and_an_invalid_end_blocks_saving() {
+    use crate::state::DateField;
+    let (mut app, date) = weekly();
+    app.state
+        .set_overlay(Overlay::Editor(Box::new(Event::new(2, "cal.home", date))));
+
+    app.step(Message::EditDateText(DateField::Start, "2026-06-01".into()));
+    app.step(Message::EditDateText(DateField::End, "2026-05-31".into()));
+    app.step(Message::SaveEvent);
+    assert!(
+        matches!(&app.state.overlay, Overlay::Editor(event) if event.date == Date::new(2026, 6, 1).unwrap())
+    );
+    assert!(app.state.event(2).is_none());
+
+    app.step(Message::EditDateText(DateField::End, "2026-06-02".into()));
+    app.step(Message::SaveEvent);
+    assert_eq!(
+        app.state.event(2).unwrap().end_date,
+        Date::new(2026, 6, 2).unwrap()
+    );
+}

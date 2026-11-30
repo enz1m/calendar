@@ -9,6 +9,24 @@ pub(crate) enum DateField {
     Until,
 }
 
+impl DateField {
+    pub(crate) const fn index(self) -> usize {
+        match self {
+            Self::Start => 0,
+            Self::End => 1,
+            Self::Until => 2,
+        }
+    }
+
+    pub(crate) fn parse(self, input: &str, event: &Event) -> Option<Date> {
+        use chrono::Datelike as _;
+        let text = input.trim();
+        let parsed = chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()?;
+        let date = Date::new(parsed.year(), parsed.month(), parsed.day())?;
+        (date.to_string() == text && (self == Self::Start || date >= event.date)).then_some(date)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct EditorPickers {
     pub start: DatePickerState,

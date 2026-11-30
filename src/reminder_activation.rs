@@ -32,6 +32,12 @@ pub(crate) struct DesiredReminder {
     instant: SystemTime,
 }
 
+impl DesiredReminder {
+    pub(crate) const fn instant(&self) -> SystemTime {
+        self.instant
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum FailureKind {
     Sandboxed,

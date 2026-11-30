@@ -1,6 +1,7 @@
 //! State-field reducer arms: everything `App::reduce` handles without `self`.
 
 use super::*;
+use crate::state::DateField;
 
 pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> {
     match message {
@@ -169,8 +170,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::NewEvent => {
             s.editing_occurrence = None;
             s.pending_recurrence_edit = None;
-            let minute = s.settings.work_start_minute;
-            let date = s.focus;
+            let (date, minute) = s.new_event_slot();
             if let Some(draft) = s.try_draft_at(date, minute) {
                 s.set_overlay(Overlay::Editor(Box::new(draft)));
             } else {
@@ -265,17 +265,21 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditAllDay(v) => edit(s, |e| e.all_day = v),
 
-        Message::EditDate(v) => edit(s, |e| {
-            let span = e.span_days();
-            e.date = v;
-            e.end_date = v.add_days(span);
-        }),
+        Message::EditDate(v) => {
+            s.editor_date_text[DateField::Start.index()] = None;
+            edit(s, |e| {
+                let span = e.span_days();
+                e.date = v;
+                e.end_date = v.add_days(span);
+            });
+        }
 
-        Message::EditEndDate(v) => edit(s, |e| {
-            if v >= e.date {
-                e.end_date = v;
+        Message::EditEndDate(v) => {
+            if matches!(&s.overlay, Overlay::Editor(e) if v >= e.date) {
+                s.editor_date_text[DateField::End.index()] = None;
+                edit(s, |e| e.end_date = v);
             }
-        }),
+        }
 
         Message::EditStartTime(outcome) => {
             let fmt = s.entry_time_format();
@@ -297,38 +301,47 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditCalendar(v) => edit(s, |e| e.calendar_id = v),
 
-        Message::EditRecurrence(v) => edit(s, |e| {
-            e.recurrence = v;
-            // Disabling recurrence clears its bounds so re-enabling cannot revive stale limits.
+        Message::EditRecurrence(v) => {
             if v == model::Recurrence::None {
-                e.recurrence_until = None;
-                e.recurrence_count = None;
+                s.editor_date_text[DateField::Until.index()] = None;
             }
-        }),
-
-        Message::EditRecurrenceUntil(v) => edit(s, move |e| {
-            if v >= e.date {
-                e.recurrence_until = Some(v);
-            }
-        }),
-
-        Message::EditRecurrenceEndKind(kind) => edit(s, |e| {
-            use model::RecurrenceEndKind::{AfterCount, Never, OnDate};
-            match kind {
-                Never => {
+            edit(s, |e| {
+                e.recurrence = v;
+                if v == model::Recurrence::None {
                     e.recurrence_until = None;
                     e.recurrence_count = None;
                 }
-                OnDate => {
-                    e.recurrence_count = None;
-                    e.recurrence_until = e.recurrence_until.or_else(|| Some(e.date.add_days(30)));
-                }
-                AfterCount => {
-                    e.recurrence_until = None;
-                    e.recurrence_count = e.recurrence_count.or(Some(10));
-                }
+            });
+        }
+
+        Message::EditRecurrenceUntil(v) => {
+            if matches!(&s.overlay, Overlay::Editor(e) if v >= e.date) {
+                s.editor_date_text[DateField::Until.index()] = None;
+                edit(s, |e| e.recurrence_until = Some(v));
             }
-        }),
+        }
+
+        Message::EditRecurrenceEndKind(kind) => {
+            s.editor_date_text[DateField::Until.index()] = None;
+            edit(s, |e| {
+                use model::RecurrenceEndKind::{AfterCount, Never, OnDate};
+                match kind {
+                    Never => {
+                        e.recurrence_until = None;
+                        e.recurrence_count = None;
+                    }
+                    OnDate => {
+                        e.recurrence_count = None;
+                        e.recurrence_until =
+                            e.recurrence_until.or_else(|| Some(e.date.add_days(30)));
+                    }
+                    AfterCount => {
+                        e.recurrence_until = None;
+                        e.recurrence_count = e.recurrence_count.or(Some(10));
+                    }
+                }
+            });
+        }
 
         Message::EditRecurrenceCount(v) => edit(s, |e| {
             // A queued control event must not restore a recurrence count cleared by another
@@ -342,6 +355,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditColor(v) => edit(s, |e| e.color_category = v),
 
+        Message::SaveEvent if s.editor_date_text.iter().any(Option::is_some) => {}
         Message::SaveEvent => {
             if let Overlay::Editor(e) = std::mem::take(&mut s.overlay) {
                 let e = *e;

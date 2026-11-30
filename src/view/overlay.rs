@@ -53,11 +53,6 @@ use crate::state::{
     RecurrenceActionKind, SettingsTab,
 };
 
-#[must_use]
-pub(crate) fn editor_date_text(date: enzui_core::civil_date::Date) -> String {
-    crate::l10n::date(date, false)
-}
-
 fn date_picker_row<'a>(
     app: &'a AppState,
     label: &'static str,
@@ -77,16 +72,34 @@ fn date_picker_row<'a>(
     // The picker retains its accessible name while the surrounding row supplies its visual caption.
     .label(crate::l10n::tr(label))
     .label_visible(false)
-    .value_text(editor_date_text(value))
+    .value_text("")
     .today(Some(app.today))
     .id(state.trigger_id())
-    .width(Length::Fixed(FORM_VALUE_COL_W_PX));
+    .width(Length::Fixed(40.0));
 
-    row![caption, picker]
-        .mirrored(crate::l10n::rtl())
-        .spacing(SpaceToken::Xs.px())
-        .align_y(Alignment::Center)
-        .into()
+    let draft = &app.editor_date_text[field.index()];
+    let input = enzui_widgets::text_field::enz_text_field_owned(
+        "",
+        "YYYY-MM-DD",
+        draft.clone().unwrap_or_else(|| value.to_string()),
+        move |input| Message::EditDateText(field, input),
+    )
+    .aria_label(crate::l10n::tr(label));
+    let input = if draft.is_some() {
+        input.error(crate::l10n::tr("Enter a valid date in YYYY-MM-DD format."))
+    } else {
+        input
+    };
+    let input: Element<'_, Message> = input.into();
+    row![
+        caption,
+        container(input).width(Length::Fixed(FORM_VALUE_COL_W_PX)),
+        picker
+    ]
+    .mirrored(crate::l10n::rtl())
+    .spacing(SpaceToken::Xs.px())
+    .align_y(Alignment::Center)
+    .into()
 }
 
 pub(crate) const WEEK_START_LABELS: &[&str] = &[

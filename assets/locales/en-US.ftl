@@ -272,8 +272,6 @@ calendar-keep-count = { $count ->
     }
 calendar-skipped-an-event-with-a-missing-or-invalid-start-d-3142e5 = Skipped an event with a missing or invalid start date/time ("{ $safe_title }").
 calendar-skipped-safe-title-its-end-date-time-is-invalid-fca07a = Skipped "{ $safe_title }": its end date/time is invalid.
-calendar-skipped-safe-title-its-time-zone-safe-zone-has-no--52f95b = Skipped "{ $safe_title }": its time zone "{ $safe_zone }" is missing or requires unsupported daylight-saving transitions, so its exact time could not be resolved.
-calendar-skipped-a-recurring-event-with-a-fixed-time-zone-u-790e02 = Skipped a recurring event with a fixed time zone (UTC or TZID), which isn't supported yet ("{ $safe_title }").
 calendar-skipped-safe-title-its-normalized-dates-exceed-the-ccb24b = Skipped "{ $safe_title }": its normalized dates exceed the supported calendar.
 calendar-imported-safe-title-but-ignored-an-unsupported-rep-5392b1 = Imported "{ $safe_title }" but ignored an unsupported repeat rule ({ $arg0 }); editing it may change how it repeats.
 calendar-imported-safe-title-but-left-out-an-unsafe-field-c6f642 = Imported "{ $safe_title }" but left out an unsafe { $field }.
@@ -346,4 +344,9 @@ calendar-import-one-file = Choose one calendar file to import.
 calendar-import-waiting = An import is already waiting. Try opening the file again later.
 calendar-import-drop-unavailable = File drops are unavailable. Use Import Events to keep the source file safe.
 
-calendar-sandbox-reminders = Keep Calendar open to receive reminders in this sandboxed build. Reminders cannot wake the app after it closes.
+calendar-sandbox-reminders = After you close Calendar, it keeps running without a window to deliver reminders and starts at login while reminders are scheduled. You can snooze or dismiss reminders in the app or desktop notifications.
+calendar-skipped-unknown-time-zone = Skipped "{ $safe_title }": its time zone "{ $safe_zone }" is not recognized, so its exact time could not be resolved.
+calendar-imported-series-in-local-time = Imported "{ $safe_title }" in this computer's time zone. Its own time zone "{ $safe_zone }" changes clocks on different dates, so occurrences near those changes may be an hour off.
+calendar-background-reminders-reason = Calendar delivers event reminders while its window is closed.
+calendar-background-reminders-status = Waiting for event reminders
+calendar-editor-invalid-date = Enter a valid date in YYYY-MM-DD format.

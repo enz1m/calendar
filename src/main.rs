@@ -82,7 +82,7 @@ fn start() -> std::process::ExitCode {
             Ok(LaunchMode::ExportManifest) => return background::export_manifest(),
             Ok(LaunchMode::Background) => {
                 return match background::run_background() {
-                    Ok(Some(app)) => run_gui(Some(app)),
+                    Ok(Some(app)) => background::continue_windowless(run_gui(Some(app))),
                     Ok(None) => std::process::ExitCode::SUCCESS,
                     Err(error) => {
                         eprintln!("calendar-app: background mode: {error}");
@@ -90,13 +90,14 @@ fn start() -> std::process::ExitCode {
                     }
                 };
             }
-            Ok(LaunchMode::Gui) => {}
+            Ok(LaunchMode::Gui) => return background::continue_windowless(run_gui(None)),
             Err(error) => {
                 eprintln!("calendar-app: {error}");
                 return std::process::ExitCode::from(2);
             }
         }
     }
+    #[cfg(not(feature = "center"))]
     run_gui(None)
 }
 

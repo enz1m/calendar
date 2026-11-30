@@ -6,6 +6,7 @@ use super::{Date, Prop, Recurrence, Weekday};
 pub(super) struct ParsedRrule {
     pub(super) freq: Recurrence,
     pub(super) until: Option<Date>,
+    pub(super) until_raw: Option<String>,
     pub(super) count: Option<u32>,
     pub(super) interval: u32,
     pub(super) weekdays: Vec<Weekday>,
@@ -39,6 +40,7 @@ pub(super) fn parse_byday_token(tok: &str) -> Option<(Option<i32>, Weekday)> {
 pub(super) fn parse_rrule(value: &str) -> ParsedRrule {
     let mut freq = Recurrence::None;
     let mut until = None;
+    let mut until_raw = None;
     let mut count = None;
     let mut interval = 1u32;
     let mut byday: Option<Vec<String>> = None;
@@ -60,6 +62,7 @@ pub(super) fn parse_rrule(value: &str) -> ParsedRrule {
             };
         } else if key.eq_ignore_ascii_case("UNTIL") {
             until = parse_date_prefix(val);
+            until_raw = Some(val.to_owned());
         } else if key.eq_ignore_ascii_case("COUNT") {
             count = val.parse::<u32>().ok().map(|n| n.max(1));
         } else if key.eq_ignore_ascii_case("INTERVAL") {
@@ -116,6 +119,7 @@ pub(super) fn parse_rrule(value: &str) -> ParsedRrule {
     ParsedRrule {
         freq,
         until,
+        until_raw,
         count,
         interval,
         weekdays,

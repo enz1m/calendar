@@ -168,7 +168,24 @@ impl AppState {
         changed
     }
 
+    /// Where a new event without a pointer position starts: the next full hour today while
+    /// today is on screen, otherwise the start of working hours on the focused day.
     #[must_use]
+    pub(crate) fn new_event_slot(&self) -> (Date, i32) {
+        let today_shown = match self.view {
+            View::Day | View::Week => self.schedule_dates().contains(&self.today),
+            _ => self.focus == self.today,
+        };
+        if !today_shown {
+            return (self.focus, self.settings.work_start_minute);
+        }
+        let next_hour = (self.now_minute.div_euclid(60) + 1) * 60;
+        (
+            self.today,
+            next_hour.min(crate::model::MINUTES_PER_DAY - 60),
+        )
+    }
+
     pub(crate) fn try_draft_at(&mut self, date: Date, minute: i32) -> Option<Event> {
         let id = self.try_mint_id()?;
         let cal = self

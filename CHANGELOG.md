@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8 — 2026-11-30
+
+- Reminders arrive while the window is closed. In the Flatpak, Calendar keeps running without a window while reminders are due and asks the desktop to start it at login.
+- Imported invitations in time zones with daylight saving time keep their exact time, including Outlook's Windows zone names and repeating events.
+- New events start at the next hour today, events ending at midnight show 00:00, and the week view opens at the current time.
+
 ## 0.1.6 — 2026-11-30
 
 - Translate the app into the supported desktop languages.

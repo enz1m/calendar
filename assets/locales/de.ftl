@@ -272,8 +272,6 @@ calendar-keep-count = { $count ->
     }
 calendar-skipped-an-event-with-a-missing-or-invalid-start-d-3142e5 = Ein Termin mit fehlendem oder ungültigem Beginn wurde übersprungen („{ $safe_title }“).
 calendar-skipped-safe-title-its-end-date-time-is-invalid-fca07a = „{ $safe_title }“ wurde übersprungen: Ungültiges Ende.
-calendar-skipped-safe-title-its-time-zone-safe-zone-has-no--52f95b = „{ $safe_title }“ wurde übersprungen: Die Zeitzone „{ $safe_zone }“ fehlt oder benötigt nicht unterstützte Sommerzeitübergänge. Die genaue Uhrzeit konnte nicht bestimmt werden.
-calendar-skipped-a-recurring-event-with-a-fixed-time-zone-u-790e02 = Ein wiederkehrender Termin mit fester Zeitzone (UTC oder TZID) wurde übersprungen, da dies noch nicht unterstützt wird („{ $safe_title }“).
 calendar-skipped-safe-title-its-normalized-dates-exceed-the-ccb24b = „{ $safe_title }“ wurde übersprungen: Die normalisierten Daten überschreiten den unterstützten Kalender.
 calendar-imported-safe-title-but-ignored-an-unsupported-rep-5392b1 = „{ $safe_title }“ wurde importiert, aber eine nicht unterstützte Wiederholungsregel wurde ignoriert ({ $arg0 }). Beim Bearbeiten kann sich die Wiederholung ändern.
 calendar-imported-safe-title-but-left-out-an-unsafe-field-c6f642 = „{ $safe_title }“ wurde importiert, aber ein unsicheres Feld { $field } wurde ausgelassen.
@@ -343,4 +341,9 @@ calendar-import-one-file = Wähle eine einzelne Kalenderdatei zum Importieren.
 calendar-import-waiting = Ein Import wartet bereits. Öffne die Datei später erneut.
 calendar-import-drop-unavailable = Dateien können derzeit nicht abgelegt werden. Verwende „Ereignisse importieren“, damit die Quelldatei erhalten bleibt.
 
-calendar-sandbox-reminders = Lassen Sie Kalender geöffnet, um in dieser Sandbox-Version Erinnerungen zu erhalten. Nach dem Schließen können Erinnerungen die App nicht starten.
+calendar-sandbox-reminders = Nach dem Schließen läuft Kalender ohne Fenster weiter, um Erinnerungen anzuzeigen, und startet bei der Anmeldung, solange Erinnerungen geplant sind. Erinnerungen lassen sich in der App oder in Desktop-Benachrichtigungen zurückstellen oder verwerfen.
+calendar-skipped-unknown-time-zone = „{ $safe_title }“ wurde übersprungen: Die Zeitzone „{ $safe_zone }“ ist unbekannt. Die genaue Uhrzeit konnte nicht bestimmt werden.
+calendar-imported-series-in-local-time = „{ $safe_title }“ wurde in der Zeitzone dieses Computers importiert. Seine Zeitzone „{ $safe_zone }“ stellt die Uhr an anderen Tagen um, daher können Termine rund um diese Umstellungen eine Stunde abweichen.
+calendar-background-reminders-reason = Kalender zeigt Terminerinnerungen auch bei geschlossenem Fenster an.
+calendar-background-reminders-status = Wartet auf Terminerinnerungen
+calendar-editor-invalid-date = Gib ein gültiges Datum im Format YYYY-MM-DD ein.

@@ -41,7 +41,8 @@ impl App {
                         s.menu.close();
                     }
                     shortcuts::ShortcutCommand::NewEvent => {
-                        if let Some(draft) = s.try_draft_at(s.focus, s.settings.work_start_minute) {
+                        let (date, minute) = s.new_event_slot();
+                        if let Some(draft) = s.try_draft_at(date, minute) {
                             s.set_overlay(Overlay::Editor(Box::new(draft)));
                         } else {
                             s.refuse_id_exhaustion();
@@ -238,6 +239,15 @@ impl App {
                 return settled;
             }
 
+            Message::EditDateText(field, ref input) => {
+                if let Overlay::Editor(event) = &s.overlay {
+                    let date = field.parse(input, event);
+                    s.editor_date_text[field.index()] = date.is_none().then(|| input.clone());
+                    if let Some(date) = date {
+                        return self.update(editor_date_message(field, date));
+                    }
+                }
+            }
             Message::EditorDatePicker(field, event) => {
                 use enzui_widgets::date_picker::DatePickerEvent;
 
@@ -258,12 +268,7 @@ impl App {
                     DatePickerEvent::Calendar(ev) => {
                         let (selected, restore) = picker.apply_calendar_event_and_close(ev);
                         if let Some(date) = selected {
-                            let commit = match field {
-                                state::DateField::Start => Message::EditDate(date),
-                                state::DateField::End => Message::EditEndDate(date),
-                                state::DateField::Until => Message::EditRecurrenceUntil(date),
-                            };
-                            let task = self.update(commit);
+                            let task = self.update(editor_date_message(field, date));
                             return match restore {
                                 Some(id) => Task::batch([task, restore_focus_task(id)]),
                                 None => task,
@@ -379,6 +384,9 @@ impl App {
                         };
                         match action {
                             notify::ReminderAction::Open => {
+                                #[cfg(feature = "center")]
+                                self.agent
+                                    .request_present(enzui_agent_app::ApplicationIntent::Activate);
                                 s.menu.close();
                                 s.editing_occurrence = None;
                                 s.pending_recurrence_edit = None;
@@ -409,5 +417,13 @@ impl App {
             other => return reducer::reduce_state(s, other),
         }
         Task::none()
+    }
+}
+
+fn editor_date_message(field: state::DateField, date: Date) -> Message {
+    match field {
+        state::DateField::Start => Message::EditDate(date),
+        state::DateField::End => Message::EditEndDate(date),
+        state::DateField::Until => Message::EditRecurrenceUntil(date),
     }
 }

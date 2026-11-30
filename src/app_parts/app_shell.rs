@@ -436,7 +436,10 @@ impl App {
                     return Task::batch([retry, zone, close]);
                 }
                 let follow = if saved {
-                    self.dispatch_reminder_activation()
+                    Task::batch([
+                        self.dispatch_reminder_activation(),
+                        self.release_windowless_reminder(),
+                    ])
                 } else {
                     Task::none()
                 };

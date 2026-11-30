@@ -78,6 +78,7 @@ pub(crate) struct AppState {
     pub sidebar_hidden: bool,
     pub reminders: crate::reminders::ReminderLog,
     pub editor_pickers: EditorPickers,
+    pub editor_date_text: [Option<String>; 3],
     pub titlebar_overflow_open: bool,
     pub settings_tab: SettingsTab,
     /// A page is open over the page list in the narrow-window (stacked)
@@ -255,6 +256,7 @@ impl AppState {
             sidebar_hidden: false,
             reminders,
             editor_pickers: EditorPickers::new(today, first_weekday),
+            editor_date_text: Default::default(),
             titlebar_overflow_open: false,
             settings_tab: SettingsTab::default(),
             settings_page_open: false,
@@ -381,7 +383,11 @@ impl AppState {
         let system = if std::env::var_os("ENZUI_CALENDAR_CLOCK").is_some() {
             self.system_hour_cycle
         } else if let Some(clock_24h) = enzui_core::desktop_settings::clock_24h() {
-            if clock_24h { HourCycle::H23 } else { HourCycle::H12 }
+            if clock_24h {
+                HourCycle::H23
+            } else {
+                HourCycle::H12
+            }
         } else {
             localizer
                 .locale_for(enzui_core::localization::LocaleCategory::Time)
@@ -397,11 +403,15 @@ impl AppState {
     }
 
     pub(crate) fn entry_time_format(&self) -> TimeFormat {
-        self.time_drafts.format.clone().unwrap_or_else(|| self.time_format())
+        self.time_drafts
+            .format
+            .clone()
+            .unwrap_or_else(|| self.time_format())
     }
 
     pub(crate) fn set_overlay(&mut self, overlay: Overlay) {
         let fmt = self.time_format();
+        self.editor_date_text = Default::default();
         match &overlay {
             Overlay::Editor(event) => {
                 self.time_drafts = crate::time_entry::TimeDrafts::seeded(event, &fmt);
