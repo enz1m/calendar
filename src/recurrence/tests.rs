@@ -192,3 +192,22 @@ fn restored_series_respects_the_source_date_window_of_each_day() {
     state.events.push(event);
     assert_range_matches_days(&state, start, start.add_days(7));
 }
+
+#[test]
+fn long_weekly_spans_keep_the_per_day_recurrence_budget() {
+    let base = Date::from_days(0);
+    let span = 7 * (MONTH_WALK_GUARD as i32 - 1);
+    let start = base.add_days(span);
+    let end = start.add_days(7);
+    let mut state = crate::state::AppState::empty(start, 600);
+    state.events.push(Event {
+        end_date: start,
+        recurrence: Recurrence::Weekly,
+        recurrence_weekdays: vec![base.weekday()],
+        ..Event::new(1, "cal.home", base)
+    });
+
+    assert!(state.events_on(end).iter().any(|event| event.date == end));
+    let days = state.range_events(start, end, None).by_day;
+    assert!(days[7].events.iter().any(|event| event.date == end));
+}

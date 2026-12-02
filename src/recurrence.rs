@@ -334,15 +334,23 @@ fn first_day_grid_on_or_after(base: Date, target: Date, step_days: i64) -> Optio
     shift_days(base, k.checked_mul(step_days)?)
 }
 
-// Each daily lookup has its own monthly walk budget for exceptionally long spans.
+// A combined range must preserve the separate walk budget of each day's lookup.
 pub(crate) fn needs_daily_queries(event: &Event, from: Date, to: Date) -> bool {
-    let Some(step) = month_step(event) else {
-        return false;
-    };
     let padding = event.occurrence_zone_padding();
-    let first = from.add_days(-event.span_days().saturating_add(padding));
+    let first = from
+        .add_days(-event.span_days().saturating_add(padding))
+        .max(event.date);
     let last = to.add_days(padding);
-    months_between(first.max(event.date), last) / step >= i64::from(MONTH_WALK_GUARD) - 1
+    let guard = i64::from(MONTH_WALK_GUARD) - 1;
+    if is_byday_weekly(event) {
+        let start_week = week_span(event.date, first);
+        let last_week = week_span(event.date, last);
+        let step = interval(event);
+        let aligned_start = start_week - start_week % step;
+        (last_week - aligned_start) / step >= guard
+    } else {
+        month_step(event).is_some_and(|step| months_between(first, last) / step >= guard)
+    }
 }
 
 #[must_use]
