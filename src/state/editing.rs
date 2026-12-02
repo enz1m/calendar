@@ -3,6 +3,94 @@
 use super::overlays::{ImportDedupKey, import_dedup_key};
 use super::*;
 
+pub(crate) struct RangeEvents {
+    pub(crate) by_day: Vec<DayEvents>,
+    pub(crate) spans: Vec<Event>,
+}
+
+#[derive(Default)]
+pub(crate) struct DayEvents {
+    pub(crate) events: Vec<Event>,
+    pub(crate) chip_count: usize,
+}
+
+impl DayEvents {
+    fn add_chip(&mut self, event: &Event, date: Date, limit: usize) {
+        self.chip_count += 1;
+        let key = event_day_sort_key(event, date);
+        let index = self
+            .events
+            .partition_point(|entry| event_day_sort_key(entry, date) <= key);
+        if index < limit {
+            if self.events.len() == limit {
+                self.events.pop();
+            }
+            self.events.insert(index, event.clone());
+        }
+    }
+}
+
+fn event_day_sort_key(event: &Event, date: Date) -> (bool, i32, u64, Date) {
+    let visible_start = if event.date < date {
+        0
+    } else {
+        event.start_minute.get()
+    };
+    (
+        !event.all_day,
+        visible_start,
+        event.id,
+        event.occurrence_key(),
+    )
+}
+
+fn is_month_span(event: &Event) -> bool {
+    event.all_day && event.end_date > event.date
+}
+
+fn event_has_day(event: &Event, date: Date) -> bool {
+    if event.series_zone.is_some() {
+        !event.occurrence_starts_intersecting(date, date).is_empty()
+    } else {
+        crate::recurrence::has_occurrence_in_range(event, date.add_days(-event.span_days()), date)
+    }
+}
+
+fn range_len(start: Date, end: Date) -> usize {
+    if end < start {
+        0
+    } else {
+        (i64::from(end.to_days()) - i64::from(start.to_days()) + 1) as usize
+    }
+}
+
+fn day_indexes(start: Date, end: Date, first: Date, last: Date) -> std::ops::Range<usize> {
+    let first = first.max(start);
+    let last = last.min(end);
+    if first > last {
+        return 0..0;
+    }
+    let from = range_len(start, first) - 1;
+    from..range_len(start, last)
+}
+
+fn occurrence_days(
+    event: &Event,
+    occurrence: &Event,
+    start: Date,
+    end: Date,
+) -> std::ops::Range<usize> {
+    let (mut first, mut last) = (occurrence.date, occurrence.end_date);
+    if event.series_zone.is_some() {
+        // Each day's recurrence search must be able to reach the source date.
+        let on = occurrence.occurrence_key();
+        let padding = event.occurrence_zone_padding();
+        first = first.max(on.add_days(-padding));
+        last = last.min(on.add_days(event.span_days().saturating_add(padding)));
+    }
+    day_indexes(start, end, first, last)
+}
+
 impl AppState {
     #[must_use]
     pub(crate) fn is_visible(&self, event: &Event) -> bool {
@@ -26,14 +114,7 @@ impl AppState {
             .filter(|e| self.is_visible(e))
             .flat_map(|e| e.occurrences_intersecting(date, date))
             .collect();
-        out.sort_by_key(|e| {
-            let visible_start = if e.date < date {
-                0
-            } else {
-                e.start_minute.get()
-            };
-            (!e.all_day, visible_start, e.id, e.occurrence_key())
-        });
+        out.sort_by_key(|event| event_day_sort_key(event, date));
         out
     }
 
@@ -50,19 +131,115 @@ impl AppState {
     }
 
     #[must_use]
-    pub(crate) fn has_events_on(&self, date: Date) -> bool {
-        self.events.iter().any(|e| {
-            self.is_visible(e)
-                && if e.series_zone.is_some() {
-                    !e.occurrence_starts_intersecting(date, date).is_empty()
-                } else {
-                    crate::recurrence::has_occurrence_in_range(
-                        e,
-                        date.add_days(-e.span_days()),
-                        date,
-                    )
+    pub(crate) fn days_with_events_in_range(&self, start: Date, end: Date) -> Vec<bool> {
+        let days = range_len(start, end);
+        let mut occupied = vec![false; days];
+        let mut remaining = days;
+        for event in self.events.iter().filter(|event| self.is_visible(event)) {
+            if remaining == 0 {
+                break;
+            }
+            let mut mark = |range: std::ops::Range<usize>| {
+                for slot in &mut occupied[range] {
+                    if !*slot {
+                        *slot = true;
+                        remaining -= 1;
+                    }
                 }
-        })
+            };
+            if crate::recurrence::needs_daily_queries(event, start, end) {
+                for offset in 0..days {
+                    if event_has_day(event, start.add_days(offset as i32)) {
+                        mark(offset..offset + 1);
+                    }
+                }
+            } else if event.series_zone.is_some() {
+                for occurrence in event.occurrences_intersecting(start, end) {
+                    mark(occurrence_days(event, &occurrence, start, end));
+                }
+            } else {
+                let span = event.span_days();
+                for on in crate::recurrence::occurrences_in_range(event, start.add_days(-span), end)
+                {
+                    mark(day_indexes(start, end, on, on.add_days(span)));
+                }
+            }
+        }
+        occupied
+    }
+
+    #[must_use]
+    pub(crate) fn range_events(
+        &self,
+        start: Date,
+        end: Date,
+        month_chip_limit: Option<usize>,
+    ) -> RangeEvents {
+        let days = range_len(start, end);
+        let mut by_day: Vec<DayEvents> = (0..days).map(|_| DayEvents::default()).collect();
+        let mut spans = Vec::new();
+        for event in self.events.iter().filter(|event| self.is_visible(event)) {
+            let daily = crate::recurrence::needs_daily_queries(event, start, end);
+            if !daily || month_chip_limit.is_some() {
+                for occurrence in event.occurrences_intersecting(start, end) {
+                    if month_chip_limit.is_some() && is_month_span(&occurrence) {
+                        spans.push(occurrence);
+                    } else if !daily {
+                        let range = occurrence_days(event, &occurrence, start, end);
+                        if let Some(limit) = month_chip_limit {
+                            for index in range {
+                                by_day[index].add_chip(
+                                    &occurrence,
+                                    start.add_days(index as i32),
+                                    limit,
+                                );
+                            }
+                        } else if let Some((last, earlier)) = by_day[range].split_last_mut() {
+                            for slot in earlier {
+                                slot.events.push(occurrence.clone());
+                            }
+                            last.events.push(occurrence);
+                        }
+                    }
+                }
+            }
+            if daily {
+                for (offset, day) in by_day.iter_mut().enumerate() {
+                    let date = start.add_days(offset as i32);
+                    let occurrences = event.occurrences_intersecting(date, date);
+                    if let Some(limit) = month_chip_limit {
+                        for occurrence in occurrences.iter().filter(|occ| !is_month_span(occ)) {
+                            day.add_chip(occurrence, date, limit);
+                        }
+                    } else {
+                        day.events.extend(occurrences);
+                    }
+                }
+            }
+        }
+        if month_chip_limit.is_none() {
+            for (offset, day) in by_day.iter_mut().enumerate() {
+                let date = start.add_days(offset as i32);
+                day.events
+                    .sort_by_key(|event| event_day_sort_key(event, date));
+            }
+        }
+        spans.sort_by_key(|event| {
+            (
+                event.date,
+                !event.all_day,
+                event.start_minute.get(),
+                event.id,
+            )
+        });
+        RangeEvents { by_day, spans }
+    }
+
+    #[must_use]
+    pub(crate) fn has_events_on(&self, date: Date) -> bool {
+        self.events
+            .iter()
+            .any(|event| self.is_visible(event) && event_has_day(event, date))
     }
 
     #[must_use]
@@ -89,13 +266,27 @@ impl AppState {
 
     #[must_use]
     pub(crate) fn agenda(&self, days: i32) -> Vec<(Date, Vec<Event>)> {
-        (0..days.max(0))
-            .map(|i| self.focus.add_days(i))
-            .filter_map(|date| {
-                let evs = self.events_on(date);
-                (!evs.is_empty()).then_some((date, evs))
+        let count = days.max(0);
+        if count == 0 {
+            return Vec::new();
+        }
+        let end = self.focus.add_days(count - 1);
+        let mut result: Vec<_> = self
+            .range_events(self.focus, end, None)
+            .by_day
+            .into_iter()
+            .enumerate()
+            .filter_map(|(offset, day)| {
+                (!day.events.is_empty()).then_some((self.focus.add_days(offset as i32), day.events))
             })
-            .collect()
+            .collect();
+        let extra = (count as usize).saturating_sub(range_len(self.focus, end));
+        if extra != 0
+            && let Some(last) = result.last().filter(|(date, _)| *date == end).cloned()
+        {
+            result.extend(std::iter::repeat_n(last, extra));
+        }
+        result
     }
 
     #[must_use]

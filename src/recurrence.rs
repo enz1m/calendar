@@ -334,6 +334,17 @@ fn first_day_grid_on_or_after(base: Date, target: Date, step_days: i64) -> Optio
     shift_days(base, k.checked_mul(step_days)?)
 }
 
+// Each daily lookup has its own monthly walk budget for exceptionally long spans.
+pub(crate) fn needs_daily_queries(event: &Event, from: Date, to: Date) -> bool {
+    let Some(step) = month_step(event) else {
+        return false;
+    };
+    let padding = event.occurrence_zone_padding();
+    let first = from.add_days(-event.span_days().saturating_add(padding));
+    let last = to.add_days(padding);
+    months_between(first.max(event.date), last) / step >= i64::from(MONTH_WALK_GUARD) - 1
+}
+
 #[must_use]
 pub(crate) fn occurrences_in_range(event: &Event, from: Date, to: Date) -> Vec<Date> {
     let mut out = Vec::new();

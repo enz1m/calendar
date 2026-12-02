@@ -46,17 +46,21 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
     let focus_month = YearMonth::of(app.focus);
     let first_visible = grid.cells()[0].date;
     let last_visible = grid.cells()[41].date;
-    let spans: Vec<CalendarEventSpan> = app
-        .events_intersecting(first_visible, last_visible)
+    let events = app.range_events(first_visible, last_visible, Some(chip_cap));
+    let spans: Vec<CalendarEventSpan> = events
+        .spans
         .into_iter()
-        .filter(|e| e.all_day && e.end_date > e.date)
-        .filter_map(|e| {
-            let color = e.color(&app.calendars);
-            let key = app.schedule_block_id(e.id, e.date)?;
+        .filter_map(|event| {
+            let color = event.color(&app.calendars);
+            let key = app.schedule_block_id(event.id, event.date)?;
             Some(
-                CalendarEventSpan::new(enzui_core::schedule::EventId(key), e.date, e.end_date)
-                    .title(e.title)
-                    .color(color),
+                CalendarEventSpan::new(
+                    enzui_core::schedule::EventId(key),
+                    event.date,
+                    event.end_date,
+                )
+                .title(event.title)
+                .color(color),
             )
         })
         .collect();
@@ -115,14 +119,7 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
             let in_month = YearMonth::of(date) == focus_month;
             let is_today = date == app.today;
             let is_selected = in_month && date == app.focus;
-            // Multi-day all-day spans are represented once by the span layer, not by repeated day
-            // chips.
-            let events: Vec<_> = app
-                .events_on(date)
-                .into_iter()
-                .filter(|e| !(e.all_day && e.end_date > e.date))
-                .collect();
-            let shown = events.len().min(chip_cap);
+            let day = &events.by_day[cell_index];
 
             let mut inner = column![]
                 .spacing(StrokeToken::Hairline.px())
@@ -175,7 +172,7 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
                 });
             inner = inner.push(container(num).align_x(Alignment::End).width(Length::Fill));
 
-            for e in events.iter().take(shown) {
+            for e in &day.events {
                 let color = e.color(&app.calendars);
                 let id = e.id;
                 let on = e.occurrence_date.unwrap_or(date);
@@ -229,8 +226,8 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
                     .radius(0.0),
                 );
             }
-            if events.len() > shown {
-                let more = events.len() - shown;
+            let more = day.chip_count - day.events.len();
+            if more > 0 {
                 inner = inner.push(
                     enz_clickable(
                         container(
@@ -386,9 +383,15 @@ pub(crate) fn year(app: &AppState) -> Element<'_, Message> {
         .spacing(YEAR_GRID_GAP.px())
         .padding(SpaceToken::Sm.px())
         .height(Length::Fill);
+    let year_start = enzui_core::civil_date::Date::new(app.focus.year(), 1, 1);
+    let year_end = enzui_core::civil_date::Date::new(app.focus.year(), 12, 31);
+    let occupied = match (year_start, year_end) {
+        (Some(start), Some(end)) => app.days_with_events_in_range(start, end),
+        _ => Vec::new(),
+    };
     let mut months: Vec<Element<'_, Message>> = (1..=12)
         .filter_map(|m| YearMonth::new(app.focus.year(), m))
-        .map(|ym| super::sidebar::year_month_card(app, ym))
+        .map(|ym| super::sidebar::year_month_card(app, ym, year_start, &occupied))
         .collect();
     while !months.is_empty() {
         let take = cols.min(months.len());

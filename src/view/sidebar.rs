@@ -115,6 +115,11 @@ fn mini_month<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message> {
         .typography
         .with_base_body_size(theme.typography.base_ramp().body_size * (11.0 / 13.0));
     let _text_defaults = enzui_theme::text_defaults::TextDefaultsScope::enter(&mini_theme);
+    let mini_cells = mini_month_cells(app.mini_month(), app.settings.first_day_of_week);
+    let mini_start = mini_cells[0].date;
+    let mini_end = mini_cells[mini_cells.len() - 1].date;
+    let occupied = app.days_with_events_in_range(mini_start, mini_end);
+    let mini_start_days = mini_start.to_days();
     let grid = enz_calendar(&app.mini_controller, Message::MiniCal)
         .today(Some(app.today))
         .selected(Some(app.focus))
@@ -123,7 +128,12 @@ fn mini_month<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message> {
         .round_days(true)
         .cell_size(MINI_MONTH_CELL_H_PX)
         .cell_spacing(MINI_MONTH_CELL_GAP_PX)
-        .event_days(|d| app.has_events_on(d))
+        .event_days(move |d| {
+            usize::try_from(i64::from(d.to_days()) - i64::from(mini_start_days))
+                .ok()
+                .and_then(|idx| occupied.get(idx).copied())
+                .unwrap_or_else(|| app.has_events_on(d))
+        })
         .on_day_context(|d, at| Message::ContextMenu(MenuTarget::MiniDay(d), at));
 
     container(grid.into_element())
@@ -145,7 +155,12 @@ pub(crate) fn mini_cell_is_today(
     cell.in_month && cell.date == today
 }
 
-pub(crate) fn year_month_card(app: &AppState, month: YearMonth) -> Element<'_, Message> {
+pub(crate) fn year_month_card<'a>(
+    app: &'a AppState,
+    month: YearMonth,
+    range_start: Option<enzui_core::civil_date::Date>,
+    occupied: &[bool],
+) -> Element<'a, Message> {
     let declares_dense = app.content_density() != Density::Regular;
     let mut grid = column![]
         .spacing(StrokeToken::Hairline.px())
@@ -184,7 +199,13 @@ pub(crate) fn year_month_card(app: &AppState, month: YearMonth) -> Element<'_, M
             let cell_index = week_index * 7 + column_index;
             let date = cell.date;
             let is_today = mini_cell_is_today(cell, app.today);
-            let has = cell.in_month && app.has_events_on(date);
+            let has = cell.in_month
+                && range_start
+                    .and_then(|start| {
+                        usize::try_from(i64::from(date.to_days()) - i64::from(start.to_days())).ok()
+                    })
+                    .and_then(|idx| occupied.get(idx).copied())
+                    .unwrap_or_else(|| app.has_events_on(date));
             let marker = DayMarker::present(has);
             let mut label = enz_text(crate::l10n::number(date.day())).size(TextSize::Caption2);
             if !cell.in_month {

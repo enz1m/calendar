@@ -300,12 +300,16 @@ impl Event {
         }
     }
 
+    pub(crate) fn occurrence_zone_padding(&self) -> i32 {
+        if self.series_zone.is_some() { 2 } else { 0 }
+    }
+
     #[must_use]
     pub(crate) fn occurrence_starts_intersecting(&self, start: Date, end: Date) -> Vec<Date> {
         if end < start {
             return Vec::new();
         }
-        let zone_range = if self.series_zone.is_some() { 2 } else { 0 };
+        let zone_range = self.occurrence_zone_padding();
         let first_start = start.add_days(-self.span_days().saturating_add(zone_range));
         crate::recurrence::occurrences_in_range(self, first_start, end.add_days(zone_range))
             .into_iter()

@@ -8,10 +8,18 @@ fn event_create_edit_cancel_and_confirmed_removal_survive_relaunch() {
     let path = dir.state_file();
     let mut app = empty_app_at(&path);
     assert!(app.state.events.is_empty());
+    let day = app.state.focus;
+    assert!(app.state.agenda(1).is_empty());
     let id = create_event(&mut app, "Design review");
+    assert_eq!(
+        app.state.range_events(day, day, Some(1)).by_day[0].events[0].title,
+        "Design review"
+    );
+    assert_eq!(app.state.days_with_events_in_range(day, day), [true]);
     app.step(Message::OpenEditor(id));
     app.step(Message::EditTitle("Revised review".into()));
     app.step(Message::SaveEvent);
+    assert_eq!(app.state.agenda(1)[0].1[0].title, "Revised review");
     let event = app
         .state
         .events
@@ -45,6 +53,8 @@ fn event_create_edit_cancel_and_confirmed_removal_survive_relaunch() {
     app.step(Message::DeleteConfirmEvent(ConfirmDialogEvent::Resolved(
         DismissCause::DefaultAction,
     )));
+    assert!(app.state.agenda(1).is_empty());
+    assert_eq!(app.state.days_with_events_in_range(day, day), [false]);
     drop(app);
     assert!(
         app_at(&path).state.events.is_empty(),
