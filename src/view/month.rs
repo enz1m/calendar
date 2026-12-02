@@ -548,8 +548,7 @@ pub(crate) fn agenda(app: &AppState) -> Element<'_, Message> {
         .into()
 }
 
-// Alpha's span overlay pins 2.5px corners. Paint square underlays using its public
-// geometry, retaining the framework's labels, clipping and accessibility nodes.
+// Square underlays retain the span overlay's clipping and accessibility nodes.
 struct SquareSpanFill {
     spans: Vec<CalendarEventSpan>,
     first_visible: enzui_core::civil_date::Date,

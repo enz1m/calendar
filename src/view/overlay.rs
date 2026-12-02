@@ -244,8 +244,7 @@ fn dialog<'a>(
     )
 }
 
-/// Right padding a scrolling dialog body gives its content, matching the
-/// surface inset it runs into; see `dialog_surface`'s `scroll_body`.
+// Match the dialog surface inset without moving the overlay scrollbar over the fields.
 pub(super) fn dialog_scroll_gutter() -> f32 {
     SpaceToken::Md.px()
 }
@@ -261,10 +260,7 @@ fn dialog_surface<'a>(
 ) -> Element<'a, Message> {
     let inset = close_inset(enzui_theme::text_defaults::shape_radius(|s| s.dialog));
     let pad = dialog_scroll_gutter();
-    // A scrolling body runs to the surface's right edge and pads its own
-    // content (`dialog_scroll_gutter`), so its overlay scrollbar sits in
-    // the dialog's edge strip instead of over the fields. The header and
-    // footer keep the surface's inset themselves.
+    // Pad the scroll content so the overlay scrollbar stays outside the fields.
     let chrome_right = if scroll_body { pad } else { 0.0 };
     let head = enzui_widgets::title_bar::enz_title_bar()
         .title(crate::l10n::tr(title.into()))

@@ -50,10 +50,9 @@ Open `.ics` files to import events; exported iCalendar files work with other cal
 ## Requirements and limits
 
 Calendar stores its own local calendars. Imported times resolve their TZID through the file's
-VTIMEZONE rules, the IANA database (system or bundled) or a Windows zone name. A repeating event
-from another zone becomes a local-time series; the import warns when that zone changes clocks on
-other dates. Unknown zones are refused rather than guessed. Reminder delivery requires a running
-desktop session. Native installs use the framework’s user-systemd scheduler while Calendar is
+VTIMEZONE rules, the IANA database (system or bundled) or a Windows zone name. Timed recurrences
+follow the source time zone and display in the desktop time zone. Imports reject unknown zones.
+Reminder delivery requires a running desktop session. Native installs use the framework’s user-systemd scheduler while Calendar is
 closed. Sandboxed builds, including Flatpak, keep the process running without a window
 (`--agent-background`) while a reminder is due and request start at login through the Background
 portal; no host filesystem or systemd permission is needed.

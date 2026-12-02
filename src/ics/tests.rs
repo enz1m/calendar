@@ -1,5 +1,3 @@
-//! `.ics` reader gates.
-
 use super::*;
 use enzui_core::civil_date::{Date, Weekday};
 
@@ -243,7 +241,7 @@ fn windows_zone_names_without_vtimezone_map_to_iana() {
 fn apple_export_resolves_its_zone_and_keeps_all_day_dates() {
     let parsed = parse_ics(&fixture("apple-icloud-export.ics"), "cal.home").unwrap();
     assert!(parsed.warnings.is_empty(), "{:?}", parsed.warnings);
-    // 10 March 2026 follows the second Sunday of March, so the zone is -07:00.
+    // After the spring transition, the zone is UTC−07:00.
     assert_eq!(
         utc_start(by_title(&parsed, "Design Sync")),
         (d(2026, 3, 10), 16 * 60)
@@ -328,12 +326,12 @@ fn skipped_and_repeated_wall_times_follow_rfc_5545() {
         let budapest = table.resolve("Europe/Budapest").unwrap();
         let at =
             |y, m, day, h, min| i64::from(d(y, m, day).to_days()) * 1440 + i64::from(h * 60 + min);
-        // 02:30 does not exist on 29 March 2026; the offset before the gap applies.
+        // The local time falls in the spring gap, so use the pre-transition offset.
         assert_eq!(
             budapest.local_to_utc(at(2026, 3, 29, 2, 30)),
             Some(at(2026, 3, 29, 1, 30))
         );
-        // 02:30 occurs twice on 25 October 2026; the first occurrence is used.
+        // The local time repeats in the autumn fold, so use its first occurrence.
         assert_eq!(
             budapest.local_to_utc(at(2026, 10, 25, 2, 30)),
             Some(at(2026, 10, 25, 0, 30))

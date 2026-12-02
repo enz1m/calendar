@@ -429,7 +429,7 @@ fn escape_text(value: &str) -> String {
             ';' => out.push_str("\\;"),
             ',' => out.push_str("\\,"),
             '\n' => out.push_str("\\n"),
-            '\r' => {} // CR is a line-break artefact, dropped
+            '\r' => {}
             other => out.push(other),
         }
     }

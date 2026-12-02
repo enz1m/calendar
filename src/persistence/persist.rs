@@ -1,5 +1,3 @@
-//! Persist handle: bind, decode, and boot.
-
 #[cfg(test)]
 use super::records::{RemindersRec, SettingsRec};
 use super::*;

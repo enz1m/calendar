@@ -1,5 +1,3 @@
-//! Save queue: authority, tickets, and the worker.
-
 use super::*;
 
 pub(crate) type SharedAuthority = Arc<Mutex<StateAuthority>>;

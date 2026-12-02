@@ -35,9 +35,7 @@ pub(crate) fn row_checkbox_tokens(
         background: hidden_bg,
         hover_border: cal_color,
         accent: cal_color,
-        // Always white, as calendar apps draw it: a per-colour ink turned the
-        // check black on the lighter calendar colours, so one row in a column
-        // of white checks stood out for no reason.
+        // Keep the checkmark color uniform across calendar colors.
         check_color: iced::Color::WHITE,
         text_color: palette.text,
         description_color: palette.text_muted,
@@ -90,7 +88,6 @@ pub(crate) fn sidebar<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Me
             body = body.push(
                 enz_context_target(
                     container(line)
-                        // Checkboxes start on the sidebar rail, under the captions and the header title.
                         .padding(Padding::from([SpaceToken::Xxs.px(), SpaceToken::Md.px()])),
                     move |at| {
                         Message::ContextMenu(MenuTarget::CalendarRow(id_for_menu.clone()), at)

@@ -97,11 +97,7 @@ fn shell_composition<'a>(
         .into_element()
 }
 
-/// The storage notice for the current persistence state, floated bottom-right with the toasts.
-///
-/// Every notice can be closed. Closing an informational notice clears it; closing a notice that
-/// reports a lasting storage state only hides it until that state changes (see
-/// `AppState::persist_notice_hidden`).
+// Closing a lasting storage notice hides it until the state changes.
 fn persist_notice(app: &AppState) -> Option<EnzNotice<Message>> {
     let notice = app.persist_notice.as_ref()?;
     if app.persist_notice_hidden {

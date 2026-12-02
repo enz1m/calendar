@@ -142,7 +142,7 @@ impl ParsedIcs {
     }
 }
 
-/// Converts instants to this computer's wall clock when a zoned series becomes local time.
+// Projects UTC instants into the desktop time zone for display.
 pub(crate) trait LocalZone {
     fn offset_at_utc(&self, utc_minute: i64) -> i32;
 }

@@ -14,7 +14,6 @@
     </filter>
   </defs>
 
-  <!-- square keyline; sheet 76 x 82 at (26 26); red band 22 px; binding rings 6 x 14; 4 x 3 day grid -->
   <g filter="url(#enz-calendar-drop)">
     <rect x="26" y="30" width="76" height="82" rx="9" fill="#F27E7E" transform="rotate(4 64 70)"/>
     <path d="M26 35 A9 9 0 0 1 35 26 H93 A9 9 0 0 1 102 35 V48 H26 Z" fill="#EF4444"/>
