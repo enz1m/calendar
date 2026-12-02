@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 — 2026-12-02
+
+- Switch periods faster in Month, Year, and Agenda views when your calendar has many events.
+
 ## 0.1.8 — 2026-11-30
 
 - Reminders arrive while the window is closed. In the Flatpak, Calendar keeps running without a window while reminders are due and asks the desktop to start it at login.
