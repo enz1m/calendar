@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.12" date="2026-12-02">
+      <description><p>The Flatpak follows your system theme.</p></description>
+    </release>
     <release version="0.1.11" date="2026-12-02">
       <description><p>Switch periods faster in Month, Year, and Agenda views when your calendar has many events. Long-running weekly events now appear throughout the calendar range. Scroll the schedule grid by touch.</p></description>
     </release>
