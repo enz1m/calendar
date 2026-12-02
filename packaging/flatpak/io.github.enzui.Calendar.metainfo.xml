@@ -21,8 +21,8 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.1.9" date="2026-12-02">
-      <description><p>Switch periods faster in Month, Year, and Agenda views when your calendar has many events.</p></description>
+    <release version="0.1.10" date="2026-12-02">
+      <description><p>Switch periods faster in Month, Year, and Agenda views when your calendar has many events. Long-running weekly events now appear throughout the calendar range.</p></description>
     </release>
     <release version="0.1.8" date="2026-11-30">
       <description><p>Deliver reminders while the window is closed, import invitations in time zones with daylight saving time, and start new events at the next hour.</p></description>
