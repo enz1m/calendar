@@ -132,6 +132,10 @@ pub(crate) fn plan<'a>(
     let mut eligible: Vec<Due> = Vec::new();
 
     for event in events {
+        // the phone's calendars remind through the phone
+        if crate::phone_calendars::is_phone(&event.calendar_id) {
+            continue;
+        }
         let Some(alert) = event.alert else {
             continue;
         };

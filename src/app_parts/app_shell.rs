@@ -193,6 +193,7 @@ impl App {
             pending_import_drop: None,
             import_drop_epoch: 0,
             pending_boot_generation: 0,
+            phone: phone_calendars::Mirror::default(),
             #[cfg(feature = "center")]
             center: None,
             #[cfg(feature = "center")]
@@ -254,6 +255,12 @@ impl App {
         // teardown.
         let close_requests = iced::window::close_requests().map(Message::CloseWindow);
         let close_events = iced::window::close_events().map(Message::WindowClosed);
+        let phone = if enzui_widgets::phone::is_phone() {
+            iced::time::every(phone_calendars::REFRESH)
+                .map(|_| Message::Phone(phone_calendars::PhoneMsg::Refresh))
+        } else {
+            Subscription::none()
+        };
         let subscriptions = Subscription::batch([
             events,
             self.shell_window.subscription().map(Message::ShellWindow),
@@ -268,6 +275,7 @@ impl App {
             close_drain,
             close_requests,
             close_events,
+            phone,
             self.instance
                 .as_ref()
                 .map_or_else(Subscription::none, |instance| {
@@ -325,7 +333,12 @@ impl App {
             self.state.persist_notice.clone(),
             self.state.close_state.is_vetoed(),
         );
-        let task = self.update_inner(message);
+        let task = match message {
+            Message::Phone(m) => self.phone.update(&mut self.state, m),
+            other => self.update_inner(other),
+        };
+        // the phone calendars' changes go to the phone
+        let task = Task::batch([task, self.phone.after_update(&mut self.state)]);
         // A hidden storage notice returns when its state changes or a close is refused.
         if previous_notice.0 != self.state.persist_notice
             || (!previous_notice.1 && self.state.close_state.is_vetoed())

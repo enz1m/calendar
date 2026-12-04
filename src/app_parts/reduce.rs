@@ -141,6 +141,7 @@ impl App {
                     return Task::none();
                 };
                 let task = self.apply_boot_finished(generation, outcome);
+                let task = Task::batch([task, self.phone.start(self.state.today)]);
                 #[cfg(feature = "center")]
                 self.center_after_boot();
                 return task;

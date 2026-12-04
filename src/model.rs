@@ -178,6 +178,13 @@ pub(crate) const CALENDAR_COLOR_KEYS: [&str; 10] = [
 ];
 
 pub(crate) fn palette_color(key: &str) -> Color {
+    // the phone's calendars carry their own colour ("#RRGGBB")
+    if let Some(hex) = key.strip_prefix('#')
+        && hex.len() == 6
+        && let Ok(v) = u32::from_str_radix(hex, 16)
+    {
+        return Color::from_rgb8((v >> 16) as u8, (v >> 8) as u8, v as u8);
+    }
     match key {
         "red" => Color::from_rgb8(0xE1, 0x45, 0x3A),
         "orange" => Color::from_rgb8(0xF0, 0x8C, 0x1E),

@@ -24,6 +24,7 @@ mod model;
 mod notify;
 mod persistence;
 mod persistence_runtime;
+mod phone_calendars;
 mod picker;
 mod recurrence;
 mod reminder_activation;
@@ -247,6 +248,8 @@ struct App {
     pending_import_drop: Option<enzui_widgets::file_drop::FileDrop>,
     import_drop_epoch: u64,
     pending_boot_generation: u64,
+    // The phone's calendars (on an enzimOS phone), as last read from the phone services.
+    phone: phone_calendars::Mirror,
     boot_worker: Arc<enzui_core::blocking_task::BlockingTaskOwner>,
     persist_worker: Arc<enzui_core::blocking_task::BlockingTaskOwner>,
     #[cfg(feature = "center")]

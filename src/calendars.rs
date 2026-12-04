@@ -39,6 +39,14 @@ pub(crate) fn reduce(state: &mut AppState, action: Action) -> Task<Message> {
     }
     match action {
         Action::Edit(id) => {
+            // (a phone calendar is changed in the phone's Settings)
+            if crate::phone_calendars::is_phone(&id) {
+                state.publish_toast(
+                    "Phone calendars are managed in Settings → Contacts & calendars",
+                    enzui_widgets::toast::ToastTone::Info,
+                );
+                return Task::none();
+            }
             let Some(calendar) = state.calendars.iter().find(|c| c.id == id) else {
                 return Task::none();
             };

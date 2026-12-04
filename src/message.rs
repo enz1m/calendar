@@ -38,6 +38,8 @@ pub(crate) enum Message {
     DismissSidebar,
     /// Phone: the system Back (Alt+Left from the compositor)
     PhoneBack,
+    /// The phone's calendars (phone_calendars.rs)
+    Phone(crate::phone_calendars::PhoneMsg),
 
     OpenEditor(u64),
     OpenOccurrenceEditor {
@@ -202,6 +204,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::SidebarState(..) => "SidebarState",
             Self::DismissSidebar => "DismissSidebar",
             Self::PhoneBack => "PhoneBack",
+            Self::Phone(..) => "Phone",
             Self::OpenEditor(..) => "OpenEditor",
             Self::OpenOccurrenceEditor { .. } => "OpenOccurrenceEditor",
             Self::OpenDetails { .. } => "OpenDetails",

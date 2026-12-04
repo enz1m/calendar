@@ -539,8 +539,19 @@ fn rec_to_settings(r: &SettingsRec) -> Settings {
 pub(crate) fn snapshot(state: &AppState) -> PersistedState {
     PersistedState {
         version: FORMAT_VERSION,
-        calendars: state.calendars.iter().map(calendar_to_rec).collect(),
-        events: state.events.iter().map(event_to_rec).collect(),
+        // (the phone's calendars live on the phone: phone_calendars.rs)
+        calendars: state
+            .calendars
+            .iter()
+            .filter(|c| !crate::phone_calendars::is_phone(&c.id))
+            .map(calendar_to_rec)
+            .collect(),
+        events: state
+            .events
+            .iter()
+            .filter(|e| !crate::phone_calendars::is_phone(&e.calendar_id))
+            .map(event_to_rec)
+            .collect(),
         next_id: state.next_id,
         settings: settings_to_rec(&state.settings),
         hidden_categories: state.hidden_categories.clone(),

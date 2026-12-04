@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On an enzimOS phone, the phone's calendars (accounts synced from a server and Android apps' calendars) show in their own sections beside yours. Add, edit, move and delete their events as usual; the changes go to the phone and on to the server. The phone reminds you of them.
+
 ## 0.1.9 — 2026-12-02
 
 - Switch periods faster in Month, Year, and Agenda views when your calendar has many events.

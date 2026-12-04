@@ -34,6 +34,8 @@ enzui-agent = { features = ["iced-consumer"], optional = true, git = "https://gi
 enzui-agent-app = { optional = true, git = "https://github.com/enz1m/enzui.git", rev = "3f1e9d9905181112f5dd45deb9fa1313b49643c9" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The phone's calendars through the phone services' D-Bus API (on an enzimOS phone)
+zbus = { version = "5", default-features = false, features = ["tokio"] }
 # Event-date offset resolution supplements the framework's zoneless civil dates.
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # Imported TZID values resolve offline through the system or bundled IANA database.
