@@ -434,13 +434,21 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::DeleteEvent(id) => {
             let day = s.focus;
             let removed_pos = s.events_on(day).iter().position(|e| e.id == id);
+            let previous = s.event(id).cloned();
+            let previous_selected = s.selected;
             s.events.retain(|e| e.id != id);
             s.overlay = Overlay::None;
             s.menu.close();
             if s.selected == Some(id) {
                 s.selected = None;
             }
-            s.publish_toast("Event deleted", ToastTone::Success);
+            if let Some(prev) = previous {
+                s.record_delete_undo(
+                    crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
+                    previous_selected,
+                    "Event deleted",
+                );
+            }
             if let Some(target) = removed_pos.and_then(|pos| event_focus_after_removal(s, day, pos))
             {
                 return restore_event_focus_task(target);
@@ -455,12 +463,26 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                     }
                 } else {
                     let occurrence = p.occurrence;
+                    let previous_selected = s.selected;
+                    let mut changed = false;
                     if let Some(e) = s.event_mut(p.event_id)
                         && !e.exceptions.contains(&occurrence)
                     {
                         e.exceptions.push(occurrence);
+                        changed = true;
                     }
-                    s.publish_toast("Occurrence deleted", ToastTone::Success);
+                    if changed {
+                        s.record_delete_undo(
+                            crate::state::DeleteUndoAction::RemovedOccurrence {
+                                event_id: p.event_id,
+                                occurrence,
+                            },
+                            previous_selected,
+                            "Occurrence deleted",
+                        );
+                    } else {
+                        s.publish_toast("Occurrence deleted", ToastTone::Success);
+                    }
                 }
             }
         }
@@ -472,16 +494,36 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                         apply_edit_to_following_occurrences(s, &p, draft);
                     }
                 } else {
+                    let previous = s.event(p.event_id).cloned();
+                    let previous_selected = s.selected;
                     let base_ge = s.event(p.event_id).is_some_and(|e| e.date >= p.occurrence);
                     if base_ge {
                         s.events.retain(|e| e.id != p.event_id);
                         if s.selected == Some(p.event_id) {
                             s.selected = None;
                         }
-                    } else if let Some(e) = s.event_mut(p.event_id) {
-                        e.recurrence_until = Some(p.occurrence.add_days(-1));
+                        if let Some(prev) = previous {
+                            s.record_delete_undo(
+                                crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
+                                previous_selected,
+                                "Following occurrences deleted",
+                            );
+                        }
+                    } else if let Some(prev) = previous {
+                        let truncated_until = p.occurrence.add_days(-1);
+                        if let Some(e) = s.event_mut(p.event_id) {
+                            e.recurrence_until = Some(truncated_until);
+                        }
+                        s.record_delete_undo(
+                            crate::state::DeleteUndoAction::TruncatedFollowing {
+                                event_id: p.event_id,
+                                previous_until: prev.recurrence_until,
+                                truncated_until,
+                            },
+                            previous_selected,
+                            "Following occurrences deleted",
+                        );
                     }
-                    s.publish_toast("Following occurrences deleted", ToastTone::Success);
                 }
             }
         }
@@ -494,11 +536,19 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                     }
                 } else {
                     let id = p.event_id;
+                    let previous = s.event(id).cloned();
+                    let previous_selected = s.selected;
                     s.events.retain(|e| e.id != id);
                     if s.selected == Some(id) {
                         s.selected = None;
                     }
-                    s.publish_toast("All occurrences deleted", ToastTone::Success);
+                    if let Some(prev) = previous {
+                        s.record_delete_undo(
+                            crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
+                            previous_selected,
+                            "All occurrences deleted",
+                        );
+                    }
                 }
             }
         }
@@ -585,9 +635,16 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::WindowResized(w, h) => s.set_window_size(w, h),
 
         Message::Toast(event) => {
+            let undo_toast = match &event {
+                ToastEvent::Action(id, _) => Some(*id),
+                _ => None,
+            };
             let _ = s.toasts.update(event);
             let _ = s.toasts.take_replaced();
             let _ = s.toasts.take_dropped();
+            if let Some(id) = undo_toast {
+                let _ = s.undo_last_delete(Some(id));
+            }
         }
 
         Message::DismissPersistNotice => {

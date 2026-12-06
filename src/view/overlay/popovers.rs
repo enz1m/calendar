@@ -28,7 +28,7 @@ pub(super) fn delete_confirm<'a>(
     };
     enzui_widgets::confirm_dialog::enz_confirm_dialog(
         title,
-        crate::l10n::tr("The event will be removed from this calendar. This cannot be undone."),
+        crate::l10n::tr("The event will be removed from this calendar."),
         &app.delete_confirm_state,
         Message::DeleteConfirmEvent,
     )

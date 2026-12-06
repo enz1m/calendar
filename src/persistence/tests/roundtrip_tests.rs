@@ -133,3 +133,276 @@ fn calendar_management_metadata_and_safe_removal_survive_relaunch() {
         "the last calendar cannot be removed"
     );
 }
+
+#[test]
+fn deleted_events_and_recurrence_deletions_can_be_undone_and_persisted() {
+    use crate::shortcuts::ShortcutCommand;
+    use enzui_widgets::toast_host::ToastEvent;
+
+    let dir = TempDir::new("delete-undo");
+    let path = dir.state_file();
+    let mut app = empty_app_at(&path);
+    let id = create_event(&mut app, "Standup");
+    {
+        let event = app
+            .state
+            .events
+            .iter_mut()
+            .find(|e| e.id == id)
+            .expect("created event");
+        event.recurrence = Recurrence::Daily;
+    }
+    let original = app.state.event(id).expect("event present").clone();
+
+    app.step(Message::DeleteEvent(id));
+    assert!(app.state.event(id).is_none(), "event removed after delete");
+    let toast_id = app
+        .state
+        .delete_undo
+        .back()
+        .and_then(|u| u.toast_id)
+        .expect("undo toast recorded");
+    app.step(Message::Toast(ToastEvent::Action(
+        toast_id,
+        crate::l10n::tr("Undo"),
+    )));
+    assert_eq!(
+        app.state.event(id),
+        Some(&original),
+        "toast Undo must restore the exact event"
+    );
+
+    let second_day = original.date.add_days(1);
+    app.step(Message::DeleteOccurrence { id, on: second_day });
+    app.step(Message::RecurrenceChoiceThis);
+    assert_eq!(
+        app.state.event(id).expect("series kept").exceptions,
+        vec![second_day],
+        "occurrence exception recorded"
+    );
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    assert!(
+        app.state
+            .event(id)
+            .expect("series kept")
+            .exceptions
+            .is_empty(),
+        "Undo must clear deleted occurrence exception"
+    );
+
+    let third_day = original.date.add_days(2);
+    app.step(Message::DeleteOccurrence { id, on: third_day });
+    app.step(Message::RecurrenceChoiceFollowing);
+    assert_eq!(
+        app.state
+            .event(id)
+            .expect("series truncated")
+            .recurrence_until,
+        Some(third_day.add_days(-1)),
+        "following occurrences truncated"
+    );
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    assert_eq!(
+        app.state
+            .event(id)
+            .expect("series restored")
+            .recurrence_until,
+        None,
+        "Undo must restore recurrence_until"
+    );
+
+    app.step(Message::DeleteOccurrence { id, on: third_day });
+    app.step(Message::RecurrenceChoiceAll);
+    assert!(app.state.event(id).is_none(), "entire series removed");
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    assert_eq!(
+        app.state.event(id),
+        Some(&original),
+        "Undo must restore the full recurring series"
+    );
+
+    drop(app);
+    let reopened = app_at(&path);
+    assert_eq!(
+        reopened.state.event(id),
+        Some(&original),
+        "undone deletion must survive relaunch"
+    );
+}
+
+#[test]
+fn undo_after_later_series_edit_preserves_edit_and_restores_occurrence() {
+    use crate::model::Recurrence;
+    use crate::shortcuts::ShortcutCommand;
+
+    let dir = TempDir::new("delete-undo-edit-preserve");
+    let path = dir.state_file();
+    let mut app = empty_app_at(&path);
+    let id = create_event(&mut app, "Original title");
+    {
+        let event = app
+            .state
+            .events
+            .iter_mut()
+            .find(|e| e.id == id)
+            .expect("created event");
+        event.recurrence = Recurrence::Daily;
+    }
+    let start_date = app.state.event(id).expect("event present").date;
+    let second_day = start_date.add_days(1);
+
+    app.step(Message::DeleteOccurrence { id, on: second_day });
+    app.step(Message::RecurrenceChoiceThis);
+    app.step(Message::OpenEditor(id));
+    app.step(Message::EditTitle("Edited after deletion".to_owned()));
+    app.step(Message::SaveEvent);
+
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    let series = app.state.event(id).expect("series present");
+    assert_eq!(
+        series.title, "Edited after deletion",
+        "Undo must preserve later edits to the series"
+    );
+    assert!(
+        series.exceptions.is_empty(),
+        "Undo must restore the deleted occurrence"
+    );
+
+    let third_day = start_date.add_days(2);
+    app.step(Message::DeleteOccurrence { id, on: third_day });
+    app.step(Message::RecurrenceChoiceFollowing);
+    app.step(Message::OpenEditor(id));
+    app.step(Message::EditTitle("Edited after truncation".to_owned()));
+    app.step(Message::SaveEvent);
+
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    let series = app.state.event(id).expect("series present");
+    assert_eq!(
+        series.title, "Edited after truncation",
+        "Undo must preserve later edits after following truncation"
+    );
+    assert_eq!(
+        series.recurrence_until, None,
+        "Undo must restore previous recurrence_until"
+    );
+
+    drop(app);
+    let reopened = app_at(&path);
+    let persisted = reopened.state.event(id).expect("persisted series");
+    assert_eq!(
+        persisted.title, "Edited after truncation",
+        "persisted series must retain later edit"
+    );
+    assert!(
+        persisted.exceptions.is_empty(),
+        "persisted series must retain restored occurrence"
+    );
+    assert_eq!(
+        persisted.recurrence_until, None,
+        "persisted series must retain restored recurrence_until"
+    );
+}
+
+#[test]
+fn undo_refuses_conflicting_recurrence_change_without_overwriting() {
+    use crate::model::Recurrence;
+    use crate::shortcuts::ShortcutCommand;
+
+    let dir = TempDir::new("delete-undo-conflict");
+    let path = dir.state_file();
+    let mut app = empty_app_at(&path);
+    let id = create_event(&mut app, "Daily sync");
+    {
+        let event = app
+            .state
+            .events
+            .iter_mut()
+            .find(|e| e.id == id)
+            .expect("created event");
+        event.recurrence = Recurrence::Daily;
+    }
+    let start_date = app.state.event(id).expect("event present").date;
+    let second_day = start_date.add_days(1);
+
+    app.step(Message::DeleteOccurrence { id, on: second_day });
+    app.step(Message::RecurrenceChoiceThis);
+    app.step(Message::OpenEditor(id));
+    app.step(Message::EditTitle("Single meeting".to_owned()));
+    app.step(Message::EditRecurrence(Recurrence::None));
+    app.step(Message::SaveEvent);
+
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    let event = app.state.event(id).expect("event present");
+    assert_eq!(
+        event.title, "Single meeting",
+        "conflicting Undo must not overwrite edited title"
+    );
+    assert_eq!(
+        event.recurrence,
+        Recurrence::None,
+        "conflicting Undo must not overwrite recurrence change"
+    );
+
+    let id2 = create_event(&mut app, "Weekly review");
+    {
+        let event = app
+            .state
+            .events
+            .iter_mut()
+            .find(|e| e.id == id2)
+            .expect("second event");
+        event.recurrence = Recurrence::Daily;
+    }
+    let third_day = start_date.add_days(2);
+    let custom_until = start_date.add_days(10);
+    app.step(Message::DeleteOccurrence {
+        id: id2,
+        on: third_day,
+    });
+    app.step(Message::RecurrenceChoiceFollowing);
+    app.step(Message::OpenEditor(id2));
+    app.step(Message::EditRecurrenceUntil(custom_until));
+    app.step(Message::SaveEvent);
+
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    let event2 = app.state.event(id2).expect("second event present");
+    assert_eq!(
+        event2.recurrence_until,
+        Some(custom_until),
+        "conflicting Undo must not overwrite a later recurrence_until edit"
+    );
+}
+
+#[test]
+fn ctrl_z_captured_by_text_input_or_open_overlay_does_not_undo_delete() {
+    use crate::shortcuts::ShortcutCommand;
+    use iced::keyboard::{self, Key, Modifiers};
+
+    let dir = TempDir::new("delete-undo-input-guard");
+    let path = dir.state_file();
+    let mut app = empty_app_at(&path);
+    let id = create_event(&mut app, "Keep deleted");
+    app.step(Message::DeleteEvent(id));
+    assert!(app.state.event(id).is_none(), "event removed");
+
+    let ctrl_z = iced::Event::Keyboard(keyboard::Event::KeyPressed {
+        key: Key::Character("z".into()),
+        modified_key: Key::Character("z".into()),
+        physical_key: keyboard::key::Physical::Code(keyboard::key::Code::KeyZ),
+        location: keyboard::Location::Standard,
+        modifiers: Modifiers::CTRL,
+        text: None,
+        repeat: false,
+    });
+    assert!(
+        crate::classify_event(&ctrl_z, iced::event::Status::Captured).is_none(),
+        "Ctrl+Z captured by a focused text input must not dispatch UndoDelete"
+    );
+
+    app.step(Message::OpenSearch);
+    app.step(Message::Shortcut(ShortcutCommand::UndoDelete));
+    assert!(
+        app.state.event(id).is_none(),
+        "Ctrl+Z while Search overlay is open must not undo a deletion"
+    );
+}

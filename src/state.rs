@@ -6,7 +6,32 @@ use enzui_core::time_of_day::{HourCycle, TimeFormat};
 use enzui_widgets::date_picker::DatePickerState;
 use enzui_widgets::modal_host::{ModalPresentation, ModalPresentationKey};
 use enzui_widgets::toast::ToastTone;
-use enzui_widgets::toast_host::{ToastExpirySchedule, ToastHost, ToastSpec, WaitingBudget};
+use enzui_widgets::toast_host::{
+    ToastExpirySchedule, ToastHost, ToastId, ToastSpec, WaitingBudget,
+};
+
+const MAX_DELETE_UNDO_HISTORY: usize = 32;
+
+#[derive(Debug, Clone)]
+pub(crate) enum DeleteUndoAction {
+    RemovedEvent(Box<Event>),
+    RemovedOccurrence {
+        event_id: u64,
+        occurrence: Date,
+    },
+    TruncatedFollowing {
+        event_id: u64,
+        previous_until: Option<Date>,
+        truncated_until: Date,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct DeletedEventUndo {
+    pub(crate) action: DeleteUndoAction,
+    pub(crate) previous_selected: Option<u64>,
+    pub(crate) toast_id: Option<ToastId>,
+}
 
 use crate::layout::Density;
 use crate::model::{Calendar, Event, MinuteOfDay, Settings, View, week_days};
@@ -61,6 +86,7 @@ pub(crate) struct AppState {
     pub search_query: String,
     pub toasts: ToastHost,
     pub toast_expiry: ToastExpirySchedule,
+    pub delete_undo: std::collections::VecDeque<DeletedEventUndo>,
     pub persist_notice: Option<PersistNotice>,
     /// The user closed a storage notice that reports a lasting state; it stays hidden until that
     /// state changes or a close is vetoed.
@@ -137,6 +163,117 @@ impl AppState {
         );
         let _ = self.toasts.take_replaced();
         let _ = self.toasts.take_dropped();
+    }
+
+    pub(crate) fn record_delete_undo(
+        &mut self,
+        action: DeleteUndoAction,
+        previous_selected: Option<u64>,
+        toast_text: impl Into<String>,
+    ) {
+        let toast_id = self.toasts.push(
+            ToastSpec::new(crate::l10n::tr(toast_text.into()))
+                .tone(ToastTone::Success)
+                .coalesce_key(TOAST_COALESCE_KEY)
+                .action_label(crate::l10n::tr("Undo")),
+        );
+        let _ = self.toasts.take_replaced();
+        let _ = self.toasts.take_dropped();
+        self.delete_undo.push_back(DeletedEventUndo {
+            action,
+            previous_selected,
+            toast_id: Some(toast_id),
+        });
+        while self.delete_undo.len() > MAX_DELETE_UNDO_HISTORY {
+            self.delete_undo.pop_front();
+        }
+    }
+
+    // Restores only the deleted event or recurrence mutation without overwriting
+    // later edits. When `required_toast` is `Some`, a stale toast click cannot
+    // undo a later delete.
+    pub(crate) fn undo_last_delete(&mut self, required_toast: Option<ToastId>) -> bool {
+        if let Some(id) = required_toast
+            && self.delete_undo.back().and_then(|e| e.toast_id) != Some(id)
+        {
+            return false;
+        }
+        let Some(entry) = self.delete_undo.pop_back() else {
+            return false;
+        };
+        if let Some(id) = entry.toast_id {
+            self.toasts.dismiss(id);
+        }
+        let restored_id = match entry.action {
+            DeleteUndoAction::RemovedEvent(previous) => {
+                let calendar_present = self
+                    .calendars
+                    .iter()
+                    .any(|cal| cal.id == previous.calendar_id);
+                let id_occupied = self.events.iter().any(|e| e.id == previous.id);
+                if !calendar_present || id_occupied {
+                    self.publish_toast(
+                        "Couldn’t undo deletion — the event has changed.",
+                        ToastTone::Warning,
+                    );
+                    return false;
+                }
+                let id = previous.id;
+                self.events.push(*previous);
+                id
+            }
+            DeleteUndoAction::RemovedOccurrence {
+                event_id,
+                occurrence,
+            } => {
+                let can_restore = self.event(event_id).is_some_and(|event| {
+                    if event.recurrence == crate::model::Recurrence::None
+                        || !event.exceptions.contains(&occurrence)
+                    {
+                        return false;
+                    }
+                    let mut trial = event.clone();
+                    trial.exceptions.retain(|d| *d != occurrence);
+                    trial.occurs_on(occurrence)
+                });
+                if !can_restore {
+                    self.publish_toast(
+                        "Couldn’t undo deletion — the event has changed.",
+                        ToastTone::Warning,
+                    );
+                    return false;
+                }
+                if let Some(event) = self.event_mut(event_id) {
+                    event.exceptions.retain(|d| *d != occurrence);
+                }
+                event_id
+            }
+            DeleteUndoAction::TruncatedFollowing {
+                event_id,
+                previous_until,
+                truncated_until,
+            } => {
+                let can_restore = self.event(event_id).is_some_and(|event| {
+                    event.recurrence != crate::model::Recurrence::None
+                        && event.recurrence_until == Some(truncated_until)
+                        && previous_until.is_none_or(|until| until >= event.date)
+                });
+                if !can_restore {
+                    self.publish_toast(
+                        "Couldn’t undo deletion — the event has changed.",
+                        ToastTone::Warning,
+                    );
+                    return false;
+                }
+                if let Some(event) = self.event_mut(event_id) {
+                    event.recurrence_until = previous_until;
+                }
+                event_id
+            }
+        };
+        self.selected = entry.previous_selected.or(Some(restored_id));
+        self.publish_toast("Deletion undone", ToastTone::Info);
+        true
     }
 
     pub(crate) fn clear_toasts(&mut self) {
@@ -243,6 +380,7 @@ impl AppState {
                 .max_visible(1)
                 .waiting_budget(WaitingBudget::unbounded().max_waiting(Some(0))),
             toast_expiry: ToastExpirySchedule::default(),
+            delete_undo: std::collections::VecDeque::new(),
             persist_notice: None,
             persist_notice_hidden: false,
             close_state: CloseState::Idle,

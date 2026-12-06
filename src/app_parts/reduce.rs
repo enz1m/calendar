@@ -56,6 +56,9 @@ impl App {
                             return self.update(Message::RequestDeleteEvent(id));
                         }
                     }
+                    shortcuts::ShortcutCommand::UndoDelete => {
+                        let _ = s.undo_last_delete(None);
+                    }
                     shortcuts::ShortcutCommand::ShowShortcuts => {
                         s.overlay = Overlay::Shortcuts;
                     }
