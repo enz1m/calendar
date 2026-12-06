@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.13" date="2026-12-06">
+      <description><p>Undo restores deleted events and occurrences without overwriting later changes.</p></description>
+    </release>
     <release version="0.1.12" date="2026-12-02">
       <description><p>The Flatpak follows your system theme.</p></description>
     </release>
