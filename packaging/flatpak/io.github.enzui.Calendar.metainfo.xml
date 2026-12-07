@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.14" date="2026-12-07">
+      <description><p>Large calendars save reliably, and repeating events keep the right days when moved or set to a weekday of the month. Every missed reminder is shown, and an import that reaches the event limit says so clearly.</p></description>
+    </release>
     <release version="0.1.13" date="2026-12-06">
       <description><p>Undo restores deleted events and occurrences without overwriting later changes.</p></description>
     </release>
