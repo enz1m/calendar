@@ -354,3 +354,5 @@ calendar-imported-series-in-local-time = Imported "{ $safe_title }" in this comp
 calendar-background-reminders-reason = Calendar delivers event reminders while its window is closed.
 calendar-background-reminders-status = Waiting for event reminders
 calendar-editor-invalid-date = Enter a valid date in YYYY-MM-DD format.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Imported only the first date of "{ $safe_title }": its repeat rule ({ $arg0 }) is not supported.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Imported "{ $safe_title }" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.

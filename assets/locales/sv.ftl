@@ -342,3 +342,5 @@ calendar-imported-series-in-local-time = ”{ $safe_title }” importerades i da
 calendar-background-reminders-reason = Kalender levererar händelsepåminnelser även när fönstret är stängt.
 calendar-background-reminders-status = Väntar på händelsepåminnelser
 calendar-editor-invalid-date = Ange ett giltigt datum i formatet YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Endast det första datumet för ”{ $safe_title }” importerades: upprepningsregeln ({ $arg0 }) stöds inte.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ”{ $safe_title }” importerades med en upprepningsregel som inte kan redigeras här. Om du ändrar upprepningen ersätts regeln.

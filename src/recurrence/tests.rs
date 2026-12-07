@@ -211,3 +211,128 @@ fn long_weekly_spans_keep_the_per_day_recurrence_budget() {
     let days = state.range_events(start, end, None).by_day;
     assert!(days[7].events.iter().any(|event| event.date == end));
 }
+
+fn imported(rrule: &str, dtstart: &str) -> (Event, Vec<String>) {
+    let input = format!(
+        "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:rule@example.test\r\nDTSTART:{dtstart}T090000\r\n\
+         SUMMARY:Rule\r\nRRULE:{rrule}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    );
+    let parsed = crate::ics::parse_ics(&input, "cal.home").expect("fixture parses");
+    (parsed.events[0].clone(), parsed.warnings)
+}
+
+fn listed(event: &Event, from: Date, to: Date) -> Vec<String> {
+    occurrences_in_range(event, from, to)
+        .into_iter()
+        .map(|date| date.to_string())
+        .collect()
+}
+
+#[test]
+fn monthly_byday_and_bysetpos_match_the_reference_expansion() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../../tests/fixtures/rrule/monthly.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let rrule = case["rrule"].as_str().unwrap();
+        let (event, warnings) = imported(rrule, case["dtstart"].as_str().unwrap());
+        let expected: Vec<String> = case["dates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|date| date.as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            warnings.len(),
+            1,
+            "{rrule}: the rule is disclosed as not editable"
+        );
+        let (from, to) = (event.date.add_days(-40), d(2032, 12, 31));
+        assert_eq!(
+            listed(&event, from, to),
+            expected,
+            "{rrule}: range expansion"
+        );
+        let mut by_day = Vec::new();
+        let mut day = from;
+        while day <= to {
+            if event.occurs_on(day) {
+                by_day.push(day.to_string());
+            }
+            day = day.add_days(1);
+        }
+        assert_eq!(by_day, expected, "{rrule}: per-day membership");
+        let mut walked = Vec::new();
+        let mut cursor = Some(from);
+        while let Some(next) = cursor.and_then(|c| next_on_or_after(&event, c)) {
+            if next > to {
+                break;
+            }
+            walked.push(next.to_string());
+            cursor = Some(next.add_days(1));
+        }
+        assert_eq!(walked, expected, "{rrule}: next occurrence walk");
+    }
+}
+
+#[test]
+fn monthly_byday_counts_an_unmatched_dtstart_as_the_first_occurrence() {
+    // RFC 5545 always counts DTSTART; the remaining dates follow the rule.
+    let (event, _) = imported("FREQ=MONTHLY;BYDAY=2TU;COUNT=3", "20260105");
+    assert_eq!(
+        listed(&event, d(2026, 1, 1), d(2026, 12, 31)),
+        ["2026-01-05", "2026-01-13", "2026-02-10"]
+    );
+}
+
+#[test]
+fn monthly_byday_exceptions_skip_dates_but_keep_their_count_position() {
+    let (mut event, _) = imported("FREQ=MONTHLY;BYDAY=2TU;COUNT=4", "20260113");
+    event.exceptions = vec![d(2026, 2, 10)];
+    assert_eq!(
+        listed(&event, d(2026, 1, 1), d(2026, 12, 31)),
+        ["2026-01-13", "2026-03-10", "2026-04-14"]
+    );
+    assert!(!event.occurs_on(d(2026, 2, 10)));
+}
+
+#[test]
+fn unrepresentable_rules_show_only_their_first_date() {
+    for (rrule, dtstart) in [
+        ("FREQ=MONTHLY;BYMONTHDAY=1,15", "20260101"),
+        ("FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "20260329"),
+        ("FREQ=MONTHLY;BYMONTHDAY=-1", "20260131"),
+        ("FREQ=WEEKLY;BYDAY=1MO", "20260105"),
+        ("FREQ=MONTHLY;BYSETPOS=1", "20260105"),
+        ("FREQ=DAILY;BYHOUR=9,17", "20260105"),
+    ] {
+        let (event, warnings) = imported(rrule, dtstart);
+        assert_eq!(
+            listed(&event, d(2025, 1, 1), d(2030, 12, 31)),
+            [event.date.to_string()],
+            "{rrule}"
+        );
+        assert!(
+            warnings.iter().any(|w| w.contains("only the first date")),
+            "{rrule}: {warnings:?}"
+        );
+        assert_eq!(
+            next_on_or_after(&event, event.date.add_days(1)),
+            None,
+            "{rrule}"
+        );
+    }
+}
+
+#[test]
+fn rule_parts_restating_dtstart_keep_the_plain_expansion() {
+    let (event, _) = imported("FREQ=MONTHLY;BYMONTHDAY=13;COUNT=3", "20260113");
+    assert_eq!(
+        listed(&event, d(2026, 1, 1), d(2026, 12, 31)),
+        ["2026-01-13", "2026-02-13", "2026-03-13"]
+    );
+    let (event, _) = imported("FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=10;COUNT=2", "20260310");
+    assert_eq!(
+        listed(&event, d(2026, 1, 1), d(2028, 12, 31)),
+        ["2026-03-10", "2027-03-10"]
+    );
+}

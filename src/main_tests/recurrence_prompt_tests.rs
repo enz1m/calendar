@@ -276,3 +276,41 @@ fn edited_weekdays_are_kept_when_moving_a_series() {
         [Weekday::Friday]
     );
 }
+
+#[test]
+fn moving_all_monthly_ordinal_occurrences_shifts_the_retained_weekday() {
+    let start = Date::new(2026, 1, 13).unwrap();
+    let mut state = AppState::empty(start, 8 * 60);
+    state.next_id = 100;
+    state.events.push(Event {
+        title: "Second Tuesday".into(),
+        recurrence: Recurrence::Monthly,
+        recurrence_raw: Some("FREQ=MONTHLY;BYDAY=2TU".into()),
+        ..Event::new(10, "cal.home", start)
+    });
+    let from = Date::new(2026, 2, 10).unwrap();
+    let to = Date::new(2026, 2, 11).unwrap();
+    let mut draft = state.event(10).unwrap().occurrence_on(from);
+    draft.date = to;
+    draft.end_date = to;
+    let pending = PendingRecurrenceChoice {
+        event_id: 10,
+        occurrence: from,
+        kind: RecurrenceActionKind::Edit,
+        title: "Second Tuesday".into(),
+    };
+    apply_edit_to_all_occurrences(&mut state, &pending, draft);
+    let event = state.event(10).unwrap();
+    assert_eq!(
+        event.recurrence_raw.as_deref(),
+        Some("FREQ=MONTHLY;BYDAY=2WE")
+    );
+    assert_eq!(
+        listed(
+            event,
+            Date::new(2026, 1, 1).unwrap(),
+            Date::new(2026, 4, 30).unwrap()
+        ),
+        ["2026-01-14", "2026-02-11", "2026-03-11", "2026-04-08"]
+    );
+}

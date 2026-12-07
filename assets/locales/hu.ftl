@@ -342,3 +342,5 @@ calendar-imported-series-in-local-time = „{ $safe_title }” a számítógép 
 calendar-background-reminders-reason = A Naptár akkor is kézbesíti az eseményemlékeztetőket, ha az ablaka be van zárva.
 calendar-background-reminders-status = Eseményemlékeztetőkre vár
 calendar-editor-invalid-date = Érvényes dátumot adj meg YYYY-MM-DD formátumban.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = A(z) „{ $safe_title }” eseménynek csak az első dátuma lett importálva: az ismétlődési szabálya ({ $arg0 }) nem támogatott.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Esemény importálva: „{ $safe_title }”. Az ismétlődési szabálya itt nem szerkeszthető; az ismétlődés módosítása lecseréli a szabályt.

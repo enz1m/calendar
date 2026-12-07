@@ -6,6 +6,9 @@ use crate::model::{Event, Recurrence};
 
 const MONTH_WALK_GUARD: u32 = 8192;
 
+mod monthly;
+pub(crate) use monthly::{Shape, classify, shape as monthly_shape, shift_byday_rule};
+
 fn interval(event: &Event) -> i64 {
     i64::from(event.recurrence_interval.max(1))
 }
@@ -249,7 +252,11 @@ pub(crate) fn occurs_on(event: &Event, date: Date) -> bool {
             return false;
         }
     }
-    on_grid(event, date)
+    match monthly::shape(event) {
+        Shape::Standard => on_grid(event, date),
+        Shape::MonthlyByDay(rule) => monthly::on_grid(event, &rule, date),
+        Shape::FirstDateOnly => false,
+    }
 }
 
 fn nth_grid(event: &Event, n: u32) -> Option<Date> {
@@ -259,6 +266,11 @@ fn nth_grid(event: &Event, n: u32) -> Option<Date> {
     }
     if event.recurrence == Recurrence::None {
         return None;
+    }
+    match monthly::shape(event) {
+        Shape::Standard => {}
+        Shape::MonthlyByDay(rule) => return monthly::nth(event, &rule, n, MONTH_WALK_GUARD),
+        Shape::FirstDateOnly => return None,
     }
     if is_byday_weekly(event) {
         return weekly_grid_take(event, n);
@@ -342,6 +354,9 @@ pub(crate) fn needs_daily_queries(event: &Event, from: Date, to: Date) -> bool {
         .max(event.date);
     let last = to.add_days(padding);
     let guard = i64::from(MONTH_WALK_GUARD) - 1;
+    if monthly::shape(event) == Shape::FirstDateOnly {
+        return false;
+    }
     if is_byday_weekly(event) {
         let start_week = week_span(event.date, first);
         let last_week = week_span(event.date, last);
@@ -366,6 +381,22 @@ pub(crate) fn occurrences_in_range(event: &Event, from: Date, to: Date) -> Vec<D
         return out;
     }
     let excepted = |d: &Date| event.exceptions.contains(d);
+
+    match monthly::shape(event) {
+        Shape::Standard => {}
+        Shape::MonthlyByDay(rule) => {
+            return monthly::schedule_from(event, &rule, from, MONTH_WALK_GUARD)
+                .take_while(|d| *d <= end)
+                .filter(|d| !excepted(d))
+                .collect();
+        }
+        Shape::FirstDateOnly => {
+            if event.date >= from && event.date <= end && !excepted(&event.date) {
+                out.push(event.date);
+            }
+            return out;
+        }
+    }
 
     if is_byday_weekly(event) {
         out = weekly_grid_in(event, from, end);
@@ -434,7 +465,26 @@ pub(crate) fn has_occurrence_in_range(event: &Event, from: Date, to: Date) -> bo
 
 #[must_use]
 pub(crate) fn next_on_or_after(event: &Event, from: Date) -> Option<Date> {
-    if event.recurrence == Recurrence::None {
+    let shape = monthly::shape(event);
+    if let Shape::MonthlyByDay(rule) = &shape {
+        let last = if event.recurrence_count.is_some() {
+            Some(count_ceiling(event)?)
+        } else {
+            None
+        };
+        for d in monthly::schedule_from(event, rule, from, MONTH_WALK_GUARD) {
+            if event.recurrence_until.is_some_and(|until| d > until)
+                || last.is_some_and(|last| d > last)
+            {
+                return None;
+            }
+            if !event.exceptions.contains(&d) {
+                return Some(d);
+            }
+        }
+        return None;
+    }
+    if event.recurrence == Recurrence::None || shape == Shape::FirstDateOnly {
         return (event.date >= from && !event.exceptions.contains(&event.date))
             .then_some(event.date);
     }

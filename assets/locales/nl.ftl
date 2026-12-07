@@ -342,3 +342,5 @@ calendar-imported-series-in-local-time = ‘{ $safe_title }’ is geïmporteerd 
 calendar-background-reminders-reason = Agenda geeft herinneringen voor afspraken, ook als het venster gesloten is.
 calendar-background-reminders-status = Wacht op afspraakherinneringen
 calendar-editor-invalid-date = Voer een geldige datum in de notatie YYYY-MM-DD in.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Alleen de eerste datum van ‘{ $safe_title }’ is geïmporteerd: de herhaalregel ({ $arg0 }) wordt niet ondersteund.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ‘{ $safe_title }’ geïmporteerd met een herhaalregel die hier niet kan worden bewerkt. Als je de herhaling wijzigt, wordt de regel vervangen.

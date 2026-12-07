@@ -291,5 +291,7 @@
   "Imported \"{safe_title}\" in this computer's time zone. Its own time zone \"{safe_zone}\" changes clocks on different dates, so occurrences near those changes may be an hour off.": "calendar-imported-series-in-local-time",
   "Calendar delivers event reminders while its window is closed.": "calendar-background-reminders-reason",
   "Waiting for event reminders": "calendar-background-reminders-status",
-  "Enter a valid date in YYYY-MM-DD format.": "calendar-editor-invalid-date"
+  "Enter a valid date in YYYY-MM-DD format.": "calendar-editor-invalid-date",
+  "Imported only the first date of \"{safe_title}\": its repeat rule ({arg0}) is not supported.": "calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a",
+  "Imported \"{safe_title}\" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.": "calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86"
 }

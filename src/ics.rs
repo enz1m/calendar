@@ -629,8 +629,23 @@ fn parse_vevent(
 
     let safe_title = safe_feedback_fragment(&title, "untitled event");
     let mut warnings: Vec<String> = Vec::new();
-    if !unsupported_rrule.is_empty() {
-        warnings.push(crate::l10n::format("Imported \"{safe_title}\" but ignored an unsupported repeat rule ({}); editing it may change how it repeats.", &[("safe_title", (safe_title).as_str().into()),("arg0", (safe_feedback_fragment(&unsupported_rrule.join(", "), "unrecognized parts")).as_str().into())]));
+    let rule_shape = match (&recurrence_raw, recurrence) {
+        (Some(raw), freq) if freq != Recurrence::None => {
+            crate::recurrence::classify(raw, start_date)
+        }
+        _ => crate::recurrence::Shape::Standard,
+    };
+    match rule_shape {
+        crate::recurrence::Shape::FirstDateOnly => {
+            warnings.push(crate::l10n::format("Imported only the first date of \"{safe_title}\": its repeat rule ({arg0}) is not supported.", &[("safe_title", (safe_title).as_str().into()),("arg0", (safe_feedback_fragment(&unsupported_rrule.join(", "), "unrecognized parts")).as_str().into())]));
+        }
+        crate::recurrence::Shape::MonthlyByDay(_) => {
+            warnings.push(crate::l10n::format("Imported \"{safe_title}\" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.", &[("safe_title", (safe_title).as_str().into())]));
+        }
+        crate::recurrence::Shape::Standard if !unsupported_rrule.is_empty() => {
+            warnings.push(crate::l10n::format("Imported \"{safe_title}\" but ignored an unsupported repeat rule ({}); editing it may change how it repeats.", &[("safe_title", (safe_title).as_str().into()),("arg0", (safe_feedback_fragment(&unsupported_rrule.join(", "), "unrecognized parts")).as_str().into())]));
+        }
+        crate::recurrence::Shape::Standard => {}
     }
     warnings.extend(crate::ics_safety::import_omission_warnings(
         &safe_title,

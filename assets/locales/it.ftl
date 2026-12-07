@@ -342,3 +342,5 @@ calendar-imported-series-in-local-time = «{ $safe_title }» è stato importato 
 calendar-background-reminders-reason = Calendario invia i promemoria degli eventi anche quando la finestra è chiusa.
 calendar-background-reminders-status = In attesa dei promemoria degli eventi
 calendar-editor-invalid-date = Inserisci una data valida nel formato YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Di «{ $safe_title }» è stata importata solo la prima data: la sua regola di ripetizione ({ $arg0 }) non è supportata.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = «{ $safe_title }» importato con una regola di ripetizione che qui non si può modificare. Cambiarne la ripetizione sostituirà la regola.
