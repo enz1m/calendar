@@ -89,3 +89,42 @@ fn utc_snoozes_follow_elapsed_minutes_through_folds_and_gaps() {
         assert!(state.reminders.snoozed.is_empty());
     }
 }
+
+#[test]
+fn every_missed_reminder_is_shown_before_it_is_marked_fired() {
+    let date = Date::new(2026, 12, 6).unwrap();
+    let mut state = AppState::empty(date, 12 * 60);
+    state.reminders.last_checked = Some(abs_minute(date, 8 * 60));
+    for (index, minute) in [510, 570, 630, 690, 700].into_iter().enumerate() {
+        state.events.push(Event {
+            title: format!("Missed {}", index + 1),
+            start_minute: MinuteOfDay::new(minute),
+            alert: Some(0),
+            ..Event::new(index as u64 + 1, "cal.home", date)
+        });
+    }
+    crate::sysclock::TEST_UTC_MINUTE.with(|cell| cell.set(Some(abs_minute(date, 12 * 60))));
+    let mut shown = Vec::new();
+    while check_alerts(&mut state) {
+        let Overlay::ReminderAlert { event_id, on, .. } = state.overlay.clone() else {
+            panic!("an alert is raised");
+        };
+        let unseen: Vec<u64> = (1..=5)
+            .filter(|id| !shown.contains(id) && *id != event_id)
+            .collect();
+        for id in unseen {
+            assert!(
+                !state.reminders.has_fired(ReminderKey { event_id: id, on }),
+                "reminder {id} is marked fired before it was shown"
+            );
+        }
+        shown.push(event_id);
+        state.overlay = Overlay::None;
+    }
+    crate::sysclock::TEST_UTC_MINUTE.with(|cell| cell.set(None));
+    assert_eq!(
+        shown,
+        [1, 2, 3, 4, 5],
+        "every missed reminder is shown, oldest first"
+    );
+}

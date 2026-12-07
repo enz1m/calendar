@@ -1,4 +1,4 @@
-//! Reminder planning, catch-up limits, snooze deadlines, and persisted fired marks.
+//! Reminder planning, missed-reminder catch-up, snooze deadlines, and persisted fired marks.
 
 use enzui_core::civil_date::Date;
 
@@ -10,10 +10,6 @@ pub(crate) const MINUTES_PER_DAY: i64 = 1440;
 pub(crate) const SNOOZE_MINUTES: i64 = 5;
 
 pub(crate) const MISSED_WINDOW_MINUTES: i64 = 24 * 60;
-
-pub(crate) const MAX_MISSED_AT_ONCE: usize = 3;
-
-pub(crate) const LIVE_TOLERANCE_MINUTES: i64 = 2;
 
 pub(crate) const LOG_RETENTION_DAYS: i32 = 30;
 
@@ -110,7 +106,6 @@ pub(crate) struct Due {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Plan {
     pub fire: Vec<Due>,
-    pub suppress: Vec<ReminderKey>,
 }
 
 #[must_use]
@@ -210,24 +205,8 @@ pub(crate) fn plan<'a>(
     eligible.sort_by(|a, b| a.at.cmp(&b.at).then(a.key.cmp(&b.key)));
     eligible.dedup_by(|a, b| a.key == b.key && a.at == b.at);
 
-    // Catch-up limits do not cap alerts first observed on an ordinary minute tick.
-    let live_from = now - LIVE_TOLERANCE_MINUTES;
-    let (live, missed): (Vec<Due>, Vec<Due>) = eligible.into_iter().partition(|d| d.at > live_from);
-
-    let mut suppress = Vec::new();
-    let mut kept = missed;
-    if kept.len() > MAX_MISSED_AT_ONCE {
-        let drop_count = kept.len() - MAX_MISSED_AT_ONCE;
-        for due in kept.drain(..drop_count) {
-            suppress.push(due.key);
-        }
-    }
-    kept.extend(live);
-    kept.sort_by(|a, b| a.at.cmp(&b.at).then(a.key.cmp(&b.key)));
-    Plan {
-        fire: kept,
-        suppress,
-    }
+    // Every missed reminder stays queued until it is shown; none is marked fired unseen.
+    Plan { fire: eligible }
 }
 
 pub(crate) fn occurrence_utc_minute(event: &Event, on: Date) -> Option<i64> {
@@ -315,11 +294,6 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         .collect();
     let now_utc = crate::sysclock::utc_minute_now();
     let plan = plan(visible, now, now_utc, &state.reminders);
-
-    for key in &plan.suppress {
-        state.reminders.mark_fired(*key);
-        state.reminders.clear_snooze(*key);
-    }
 
     let Some(due) = plan.fire.first().cloned() else {
         state.reminders.last_checked = Some(now);
