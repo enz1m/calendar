@@ -344,3 +344,4 @@ calendar-background-reminders-status = In attesa dei promemoria degli eventi
 calendar-editor-invalid-date = Inserisci una data valida nel formato YYYY-MM-DD.
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Di «{ $safe_title }» è stata importata solo la prima data: la sua regola di ripetizione ({ $arg0 }) non è supportata.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = «{ $safe_title }» importato con una regola di ripetizione che qui non si può modificare. Cambiarne la ripetizione sostituirà la regola.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Questo file contiene più di 5.000 eventi. Si possono importare al massimo 5.000 eventi alla volta: dividi il file e importa ogni parte.

@@ -353,3 +353,4 @@ calendar-background-reminders-status = Wartet auf Terminerinnerungen
 calendar-editor-invalid-date = Gib ein gültiges Datum im Format YYYY-MM-DD ein.
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Von „{ $safe_title }“ wurde nur der erste Termin importiert, da die Wiederholungsregel ({ $arg0 }) nicht unterstützt wird.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = „{ $safe_title }“ wurde mit einer Wiederholungsregel importiert, die hier nicht bearbeitet werden kann. Wenn Sie die Wiederholung ändern, wird die Regel ersetzt.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Diese Datei enthält mehr als 5.000 Termine. Es können höchstens 5.000 Termine auf einmal importiert werden. Teilen Sie die Datei bitte auf und importieren Sie jeden Teil einzeln.

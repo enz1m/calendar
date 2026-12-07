@@ -344,3 +344,4 @@ calendar-background-reminders-status = Eseményemlékeztetőkre vár
 calendar-editor-invalid-date = Érvényes dátumot adj meg YYYY-MM-DD formátumban.
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = A(z) „{ $safe_title }” eseménynek csak az első dátuma lett importálva: az ismétlődési szabálya ({ $arg0 }) nem támogatott.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Esemény importálva: „{ $safe_title }”. Az ismétlődési szabálya itt nem szerkeszthető; az ismétlődés módosítása lecseréli a szabályt.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = A fájl több mint 5000 eseményt tartalmaz. Egyszerre legfeljebb 5000 esemény importálható, ezért ossza fel a fájlt, és importálja a részeket egyenként.

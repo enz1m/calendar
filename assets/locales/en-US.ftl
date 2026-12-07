@@ -356,3 +356,4 @@ calendar-background-reminders-status = Waiting for event reminders
 calendar-editor-invalid-date = Enter a valid date in YYYY-MM-DD format.
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Imported only the first date of "{ $safe_title }": its repeat rule ({ $arg0 }) is not supported.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Imported "{ $safe_title }" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = This file has more than 5,000 events. Up to 5,000 events can be imported at once, so split the file and import each part.
