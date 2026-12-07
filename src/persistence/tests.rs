@@ -12,6 +12,8 @@ use crate::model::Recurrence;
 
 #[path = "tests/admission_tests.rs"]
 mod admission_tests;
+#[path = "tests/capacity_tests.rs"]
+mod capacity_tests;
 #[path = "tests/quarantine_tests.rs"]
 mod quarantine_tests;
 #[path = "tests/roundtrip_tests.rs"]

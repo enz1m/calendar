@@ -146,12 +146,12 @@ pub(super) fn validate_bounded(doc: &PersistedState) -> Result<(), PersistenceRe
     Ok(())
 }
 
-pub(super) fn serialize_pretty_raw(doc: &PersistedState) -> serde_json::Result<String> {
-    serde_json::to_string_pretty(doc)
+pub(super) fn serialize_raw(doc: &PersistedState) -> serde_json::Result<String> {
+    serde_json::to_string(doc)
 }
 
-pub(super) fn serialize_pretty_classified(doc: &PersistedState) -> Result<String, PersistError> {
-    serialize_pretty_raw(doc).map_err(|e| PersistError::serialization(e.to_string()))
+pub(super) fn serialize_classified(doc: &PersistedState) -> Result<String, PersistError> {
+    serialize_raw(doc).map_err(|e| PersistError::serialization(e.to_string()))
 }
 
 #[cfg(test)]
@@ -194,7 +194,7 @@ pub(crate) fn load_from(path: &Path) -> Result<PersistedState, LoadError> {
 
 #[cfg(test)]
 pub(crate) fn save_to(path: &Path, doc: &PersistedState) -> std::io::Result<()> {
-    let text = serialize_pretty_raw(doc)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    let text =
+        serialize_raw(doc).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     write_serialized(path, &text)
 }

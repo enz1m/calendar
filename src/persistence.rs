@@ -67,8 +67,9 @@ pub(crate) fn resolve_state_location(resolver: &AppDataResolver) -> Result<PathB
     }
 }
 
-pub(crate) const MAX_STATE_FILE_BYTES: usize = 4 * 1024 * 1024;
-const MAX_STATE_BODY_BYTES_U64: u64 = 4 * 1024 * 1024;
+// Sized for the event cap with typical fields; larger documents fail visibly and stay retryable.
+pub(crate) const MAX_STATE_FILE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_STATE_BODY_BYTES_U64: u64 = 64 * 1024 * 1024;
 
 const STATE_FILE_LIMIT: RawByteLimit =
     match RawByteLimit::for_body(STATE_DESTINATION, FORMAT_VERSION, MAX_STATE_BODY_BYTES_U64) {
@@ -101,9 +102,7 @@ mod queue;
 mod records;
 
 pub(crate) use load::PersistenceRefusal;
-use load::{
-    ReadIdentity, admit_state_file, serialize_pretty_classified, validate_bounded, validate_ids,
-};
+use load::{ReadIdentity, admit_state_file, serialize_classified, validate_bounded, validate_ids};
 #[cfg(test)]
 pub(crate) use load::{load_from, save_to};
 pub(crate) use persist::boot_at;
