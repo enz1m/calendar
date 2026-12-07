@@ -343,5 +343,5 @@ calendar-background-reminders-reason = Agenda geeft herinneringen voor afspraken
 calendar-background-reminders-status = Wacht op afspraakherinneringen
 calendar-editor-invalid-date = Voer een geldige datum in de notatie YYYY-MM-DD in.
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Alleen de eerste datum van ‘{ $safe_title }’ is geïmporteerd: de herhaalregel ({ $arg0 }) wordt niet ondersteund.
-calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ‘{ $safe_title }’ geïmporteerd met een herhaalregel die hier niet kan worden bewerkt. Als je de herhaling wijzigt, wordt de regel vervangen.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ‘{ $safe_title }’ geïmporteerd met een herhaalregel die hier niet kan worden bewerkt. Als u de herhaling wijzigt, wordt de regel vervangen.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Dit bestand bevat meer dan 5.000 afspraken. Er kunnen maximaal 5.000 afspraken tegelijk worden geïmporteerd. Splits het bestand en importeer elk deel apart.
