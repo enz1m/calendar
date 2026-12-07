@@ -148,3 +148,131 @@ fn typed_dates_update_the_draft_and_an_invalid_end_blocks_saving() {
         Date::new(2026, 6, 2).unwrap()
     );
 }
+
+fn mon_wed_series() -> AppState {
+    let start = Date::new(2026, 12, 1).unwrap();
+    let mut state = AppState::empty(start, 8 * 60);
+    state.next_id = 100;
+    state.events.push(Event {
+        title: "Mon/Wed".into(),
+        recurrence: Recurrence::Weekly,
+        recurrence_weekdays: vec![Weekday::Monday, Weekday::Wednesday],
+        exceptions: vec![Date::new(2026, 12, 16).unwrap()],
+        ..Event::new(10, "cal.home", start)
+    });
+    state
+}
+
+fn moved(state: &AppState, from: Date, to: Date) -> (PendingRecurrenceChoice, Event) {
+    let mut draft = state.event(10).unwrap().occurrence_on(from);
+    draft.date = to;
+    draft.end_date = to;
+    let pending = PendingRecurrenceChoice {
+        event_id: 10,
+        occurrence: from,
+        kind: RecurrenceActionKind::Edit,
+        title: "Mon/Wed".into(),
+    };
+    (pending, draft)
+}
+
+fn listed(event: &Event, start: Date, end: Date) -> Vec<String> {
+    crate::recurrence::occurrences_in_range(event, start, end)
+        .into_iter()
+        .map(|date| date.to_string())
+        .collect()
+}
+
+#[test]
+fn moving_all_weekly_byday_occurrences_shifts_the_weekdays() {
+    let mut state = mon_wed_series();
+    let d = |day| Date::new(2026, 12, day).unwrap();
+    let (pending, draft) = moved(&state, d(7), d(8));
+    apply_edit_to_all_occurrences(&mut state, &pending, draft);
+    let event = state.event(10).unwrap();
+    assert_eq!(
+        event.recurrence_weekdays,
+        [Weekday::Tuesday, Weekday::Thursday]
+    );
+    assert_eq!(event.exceptions, [d(17)]);
+    assert_eq!(
+        listed(event, d(1), d(24)),
+        [
+            "2026-12-02",
+            "2026-12-03",
+            "2026-12-08",
+            "2026-12-10",
+            "2026-12-15",
+            "2026-12-22",
+            "2026-12-24"
+        ]
+    );
+}
+
+#[test]
+fn moving_all_weekly_byday_occurrences_backwards_wraps_the_weekdays() {
+    let mut state = mon_wed_series();
+    state.event_mut(10).unwrap().recurrence_count = Some(6);
+    let d = |day| Date::new(2026, 12, day).unwrap();
+    let (pending, draft) = moved(&state, d(7), d(6));
+    apply_edit_to_all_occurrences(&mut state, &pending, draft);
+    let event = state.event(10).unwrap();
+    assert_eq!(
+        event.recurrence_weekdays,
+        [Weekday::Sunday, Weekday::Tuesday]
+    );
+    assert_eq!(event.recurrence_count, Some(6));
+    assert_eq!(
+        listed(event, Date::new(2026, 11, 29).unwrap(), d(31)),
+        [
+            "2026-11-30",
+            "2026-12-01",
+            "2026-12-06",
+            "2026-12-08",
+            "2026-12-13"
+        ]
+    );
+}
+
+#[test]
+fn moving_following_weekly_byday_occurrences_shifts_only_the_successor() {
+    let mut state = mon_wed_series();
+    let d = |day| Date::new(2026, 12, day).unwrap();
+    let (pending, draft) = moved(&state, d(7), d(8));
+    apply_edit_to_following_occurrences(&mut state, &pending, draft);
+    let earlier = state.event(10).unwrap();
+    assert_eq!(
+        earlier.recurrence_weekdays,
+        [Weekday::Monday, Weekday::Wednesday]
+    );
+    assert_eq!(listed(earlier, d(1), d(24)), ["2026-12-01", "2026-12-02"]);
+    let successor = state.event(100).unwrap();
+    assert_eq!(
+        successor.recurrence_weekdays,
+        [Weekday::Tuesday, Weekday::Thursday]
+    );
+    assert_eq!(successor.exceptions, [d(17)]);
+    assert_eq!(
+        listed(successor, d(1), d(24)),
+        [
+            "2026-12-08",
+            "2026-12-10",
+            "2026-12-15",
+            "2026-12-22",
+            "2026-12-24"
+        ]
+    );
+}
+
+#[test]
+fn edited_weekdays_are_kept_when_moving_a_series() {
+    let mut state = mon_wed_series();
+    let d = |day| Date::new(2026, 12, day).unwrap();
+    let (pending, mut draft) = moved(&state, d(7), d(8));
+    draft.recurrence_weekdays = vec![Weekday::Friday];
+    apply_edit_to_all_occurrences(&mut state, &pending, draft);
+    assert_eq!(
+        state.event(10).unwrap().recurrence_weekdays,
+        [Weekday::Friday]
+    );
+}
