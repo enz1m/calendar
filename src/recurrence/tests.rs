@@ -324,6 +324,20 @@ fn unrepresentable_rules_show_only_their_first_date() {
 }
 
 #[test]
+fn import_summary_counts_only_rules_that_lose_dates_as_unsupported() {
+    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n\
+        BEGIN:VEVENT\r\nUID:second@example.test\r\nDTSTART:20260113T090000\r\n\
+        RRULE:FREQ=MONTHLY;BYDAY=2TU\r\nSUMMARY:Second Tuesday\r\nEND:VEVENT\r\n\
+        BEGIN:VEVENT\r\nUID:twice@example.test\r\nDTSTART:20260101T090000\r\n\
+        RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15\r\nSUMMARY:1st and 15th\r\nEND:VEVENT\r\n\
+        END:VCALENDAR\r\n";
+    let parsed = crate::ics::parse_ics(ics, "cal.home").unwrap();
+    let mut state = crate::state::AppState::empty(d(2026, 1, 1), 0);
+    let report = state.commit_import(parsed, "cal.home");
+    assert_eq!((report.added, report.unsupported), (2, 1));
+}
+
+#[test]
 fn rule_parts_restating_dtstart_keep_the_plain_expansion() {
     let (event, _) = imported("FREQ=MONTHLY;BYMONTHDAY=13;COUNT=3", "20260113");
     assert_eq!(
