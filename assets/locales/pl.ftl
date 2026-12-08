@@ -371,3 +371,23 @@ calendar-editor-invalid-date = Wprowadź prawidłową datę w formacie YYYY-MM-D
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Zaimportowano tylko pierwszą datę „{ $safe_title }”: reguła powtarzania ({ $arg0 }) nie jest obsługiwana.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Zaimportowano „{ $safe_title }” z regułą powtarzania, której nie można tu edytować. Zmiana sposobu powtarzania zastąpi tę regułę.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Ten plik zawiera ponad 5000 wydarzeń. Naraz można zaimportować najwyżej 5000 wydarzeń, więc podziel plik i zaimportuj każdą część osobno.
+calendar-missed-reminders-169908 = Pominięte przypomnienia
+calendar-dismiss-all-97fac9 = Odrzuć wszystkie
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } pominięte przypomnienie
+    [few] { $count } pominięte przypomnienia
+    [many] { $count } pominiętych przypomnień
+   *[other] { $count } pominiętego przypomnienia
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } przypomnienie przypadło podczas Twojej nieobecności.
+    [few] { $count } przypomnienia przypadły podczas Twojej nieobecności.
+    [many] { $count } przypomnień przypadło podczas Twojej nieobecności.
+   *[other] { $count } przypomnienia przypadło podczas Twojej nieobecności.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] i jeszcze { $count }
+    [few] i jeszcze { $count }
+    [many] i jeszcze { $count }
+   *[other] i jeszcze { $count }
+    }

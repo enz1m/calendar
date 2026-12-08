@@ -357,3 +357,17 @@ calendar-editor-invalid-date = Enter a valid date in YYYY-MM-DD format.
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Imported only the first date of "{ $safe_title }": its repeat rule ({ $arg0 }) is not supported.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Imported "{ $safe_title }" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = This file has more than 5,000 events. Up to 5,000 events can be imported at once, so split the file and import each part.
+calendar-missed-reminders-169908 = Missed reminders
+calendar-dismiss-all-97fac9 = Dismiss all
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } missed reminder
+   *[other] { $count } missed reminders
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } reminder came due while you were away.
+   *[other] { $count } reminders came due while you were away.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] and { $count } more
+   *[other] and { $count } more
+    }

@@ -345,3 +345,17 @@ calendar-editor-invalid-date = Voer een geldige datum in de notatie YYYY-MM-DD i
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Alleen de eerste datum van ‘{ $safe_title }’ is geïmporteerd: de herhaalregel ({ $arg0 }) wordt niet ondersteund.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ‘{ $safe_title }’ geïmporteerd met een herhaalregel die hier niet kan worden bewerkt. Als u de herhaling wijzigt, wordt de regel vervangen.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Dit bestand bevat meer dan 5.000 afspraken. Er kunnen maximaal 5.000 afspraken tegelijk worden geïmporteerd. Splits het bestand en importeer elk deel apart.
+calendar-missed-reminders-169908 = Gemiste herinneringen
+calendar-dismiss-all-97fac9 = Alles sluiten
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } gemiste herinnering
+   *[other] { $count } gemiste herinneringen
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } herinnering ging af terwijl u weg was.
+   *[other] { $count } herinneringen gingen af terwijl u weg was.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] en nog { $count }
+   *[other] en nog { $count }
+    }

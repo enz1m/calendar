@@ -11,6 +11,9 @@ pub(crate) const SNOOZE_MINUTES: i64 = 5;
 
 pub(crate) const MISSED_WINDOW_MINUTES: i64 = 24 * 60;
 
+/// A reminder this many minutes late or more counts as missed rather than due now.
+pub(crate) const LATE_MINUTES: i64 = 2;
+
 pub(crate) const LOG_RETENTION_DAYS: i32 = 30;
 
 #[must_use]
@@ -101,6 +104,14 @@ pub(crate) struct Due {
     pub all_day: bool,
     pub at: i64,
     pub from_snooze: bool,
+}
+
+/// One row of the grouped missed-reminders notice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MissedReminder {
+    pub key: ReminderKey,
+    pub title: String,
+    pub when: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -295,6 +306,30 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
     let now_utc = crate::sysclock::utc_minute_now();
     let plan = plan(visible, now, now_utc, &state.reminders);
 
+    // Two or more late reminders become one notice instead of a dialog each; a reminder due now
+    // still alerts on its own, with Snooze.
+    let late: Vec<&Due> = plan
+        .fire
+        .iter()
+        .filter(|due| due.at <= now - LATE_MINUTES)
+        .collect();
+    if late.len() >= 2 {
+        let format = state.time_format();
+        let missed: Vec<MissedReminder> = late
+            .into_iter()
+            .map(|due| MissedReminder {
+                key: due.key,
+                title: due.title.clone(),
+                when: reminder_when(due, &format),
+            })
+            .collect();
+        for item in &missed {
+            state.reminders.mark_fired(item.key);
+            state.reminders.clear_snooze(item.key);
+        }
+        state.overlay = Overlay::MissedReminders(missed);
+        return true;
+    }
     let Some(due) = plan.fire.first().cloned() else {
         state.reminders.last_checked = Some(now);
         return false;

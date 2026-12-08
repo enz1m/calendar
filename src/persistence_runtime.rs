@@ -331,6 +331,15 @@ impl App {
     }
 
     pub(super) fn announce_reminder_notification(&mut self) {
+        if let state::Overlay::MissedReminders(missed) = &self.state.overlay {
+            if let Some(disclosure) = self.notifier.post_missed(missed) {
+                self.state.publish_toast(
+                    disclosure.message().to_owned(),
+                    enzui_widgets::toast::ToastTone::Warning,
+                );
+            }
+            return;
+        }
         let raised = match &self.state.overlay {
             state::Overlay::ReminderAlert {
                 event_id,
@@ -362,7 +371,10 @@ impl App {
     pub(super) fn release_windowless_reminder(&mut self) -> Task<Message> {
         #[cfg(feature = "center")]
         if self.agent.is_windowless()
-            && matches!(self.state.overlay, state::Overlay::ReminderAlert { .. })
+            && matches!(
+                self.state.overlay,
+                state::Overlay::ReminderAlert { .. } | state::Overlay::MissedReminders(_)
+            )
         {
             self.state.overlay = state::Overlay::None;
             crate::reminders::check_alerts(&mut self.state);

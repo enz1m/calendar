@@ -377,10 +377,37 @@ impl App {
                     reminders::check_alerts(s);
                 }
             }
+            Message::OpenMissedReminder(key) => {
+                self.notifier.withdraw_missed();
+                open_reminder_event(s, key);
+            }
+            Message::DismissMissedReminders => {
+                if matches!(s.overlay, Overlay::MissedReminders(_)) {
+                    s.overlay = Overlay::None;
+                    self.notifier.withdraw_missed();
+                    reminders::check_alerts(s);
+                }
+            }
             // Notification callbacks are admitted against the durable reminder generation.
             Message::NotificationWake => {
                 use enzui_core::portal::notification::NotificationEvent;
                 for event in self.notifier.drain() {
+                    if let NotificationEvent::Action(invocation) = &event
+                        && let Some(action) = notify::missed_action(invocation)
+                    {
+                        if action == notify::ReminderAction::Open {
+                            #[cfg(feature = "center")]
+                            self.agent
+                                .request_present(enzui_agent_app::ApplicationIntent::Activate);
+                        } else {
+                            self.notifier.withdraw_missed();
+                            if matches!(s.overlay, Overlay::MissedReminders(_)) {
+                                s.overlay = Overlay::None;
+                                reminders::check_alerts(s);
+                            }
+                        }
+                        continue;
+                    }
                     if let NotificationEvent::Action(invocation) = &event {
                         let Some((key, action)) = notify::reminder_action(invocation) else {
                             continue;
@@ -390,20 +417,7 @@ impl App {
                                 #[cfg(feature = "center")]
                                 self.agent
                                     .request_present(enzui_agent_app::ApplicationIntent::Activate);
-                                s.menu.close();
-                                s.editing_occurrence = None;
-                                s.pending_recurrence_edit = None;
-                                if let Some(e) = s.event(key.event_id).cloned() {
-                                    s.selected = Some(key.event_id);
-                                    if e.series_zone.is_some() {
-                                        s.editing_occurrence = Some(key.on);
-                                        s.set_overlay(Overlay::Editor(Box::new(
-                                            e.occurrence_on(key.on),
-                                        )));
-                                    } else {
-                                        s.set_overlay(Overlay::Editor(Box::new(e)));
-                                    }
-                                }
+                                open_reminder_event(s, key);
                             }
                             notify::ReminderAction::Snooze => {
                                 reminders::snooze(s, key);
@@ -435,5 +449,21 @@ fn editor_date_message(field: state::DateField, date: Date) -> Message {
         state::DateField::Start => Message::EditDate(date),
         state::DateField::End => Message::EditEndDate(date),
         state::DateField::Until => Message::EditRecurrenceUntil(date),
+    }
+}
+
+/// Opens a reminder's event in the editor, from a notification or the missed-reminders notice.
+fn open_reminder_event(s: &mut crate::state::AppState, key: reminders::ReminderKey) {
+    s.menu.close();
+    s.editing_occurrence = None;
+    s.pending_recurrence_edit = None;
+    if let Some(e) = s.event(key.event_id).cloned() {
+        s.selected = Some(key.event_id);
+        if e.series_zone.is_some() {
+            s.editing_occurrence = Some(key.on);
+            s.set_overlay(Overlay::Editor(Box::new(e.occurrence_on(key.on))));
+        } else {
+            s.set_overlay(Overlay::Editor(Box::new(e)));
+        }
     }
 }

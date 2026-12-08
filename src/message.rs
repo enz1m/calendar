@@ -173,6 +173,8 @@ pub(crate) enum Message {
     ZoneObserved(u64),
     SnoozeReminder,
     DismissReminder,
+    OpenMissedReminder(crate::reminders::ReminderKey),
+    DismissMissedReminders,
 }
 
 impl enzui_core::crash_report::MessageKind for Message {
@@ -296,6 +298,8 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::ZoneObserved(..) => "ZoneObserved",
             Self::SnoozeReminder => "SnoozeReminder",
             Self::DismissReminder => "DismissReminder",
+            Self::OpenMissedReminder(..) => "OpenMissedReminder",
+            Self::DismissMissedReminders => "DismissMissedReminders",
         }
     }
 }

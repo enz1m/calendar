@@ -20,6 +20,9 @@ pub(crate) const ACTION_SNOOZE: &str = "snooze";
 pub(crate) const ACTION_DISMISS: &str = "dismiss";
 
 const ID_PREFIX: &str = "reminder";
+const MISSED_PREFIX: &str = "missed";
+/// Rows listed in the grouped notification body; the rest are counted.
+const MISSED_ROWS: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ReminderAction {
@@ -68,16 +71,7 @@ pub(crate) fn reminder_notification(
     title: &str,
     when: &str,
 ) -> DesktopNotification {
-    // Notification previews must obey the desktop UTF-8 byte limit without changing stored titles.
-    let mut chars = title.chars().filter(|c| !c.is_control());
-    let mut shown_title: String = chars.by_ref().take(60).collect();
-    if chars.next().is_some() {
-        shown_title.push('…');
-    }
-    if shown_title.trim().is_empty() {
-        shown_title = crate::l10n::tr("Reminder");
-    }
-    DesktopNotification::new(reminder_notification_id(key), shown_title)
+    DesktopNotification::new(reminder_notification_id(key), shown_title(title))
         .body(when.to_owned())
         .priority(NotificationPriority::High)
         .default_action(action(ACTION_OPEN))
@@ -89,6 +83,72 @@ pub(crate) fn reminder_notification(
             crate::l10n::tr("Dismiss"),
             action(ACTION_DISMISS),
         ))
+}
+
+// Notification previews must obey the desktop UTF-8 byte limit without changing stored titles.
+fn shown_title(title: &str) -> String {
+    let mut chars = title.chars().filter(|c| !c.is_control());
+    let mut shown: String = chars.by_ref().take(60).collect();
+    if chars.next().is_some() {
+        shown.push('…');
+    }
+    if shown.trim().is_empty() {
+        shown = crate::l10n::tr("Reminder");
+    }
+    shown
+}
+
+#[must_use]
+pub(crate) fn missed_notification_id(
+    missed: &[crate::reminders::MissedReminder],
+) -> NotificationId {
+    let first = missed.first().map(|item| item.key);
+    NotificationId::new(format!(
+        "{MISSED_PREFIX}.{}.{}",
+        first.map_or(0, |key| key.event_id),
+        first.map_or(0, |key| key.on.to_days())
+    ))
+    .expect("the fixed missed prefix and numeric key must form a valid bounded id")
+}
+
+/// One notification for several missed reminders: a count, the first few rows, and Open and
+/// Dismiss all.
+#[must_use]
+pub(crate) fn missed_notification(
+    missed: &[crate::reminders::MissedReminder],
+) -> DesktopNotification {
+    let mut lines: Vec<String> = missed
+        .iter()
+        .take(MISSED_ROWS)
+        .map(|item| format!("{} — {}", shown_title(&item.title), item.when))
+        .collect();
+    if missed.len() > MISSED_ROWS {
+        lines.push(crate::l10n::count(
+            "calendar-missed-reminders-more",
+            missed.len() - MISSED_ROWS,
+        ));
+    }
+    DesktopNotification::new(
+        missed_notification_id(missed),
+        crate::l10n::count("calendar-missed-reminders-title", missed.len()),
+    )
+    .body(lines.join("\n"))
+    .default_action(action(ACTION_OPEN))
+    .button(NotificationButton::new(
+        crate::l10n::tr("Dismiss all"),
+        action(ACTION_DISMISS),
+    ))
+}
+
+/// A grouped notification's action: Open shows Calendar, Dismiss withdraws the notice.
+#[must_use]
+pub(crate) fn missed_action(invocation: &NotificationActionInvocation) -> Option<ReminderAction> {
+    let mut parts = invocation.notification_id.as_str().split('.');
+    (parts.next()? == MISSED_PREFIX).then_some(())?;
+    match ReminderAction::from_name(invocation.action_id.as_str())? {
+        ReminderAction::Snooze => None,
+        which => Some(which),
+    }
 }
 
 fn action(name: &str) -> NotificationAction {
@@ -194,6 +254,7 @@ pub(crate) struct Notifier {
     attempted: bool,
     announced_unavailable: bool,
     active: Option<ReminderKey>,
+    active_missed: Option<NotificationId>,
     durable: crate::reminder_activation::Owner,
 }
 
@@ -206,6 +267,7 @@ impl Notifier {
             attempted: false,
             announced_unavailable: false,
             active: None,
+            active_missed: None,
             durable: crate::reminder_activation::Owner::new(),
         }
     }
@@ -302,6 +364,37 @@ impl Notifier {
             self.active = Some(key);
         }
         disclosure
+    }
+
+    pub(crate) fn post_missed(
+        &mut self,
+        missed: &[crate::reminders::MissedReminder],
+    ) -> Option<NotifyDisclosure> {
+        let id = missed_notification_id(missed);
+        if !self.enabled || missed.is_empty() || self.active_missed.as_ref() == Some(&id) {
+            return None;
+        }
+        if self.client_mut().is_none() {
+            return (!std::mem::replace(&mut self.announced_unavailable, true))
+                .then_some(NotifyDisclosure::Unavailable);
+        }
+        let client = self.client_mut()?;
+        let disclosure = client
+            .send(missed_notification(missed))
+            .err()
+            .and_then(|error| send_disclosure(&error));
+        if disclosure.is_none() {
+            self.active_missed = Some(id);
+        }
+        disclosure
+    }
+
+    pub(crate) fn withdraw_missed(&mut self) {
+        if let Some(id) = self.active_missed.take()
+            && let Some(client) = self.client.as_mut()
+        {
+            let _ = client.withdraw(&id);
+        }
     }
 
     pub(crate) fn withdraw(&mut self, key: ReminderKey) {

@@ -345,3 +345,17 @@ calendar-editor-invalid-date = Ange ett giltigt datum i formatet YYYY-MM-DD.
 calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Endast det första datumet för ”{ $safe_title }” importerades: upprepningsregeln ({ $arg0 }) stöds inte.
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ”{ $safe_title }” importerades med en upprepningsregel som inte kan redigeras här. Om du ändrar upprepningen ersätts regeln.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Den här filen innehåller fler än 5 000 händelser. Högst 5 000 händelser kan importeras åt gången, så dela upp filen och importera varje del för sig.
+calendar-missed-reminders-169908 = Missade påminnelser
+calendar-dismiss-all-97fac9 = Avfärda alla
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } missad påminnelse
+   *[other] { $count } missade påminnelser
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } påminnelse blev aktuell medan du var borta.
+   *[other] { $count } påminnelser blev aktuella medan du var borta.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] och { $count } till
+   *[other] och { $count } till
+    }

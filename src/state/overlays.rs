@@ -103,6 +103,7 @@ pub(crate) enum OverlayFocusKind {
     RecurrencePrompt,
     DayEvents,
     ReminderAlert,
+    MissedReminders,
     ImportDestination,
     RetireRecurrenceConfirm,
     Importing,
@@ -132,6 +133,8 @@ pub(crate) enum Overlay {
         title: String,
         when: String,
     },
+    /// Several reminders that came due while Calendar could not show them, in one notice.
+    MissedReminders(Vec<crate::reminders::MissedReminder>),
     ImportDestination(Box<PendingImport>),
     Importing {
         generation: u64,
@@ -159,6 +162,7 @@ impl Overlay {
             Self::RecurrencePrompt(_) => Some(OverlayFocusKind::RecurrencePrompt),
             Self::DayEvents(_) => Some(OverlayFocusKind::DayEvents),
             Self::ReminderAlert { .. } => Some(OverlayFocusKind::ReminderAlert),
+            Self::MissedReminders(_) => Some(OverlayFocusKind::MissedReminders),
             Self::ImportDestination(_) => Some(OverlayFocusKind::ImportDestination),
             Self::RetireRecurrenceConfirm(_) => Some(OverlayFocusKind::RetireRecurrenceConfirm),
             Self::Importing { .. } => Some(OverlayFocusKind::Importing),
