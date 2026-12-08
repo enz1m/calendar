@@ -122,6 +122,12 @@ pub(crate) struct EventRec {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
+        deserialize_with = "bounded::short_option_string"
+    )]
+    pub recurrence_week_start: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "bounded::text_option_string"
     )]
     pub recurrence_raw: Option<String>,
@@ -303,6 +309,9 @@ fn event_to_rec(e: &Event) -> EventRec {
             .iter()
             .map(|w| weekday_code(*w).to_owned())
             .collect(),
+        recurrence_week_start: (e.recurrence == Recurrence::Weekly
+            && e.recurrence_week_start != Weekday::Monday)
+            .then(|| weekday_code(e.recurrence_week_start).to_owned()),
         recurrence_raw: e.recurrence_raw.clone(),
         uid: e.uid.clone(),
         recurrence_id: e.recurrence_id.map(date_to_iso),
@@ -350,6 +359,26 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
         .and_then(date_from_iso)
         .filter(|end| *end >= date)
         .unwrap_or(date);
+    let recurrence = recurrence_from_key(&r.recurrence);
+    let mut recurrence_raw = r.recurrence_raw.clone();
+    let mut recurrence_week_start = r
+        .recurrence_week_start
+        .as_deref()
+        .and_then(weekday_from_code)
+        .unwrap_or(Weekday::Monday);
+    let mut recurrence_weekdays = r
+        .recurrence_weekdays
+        .iter()
+        .filter_map(|code| weekday_from_code(code))
+        .collect();
+    if recurrence == Recurrence::Weekly
+        && let Some(raw) = &recurrence_raw
+        && let Some((start, weekdays)) = crate::ics::supported_weekly_rule(raw)
+    {
+        recurrence_week_start = start;
+        recurrence_weekdays = weekdays;
+        recurrence_raw = None;
+    }
     Some(Event {
         id: r.id,
         calendar_id: r.calendar_id.clone(),
@@ -363,7 +392,7 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
         end_date,
         start_minute: MinuteOfDay::new(r.start_minute),
         end_minute: MinuteOfDay::new(r.end_minute),
-        recurrence: recurrence_from_key(&r.recurrence),
+        recurrence,
         recurrence_until: r.recurrence_until.as_deref().and_then(date_from_iso),
         // A recovered zero count is floored to one to avoid silently erasing the series.
         recurrence_count: r.recurrence_count.map(|n| n.max(1)),
@@ -384,12 +413,9 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
                 end_minutes: r.end_tz_offset_minutes.unwrap_or(start_minutes),
             },
         },
-        recurrence_weekdays: r
-            .recurrence_weekdays
-            .iter()
-            .filter_map(|c| weekday_from_code(c))
-            .collect(),
-        recurrence_raw: r.recurrence_raw.clone(),
+        recurrence_weekdays,
+        recurrence_week_start,
+        recurrence_raw,
         uid: r.uid.clone(),
         recurrence_id: r.recurrence_id.as_deref().and_then(date_from_iso),
         series_zone: r.series_tzid.as_deref().and_then(|id| {

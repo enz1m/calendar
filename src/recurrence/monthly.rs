@@ -70,7 +70,7 @@ pub(crate) fn classify(raw: &str, start: Date) -> Shape {
         match key.as_str() {
             "FREQ" => freq = Some(value.to_ascii_uppercase()),
             "UNTIL" | "COUNT" | "INTERVAL" => {}
-            "WKST" => altering |= !value.eq_ignore_ascii_case("MO"),
+            "WKST" => altering |= weekday(value).is_none(),
             "BYDAY" => byday = Some(value.to_owned()),
             "BYSETPOS" => setpos = Some(value.to_owned()),
             "BYMONTHDAY" => {

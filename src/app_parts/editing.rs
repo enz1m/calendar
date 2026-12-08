@@ -257,8 +257,6 @@ pub(super) fn apply_edit_to_this_occurrence(
     state.events.push(draft);
 }
 
-// Moving a weekly BYDAY series shifts its weekday set with the moved occurrence, unless the
-// edit chose new weekdays.
 fn shift_byday_with_move(draft: &mut Event, original: &Event, delta: i32) {
     let shift = usize::try_from(delta.rem_euclid(7)).unwrap_or(0);
     if shift == 0
@@ -270,6 +268,11 @@ fn shift_byday_with_move(draft: &mut Event, original: &Event, delta: i32) {
     }
     for weekday in &mut draft.recurrence_weekdays {
         *weekday = Weekday::from_index((weekday.index() + shift) % 7);
+    }
+    // Rotate the week boundary with BYDAY to preserve the same active weeks.
+    if draft.recurrence_interval > 1 {
+        draft.recurrence_week_start =
+            Weekday::from_index((original.recurrence_week_start.index() + shift) % 7);
     }
 }
 

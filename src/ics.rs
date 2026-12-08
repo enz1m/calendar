@@ -414,6 +414,7 @@ fn parse_vevent(
     let mut recurrence_interval: u32 = 1;
     let mut unsupported_rrule: Vec<String> = Vec::new();
     let mut recurrence_weekdays: Vec<Weekday> = Vec::new();
+    let mut recurrence_week_start = Weekday::Monday;
     let mut recurrence_raw: Option<String> = None;
     let mut uid: Option<String> = None;
     let mut recurrence_id: Option<IcsDateTime> = None;
@@ -492,6 +493,9 @@ fn parse_vevent(
                 recurrence_count = parsed.count;
                 recurrence_interval = parsed.interval;
                 recurrence_weekdays = parsed.weekdays;
+                if parsed.freq == Recurrence::Weekly {
+                    recurrence_week_start = parsed.week_start;
+                }
                 unsupported_rrule = parsed.unsupported;
                 // Unsupported recurrence text round-trips unchanged until a confirmed rule edit.
                 if !unsupported_rrule.is_empty() {
@@ -707,6 +711,7 @@ fn parse_vevent(
             crate::model::TzAnchor::Floating
         },
         recurrence_weekdays,
+        recurrence_week_start,
         recurrence_raw,
         uid,
         recurrence_id: recurrence_id.as_ref().map(|dt| dt.local_date(local)),
@@ -868,6 +873,12 @@ pub(crate) use zones::Zone;
 use zones::ZoneTable;
 
 use recurrence::{parse_duration, parse_rrule, parse_valarm, unescape_text};
+
+pub(crate) fn supported_weekly_rule(raw: &str) -> Option<(Weekday, Vec<Weekday>)> {
+    let rule = parse_rrule(raw);
+    (rule.freq == Recurrence::Weekly && rule.unsupported.is_empty())
+        .then_some((rule.week_start, rule.weekdays))
+}
 
 #[cfg(test)]
 mod tests;

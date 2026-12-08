@@ -28,12 +28,12 @@ fn shift_months(base: Date, months: i64) -> Option<Date> {
     Some(base.add_months(i32::try_from(months).ok()?))
 }
 
-fn grid_monday(base: Date, weeks: i64) -> Option<Date> {
+fn grid_week_start(base: Date, weeks: i64) -> Option<Date> {
     let serial = i64::from(base.to_days()).checked_add(weeks.checked_mul(7)?)?;
     if serial > i64::from(Date::new(MAX_YEAR, 12, 31)?.to_days()) {
         return None;
     }
-    // The first ISO week can begin before MIN_YEAR while containing valid dates.
+    // The first recurrence week can begin before MIN_YEAR while containing valid dates.
     Some(Date::from_days(i32::try_from(serial).ok()?))
 }
 
@@ -46,27 +46,27 @@ fn weekly_set(event: &Event) -> Vec<Weekday> {
         vec![event.date.weekday()]
     } else {
         let mut set = event.recurrence_weekdays.clone();
-        set.sort_by_key(|w| w.index());
+        set.sort_by_key(|w| w.offset_from(event.recurrence_week_start));
         set.dedup();
         set
     }
 }
 
-fn week_monday(d: Date) -> Date {
-    d.add_days(-(d.weekday().index() as i32))
-}
-
-fn week_span(base: Date, d: Date) -> i64 {
-    i64::from(week_monday(d).to_days() - week_monday(base).to_days()) / 7
+fn week_span(event: &Event, date: Date) -> i64 {
+    let first = event.recurrence_week_start;
+    let base = crate::model::week_start(event.date, first);
+    let week = crate::model::week_start(date, first);
+    i64::from(week.to_days() - base.to_days()) / 7
 }
 
 fn weekly_grid_take(event: &Event, n: u32) -> Option<Date> {
     let mut rank = u64::from(n.checked_sub(1)?);
     let set = weekly_set(event);
-    let base_monday = week_monday(event.date);
+    let first = event.recurrence_week_start;
+    let base_week = crate::model::week_start(event.date, first);
     let mut first_week = vec![event.date];
     for weekday in &set {
-        if let Some(date) = shift_days(base_monday, weekday.index() as i64)
+        if let Some(date) = shift_days(base_week, weekday.offset_from(first) as i64)
             && date > event.date
         {
             first_week.push(date);
@@ -77,10 +77,10 @@ fn weekly_grid_take(event: &Event, n: u32) -> Option<Date> {
     }
     rank -= first_week.len() as u64;
     let weeks = i64::try_from(1 + rank / set.len() as u64).ok()?;
-    let monday = grid_monday(base_monday, weeks.checked_mul(interval(event))?)?;
+    let week = grid_week_start(base_week, weeks.checked_mul(interval(event))?)?;
     shift_days(
-        monday,
-        set[(rank % set.len() as u64) as usize].index() as i64,
+        week,
+        set[(rank % set.len() as u64) as usize].offset_from(first) as i64,
     )
 }
 
@@ -91,22 +91,23 @@ fn weekly_grid_in(event: &Event, lo: Date, hi: Date) -> Vec<Date> {
     }
     let set = weekly_set(event);
     let step = interval(event);
-    let base_monday = week_monday(event.date);
+    let first = event.recurrence_week_start;
+    let base_week = crate::model::week_start(event.date, first);
     if event.date >= lo && event.date <= hi && !set.contains(&event.date.weekday()) {
         out.push(event.date);
     }
     let lo_eff = lo.max(event.date);
-    let span = week_span(event.date, lo_eff).max(0);
+    let span = week_span(event, lo_eff).max(0);
     let mut w = span - (span % step);
     for _ in 0..MONTH_WALK_GUARD {
-        let Some(monday) = grid_monday(base_monday, w) else {
+        let Some(week) = grid_week_start(base_week, w) else {
             break;
         };
-        if monday > hi {
+        if week > hi {
             break;
         }
         for weekday in &set {
-            let Some(d) = shift_days(monday, weekday.index() as i64) else {
+            let Some(d) = shift_days(week, weekday.offset_from(first) as i64) else {
                 continue;
             };
             if d >= event.date && d >= lo && d <= hi {
@@ -127,7 +128,8 @@ fn weekly_grid_in(event: &Event, lo: Date, hi: Date) -> Vec<Date> {
 fn weekly_next(event: &Event, from: Date) -> Option<Date> {
     let set = weekly_set(event);
     let step = interval(event);
-    let base_monday = week_monday(event.date);
+    let first = event.recurrence_week_start;
+    let base_week = crate::model::week_start(event.date, first);
     let target = from.max(event.date);
     let last = if event.recurrence_count.is_some() {
         Some(count_ceiling(event)?)
@@ -154,12 +156,12 @@ fn weekly_next(event: &Event, from: Date) -> Option<Date> {
             Some(false) => {}
         }
     }
-    let span = week_span(event.date, target).max(0);
+    let span = week_span(event, target).max(0);
     let mut w = span - (span % step);
     for _ in 0..MONTH_WALK_GUARD {
-        let monday = grid_monday(base_monday, w)?;
+        let week = grid_week_start(base_week, w)?;
         for weekday in &set {
-            let Some(d) = shift_days(monday, weekday.index() as i64) else {
+            let Some(d) = shift_days(week, weekday.offset_from(first) as i64) else {
                 continue;
             };
             if d < target || d < event.date {
@@ -208,7 +210,7 @@ fn on_grid(event: &Event, date: Date) -> bool {
             if !weekly_set(event).contains(&date.weekday()) {
                 return false;
             }
-            let span = week_span(event.date, date);
+            let span = week_span(event, date);
             span >= 0 && span % step == 0
         }
         Recurrence::Monthly => {
@@ -358,8 +360,8 @@ pub(crate) fn needs_daily_queries(event: &Event, from: Date, to: Date) -> bool {
         return false;
     }
     if is_byday_weekly(event) {
-        let start_week = week_span(event.date, first);
-        let last_week = week_span(event.date, last);
+        let start_week = week_span(event, first);
+        let last_week = week_span(event, last);
         let step = interval(event);
         let aligned_start = start_week - start_week % step;
         (last_week - aligned_start) / step >= guard

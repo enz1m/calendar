@@ -314,3 +314,62 @@ fn moving_all_monthly_ordinal_occurrences_shifts_the_retained_weekday() {
         ["2026-01-14", "2026-02-11", "2026-03-11", "2026-04-08"]
     );
 }
+
+#[test]
+fn moving_interval_weekly_series_across_the_week_boundary_preserves_occurrences() {
+    for interval in [2, 3] {
+        for delta in [-1, 1] {
+            for following in [false, true] {
+                let mut state = mon_wed_series();
+                let start = Date::new(2026, 12, 7).expect("Monday");
+                let series = state.event_mut(10).expect("original series");
+                series.date = start;
+                series.end_date = start;
+                series.recurrence_interval = interval;
+                series.recurrence_count = Some(8);
+                series.recurrence_weekdays = vec![Weekday::Monday, Weekday::Sunday];
+                series.exceptions = vec![start.add_days(7 * interval as i32)];
+                let end = start.add_days(100);
+                let before = crate::recurrence::occurrences_in_range(series, start, end);
+                let weekday = if delta < 0 {
+                    Weekday::Monday
+                } else {
+                    Weekday::Sunday
+                };
+                let from = *before
+                    .iter()
+                    .skip(1)
+                    .find(|date| date.weekday() == weekday)
+                    .expect("occurrence on the requested weekday");
+                let (pending, draft) = moved(&state, from, from.add_days(delta));
+                let expected: Vec<_> = before
+                    .into_iter()
+                    .filter(|&date| !following || date >= from)
+                    .map(|date| date.add_days(delta))
+                    .collect();
+                let id = if following {
+                    apply_edit_to_following_occurrences(&mut state, &pending, draft);
+                    100
+                } else {
+                    apply_edit_to_all_occurrences(&mut state, &pending, draft);
+                    10
+                };
+                let result = state.event(id).expect("moved series");
+                assert_eq!(
+                    crate::recurrence::occurrences_in_range(result, start.add_days(-1), end),
+                    expected,
+                    "interval {interval}, delta {delta}, following {following}"
+                );
+                for &date in &expected {
+                    assert!(result.occurs_on(date));
+                }
+                let mut cursor = result.date;
+                for date in expected {
+                    assert_eq!(result.next_occurrence(cursor), Some(date));
+                    cursor = date.add_days(1);
+                }
+                assert_eq!(result.next_occurrence(cursor), None);
+            }
+        }
+    }
+}

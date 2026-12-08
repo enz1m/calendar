@@ -384,6 +384,9 @@ fn rrule_line(e: &Event, occurrence_minute: Option<i32>) -> Option<String> {
             .join(",");
         let _ = write!(rule, ";BYDAY={codes}");
     }
+    if e.recurrence == Recurrence::Weekly && e.recurrence_week_start != Weekday::Monday {
+        let _ = write!(rule, ";WKST={}", byday_code(e.recurrence_week_start));
+    }
     // UNTIL takes precedence over COUNT if both are present in recovered data.
     if let Some(until) = e.recurrence_until {
         let value = e.source_start_utc(until).map_or_else(

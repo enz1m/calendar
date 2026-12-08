@@ -406,3 +406,34 @@ fn ctrl_z_captured_by_text_input_or_open_overlay_does_not_undo_delete() {
         "Ctrl+Z while Search overlay is open must not undo a deletion"
     );
 }
+
+#[test]
+fn a_preexisting_raw_week_start_is_restored_and_persists_as_a_supported_rule() {
+    let path = TempDir::new("weekly-week-start");
+    let mut app = empty_app_at(&path.state_file());
+    let id = create_event(&mut app, "Weekly series");
+    let mut stored = crate::persistence::records::snapshot(&app.state);
+    let event = stored
+        .events
+        .iter_mut()
+        .find(|event| event.id == id)
+        .expect("stored weekly series");
+    event.recurrence = "weekly".into();
+    event.recurrence_interval = Some(2);
+    event.recurrence_raw = Some("FREQ=WEEKLY;BYDAY=MO,SU;INTERVAL=2;WKST=SU".into());
+    let migrated = crate::persistence::records::restore(app.state.focus, 0, &stored);
+    let event = migrated.event(id).expect("migrated weekly series");
+    assert_eq!(event.recurrence_week_start, Weekday::Sunday);
+    assert_eq!(
+        event.recurrence_weekdays,
+        [Weekday::Monday, Weekday::Sunday]
+    );
+    assert!(event.recurrence_raw.is_none());
+    let stored = crate::persistence::records::snapshot(&migrated);
+    assert_eq!(
+        stored.events[0].recurrence_week_start.as_deref(),
+        Some("SU")
+    );
+    let restored = crate::persistence::records::restore(app.state.focus, 0, &stored);
+    assert_eq!(restored.event(id), Some(event));
+}

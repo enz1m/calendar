@@ -135,3 +135,25 @@ fn a_multi_day_all_day_series_keeps_date_bounds_and_its_inclusive_end() {
     assert_eq!(got.recurrence_until, Some(d(2027, 6, 2)));
     assert_eq!(got.exceptions, [d(2026, 6, 2)]);
 }
+
+#[test]
+fn weekly_week_start_survives_icalendar_round_trip() {
+    let source = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n\
+        UID:series@example.invalid\r\nDTSTART;VALUE=DATE:19970805\r\n\
+        RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=SU\r\n\
+        SUMMARY:Weekly series\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let import = parse_ics(source, "cal.dest").expect("weekly rule");
+    let event = import.events.into_iter().next().expect("imported series");
+    assert_eq!(event.recurrence_week_start, Weekday::Sunday);
+    let restored = round_trip(event);
+    assert_eq!(restored.recurrence_week_start, Weekday::Sunday);
+    assert_eq!(
+        crate::recurrence::occurrences_in_range(&restored, d(1997, 8, 1), d(1997, 9, 1)),
+        [
+            d(1997, 8, 5),
+            d(1997, 8, 17),
+            d(1997, 8, 19),
+            d(1997, 8, 31),
+        ]
+    );
+}
