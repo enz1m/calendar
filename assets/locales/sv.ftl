@@ -346,6 +346,7 @@ calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Endast det 
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ”{ $safe_title }” importerades med en upprepningsregel som inte kan redigeras här. Om du ändrar upprepningen ersätts regeln.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Den här filen innehåller fler än 5 000 händelser. Högst 5 000 händelser kan importeras åt gången, så dela upp filen och importera varje del för sig.
 calendar-missed-reminders-169908 = Missade påminnelser
+calendar-yesterday-6d6b1f = I går
 calendar-dismiss-all-97fac9 = Avfärda alla
 calendar-missed-reminders-title = { $count ->
     [one] { $count } missad påminnelse

@@ -332,7 +332,8 @@ impl App {
 
     pub(super) fn announce_reminder_notification(&mut self) {
         if let state::Overlay::MissedReminders(missed) = &self.state.overlay {
-            if let Some(disclosure) = self.notifier.post_missed(missed) {
+            let format = self.state.time_format();
+            if let Some(disclosure) = self.notifier.post_missed(missed, self.state.today, &format) {
                 self.state.publish_toast(
                     disclosure.message().to_owned(),
                     enzui_widgets::toast::ToastTone::Warning,

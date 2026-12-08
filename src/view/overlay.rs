@@ -661,6 +661,7 @@ fn missed_reminders<'a>(
     app: &'a AppState,
     missed: &'a [crate::reminders::MissedReminder],
 ) -> Element<'a, Message> {
+    let format = app.time_format();
     let mut list = column![].spacing(SpaceToken::None.px());
     for item in missed {
         let color = app
@@ -681,27 +682,30 @@ fn missed_reminders<'a>(
             },
             ..container::Style::default()
         });
+        let when = item.when(app.today, &format);
         let label = column![
             enz_text(item.title.as_str()).size(TextSize::Body),
-            enz_text(item.when.as_str())
+            enz_text(when.clone())
                 .size(TextSize::Caption)
                 .tone(TextTone::Muted),
         ]
-        .spacing(SpaceToken::None.px());
-        let row_body = row![marker, label]
+        .spacing(SpaceToken::None.px())
+        .width(Length::Fill);
+        let chevron = enzui_widgets::icon::enz_icon_for_direction(
+            "chevron-right",
+            crate::l10n::localizer().locale().direction(),
+        )
+        .size(14.0)
+        .tint_theme_tone(enzui_widgets::icon::IconTone::Subtle)
+        .into_element();
+        let row_body = row![marker, label, chevron]
             .mirrored(crate::l10n::rtl())
             .spacing(SpaceToken::Sm.px())
             .align_y(Alignment::Center);
         list = list.push(
-            enzui_widgets::clickable::enz_clickable(
-                container(row_body)
-                    .padding(SpaceToken::Xs.px())
-                    .width(Length::Fill),
-                Message::OpenMissedReminder(item.key),
-            )
-            .aria_label(format!("{}, {}", item.title, item.when))
-            .width(Length::Fill)
-            .radius(4.0),
+            enz_list_row_surface(row_body, Message::OpenMissedReminder(item.key))
+                .label(format!("{}, {}", item.title, when))
+                .width(Length::Fill),
         );
     }
     let list: Element<'a, Message> = if missed.len() > MISSED_ROWS_SHOWN {

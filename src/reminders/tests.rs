@@ -189,17 +189,20 @@ fn the_grouped_notification_counts_and_lists_the_first_rows() {
         .map(|id| MissedReminder {
             key: ReminderKey { event_id: id, on },
             title: format!("Event {id}"),
-            when: format!("{id}:00"),
+            display_date: on,
+            start_minute: id as i32 * 60,
+            all_day: false,
         })
         .collect();
+    let format = enzui_core::time_of_day::TimeFormat::new(enzui_core::time_of_day::HourCycle::H23);
     let notification = crate::l10n::for_locales(vec!["en-US".parse().unwrap()])
-        .scope(|| crate::notify::missed_notification(&missed));
+        .scope(|| crate::notify::missed_notification(&missed, on, &format));
     let plain = |text: &str| text.replace(['\u{2068}', '\u{2069}'], "");
     assert_eq!(plain(notification.title()), "7 missed reminders");
     let body = plain(notification.plain_body().unwrap());
     let body: Vec<&str> = body.lines().collect();
     assert_eq!(body.len(), 6);
-    assert_eq!(body[0], "Event 1 — 1:00");
+    assert_eq!(body[0], "Event 1 — Today · 01:00");
     assert_eq!(body[5], "and 2 more");
     assert!(notification.id().as_str().starts_with("missed."));
     assert_eq!(notification.action_buttons().len(), 1);

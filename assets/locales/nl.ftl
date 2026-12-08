@@ -346,6 +346,7 @@ calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Alleen de e
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ‘{ $safe_title }’ geïmporteerd met een herhaalregel die hier niet kan worden bewerkt. Als u de herhaling wijzigt, wordt de regel vervangen.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Dit bestand bevat meer dan 5.000 afspraken. Er kunnen maximaal 5.000 afspraken tegelijk worden geïmporteerd. Splits het bestand en importeer elk deel apart.
 calendar-missed-reminders-169908 = Gemiste herinneringen
+calendar-yesterday-6d6b1f = Gisteren
 calendar-dismiss-all-97fac9 = Alles sluiten
 calendar-missed-reminders-title = { $count ->
     [one] { $count } gemiste herinnering

@@ -111,7 +111,29 @@ pub(crate) struct Due {
 pub(crate) struct MissedReminder {
     pub key: ReminderKey,
     pub title: String,
-    pub when: String,
+    pub display_date: Date,
+    pub start_minute: i32,
+    pub all_day: bool,
+}
+
+impl MissedReminder {
+    /// When the reminder was for, formatted when shown so it follows the current clock setting.
+    #[must_use]
+    pub(crate) fn when(&self, today: Date, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
+        let day = match today.to_days() - self.display_date.to_days() {
+            0 => crate::l10n::tr("Today"),
+            1 => crate::l10n::tr("Yesterday"),
+            _ => crate::model::date_label(self.display_date),
+        };
+        if self.all_day {
+            format!("{day} · {}", crate::l10n::tr("All day"))
+        } else {
+            format!(
+                "{day} · {}",
+                crate::model::MinuteOfDay::new(self.start_minute).format(fmt)
+            )
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -314,13 +336,14 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         .filter(|due| due.at <= now - LATE_MINUTES)
         .collect();
     if late.len() >= 2 {
-        let format = state.time_format();
         let missed: Vec<MissedReminder> = late
             .into_iter()
             .map(|due| MissedReminder {
                 key: due.key,
                 title: due.title.clone(),
-                when: reminder_when(due, &format),
+                display_date: due.display_date,
+                start_minute: due.start_minute,
+                all_day: due.all_day,
             })
             .collect();
         for item in &missed {

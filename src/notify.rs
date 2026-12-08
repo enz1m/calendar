@@ -116,11 +116,19 @@ pub(crate) fn missed_notification_id(
 #[must_use]
 pub(crate) fn missed_notification(
     missed: &[crate::reminders::MissedReminder],
+    today: enzui_core::civil_date::Date,
+    format: &enzui_core::time_of_day::TimeFormat,
 ) -> DesktopNotification {
     let mut lines: Vec<String> = missed
         .iter()
         .take(MISSED_ROWS)
-        .map(|item| format!("{} — {}", shown_title(&item.title), item.when))
+        .map(|item| {
+            format!(
+                "{} — {}",
+                shown_title(&item.title),
+                item.when(today, format)
+            )
+        })
         .collect();
     if missed.len() > MISSED_ROWS {
         lines.push(crate::l10n::count(
@@ -369,6 +377,8 @@ impl Notifier {
     pub(crate) fn post_missed(
         &mut self,
         missed: &[crate::reminders::MissedReminder],
+        today: enzui_core::civil_date::Date,
+        format: &enzui_core::time_of_day::TimeFormat,
     ) -> Option<NotifyDisclosure> {
         let id = missed_notification_id(missed);
         if !self.enabled || missed.is_empty() || self.active_missed.as_ref() == Some(&id) {
@@ -380,7 +390,7 @@ impl Notifier {
         }
         let client = self.client_mut()?;
         let disclosure = client
-            .send(missed_notification(missed))
+            .send(missed_notification(missed, today, format))
             .err()
             .and_then(|error| send_disclosure(&error));
         if disclosure.is_none() {

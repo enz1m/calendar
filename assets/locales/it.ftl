@@ -346,6 +346,7 @@ calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Di «{ $saf
 calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = «{ $safe_title }» importato con una regola di ripetizione che qui non si può modificare. Cambiarne la ripetizione sostituirà la regola.
 calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Questo file contiene più di 5.000 eventi. Si possono importare al massimo 5.000 eventi alla volta: dividi il file e importa ogni parte.
 calendar-missed-reminders-169908 = Promemoria persi
+calendar-yesterday-6d6b1f = Ieri
 calendar-dismiss-all-97fac9 = Ignora tutti
 calendar-missed-reminders-title = { $count ->
     [one] { $count } promemoria perso

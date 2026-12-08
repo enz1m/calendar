@@ -296,5 +296,6 @@
   "Imported \"{safe_title}\" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.": "calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86",
   "This file has more than 5,000 events. Up to 5,000 events can be imported at once, so split the file and import each part.": "calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3",
   "Missed reminders": "calendar-missed-reminders-169908",
-  "Dismiss all": "calendar-dismiss-all-97fac9"
+  "Dismiss all": "calendar-dismiss-all-97fac9",
+  "Yesterday": "calendar-yesterday-6d6b1f"
 }
