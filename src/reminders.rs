@@ -305,7 +305,7 @@ pub(crate) fn apply_claimed(state: &mut AppState, key: ReminderKey) -> Claim {
         event_id: key.event_id,
         on: key.on,
         title: event.title,
-        when: reminder_when(&due, &state.time_format()),
+        when: ReminderWhen::from(&due),
     };
     Claim::Applied
 }
@@ -363,7 +363,7 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         event_id: due.key.event_id,
         on: due.key.on,
         title: due.title.clone(),
-        when: reminder_when(&due, &state.time_format()),
+        when: ReminderWhen::from(&due),
     };
     // A raised alert holds the catch-up floor until the queue drains; its durable fired mark
     // prevents repetition.
@@ -371,15 +371,36 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
 }
 
 #[must_use]
-pub(crate) fn reminder_when(due: &Due, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
-    let date = crate::model::date_label(due.display_date);
-    if due.all_day {
-        format!("{date} · {}", crate::l10n::tr("All day"))
-    } else {
-        format!(
-            "{date} · {}",
-            crate::model::MinuteOfDay::new(due.start_minute).format(fmt)
-        )
+/// When a raised reminder is for, formatted when shown so it follows the current clock setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ReminderWhen {
+    pub display_date: Date,
+    pub start_minute: i32,
+    pub all_day: bool,
+}
+
+impl ReminderWhen {
+    #[must_use]
+    pub(crate) fn text(self, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
+        let date = crate::model::date_label(self.display_date);
+        if self.all_day {
+            format!("{date} · {}", crate::l10n::tr("All day"))
+        } else {
+            format!(
+                "{date} · {}",
+                crate::model::MinuteOfDay::new(self.start_minute).format(fmt)
+            )
+        }
+    }
+}
+
+impl From<&Due> for ReminderWhen {
+    fn from(due: &Due) -> Self {
+        Self {
+            display_date: due.display_date,
+            start_minute: due.start_minute,
+            all_day: due.all_day,
+        }
     }
 }
 

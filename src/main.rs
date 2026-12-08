@@ -241,6 +241,8 @@ struct App {
     pending_export: Option<PendingExport>,
     click_detector: enzui_core::click::ClickDetector,
     notifier: notify::Notifier,
+    // A reminder notification held until the desktop clock format is known.
+    announce_after_settings: bool,
     pending_import_generation: u64,
     pending_import_drop: Option<enzui_widgets::file_drop::FileDrop>,
     import_drop_epoch: u64,

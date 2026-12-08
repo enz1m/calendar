@@ -133,6 +133,22 @@ fn a_windowless_delivery_releases_the_dialog_and_raises_the_next_reminder() {
 }
 
 #[test]
+fn a_windowless_reminder_waits_for_its_notification_before_release() {
+    let (mut app, _) = App::test_new();
+    app.state = weekly_state(10 * 60 + 5);
+    app.state.reminders.last_checked = Some(abs_minute(day(), 9 * 60));
+    let tasks = Arc::new(TaskHost::spawn().unwrap());
+    app.agent = AgentProcess::windowless(None, tasks);
+    assert!(crate::reminders::check_alerts(&mut app.state));
+    app.announce_after_settings = true;
+    let _ = app.release_windowless_reminder();
+    assert!(
+        matches!(app.state.overlay, Overlay::ReminderAlert { .. }),
+        "the reminder is kept until its notification is posted"
+    );
+}
+
+#[test]
 fn a_window_keeps_its_reminder_dialog() {
     let (mut app, _) = App::test_new();
     app.state = weekly_state(9 * 60 + 46);

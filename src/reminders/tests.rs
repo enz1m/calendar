@@ -208,3 +208,20 @@ fn the_grouped_notification_counts_and_lists_the_first_rows() {
     assert_eq!(notification.action_buttons().len(), 1);
     assert!(notification.default_activation().is_some());
 }
+
+#[test]
+fn a_raised_reminder_formats_its_time_in_the_clock_it_is_shown_with() {
+    use enzui_core::time_of_day::{HourCycle, TimeFormat};
+    let when = ReminderWhen {
+        display_date: Date::new(2026, 12, 6).unwrap(),
+        start_minute: 13 * 60 + 5,
+        all_day: false,
+    };
+    let text = |cycle| {
+        crate::l10n::for_locales(vec!["en-US".parse().unwrap()])
+            .scope(|| when.text(&TimeFormat::new(cycle)))
+            .replace(['\u{2068}', '\u{2069}'], "")
+    };
+    assert!(text(HourCycle::H23).ends_with("13:05"));
+    assert!(text(HourCycle::H12).ends_with("1:05 PM"));
+}

@@ -131,7 +131,7 @@ pub(crate) enum Overlay {
         event_id: u64,
         on: Date,
         title: String,
-        when: String,
+        when: crate::reminders::ReminderWhen,
     },
     /// Several reminders that came due while Calendar could not show them, in one notice.
     MissedReminders(Vec<crate::reminders::MissedReminder>),

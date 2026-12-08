@@ -331,6 +331,12 @@ impl App {
     }
 
     pub(super) fn announce_reminder_notification(&mut self) {
+        // The notification text cannot follow a later clock-format change, so it waits for the
+        // desktop settings to be read.
+        self.announce_after_settings = !enzui_core::desktop_settings::is_ready();
+        if self.announce_after_settings {
+            return;
+        }
         if let state::Overlay::MissedReminders(missed) = &self.state.overlay {
             let format = self.state.time_format();
             if let Some(disclosure) = self.notifier.post_missed(missed, self.state.today, &format) {
@@ -353,7 +359,7 @@ impl App {
                     on: *on,
                 },
                 title.clone(),
-                when.clone(),
+                when.text(&self.state.time_format()),
             )),
             _ => None,
         };
@@ -367,11 +373,30 @@ impl App {
         }
     }
 
+    pub(super) fn await_desktop_settings(&self) -> Task<Message> {
+        if self.announce_after_settings {
+            Task::perform(enzui_core::desktop_settings::ready(), |()| {
+                Message::DesktopSettingsReady
+            })
+        } else {
+            Task::none()
+        }
+    }
+
+    pub(super) fn announce_after_desktop_settings(&mut self) -> Task<Message> {
+        if !self.announce_after_settings {
+            return Task::none();
+        }
+        self.announce_reminder_notification();
+        self.release_windowless_reminder()
+    }
+
     // A windowless process has no reminder dialog to hold; the delivered notification replaces
     // it so later reminders are not blocked behind it.
     pub(super) fn release_windowless_reminder(&mut self) -> Task<Message> {
         #[cfg(feature = "center")]
         if self.agent.is_windowless()
+            && !self.announce_after_settings
             && matches!(
                 self.state.overlay,
                 state::Overlay::ReminderAlert { .. } | state::Overlay::MissedReminders(_)

@@ -107,6 +107,8 @@ pub(crate) enum Message {
         enzui_widgets::file_chooser::PortalOutcome<enzui_widgets::file_chooser::FileResult>,
     ),
     NotificationWake,
+    /// The desktop settings were read, or the wait for them timed out.
+    DesktopSettingsReady,
     PersistenceFinished {
         generation: u64,
         outcome: crate::persistence::PersistenceCompletion,
@@ -244,6 +246,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::ChooserEvent(..) => "ChooserEvent",
             Self::ChooserFinished(..) => "ChooserFinished",
             Self::NotificationWake => "NotificationWake",
+            Self::DesktopSettingsReady => "DesktopSettingsReady",
             Self::PersistenceFinished { .. } => "PersistenceFinished",
             Self::RetryPersistence => "RetryPersistence",
             Self::CloseDrainTick => "CloseDrainTick",

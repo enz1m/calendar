@@ -255,6 +255,7 @@ pub(super) fn boot_accepts(message: &Message) -> bool {
             | Message::RetryPersistence
             | Message::ReminderActivationFinished(..)
             | Message::CloseDrainTick
+            | Message::DesktopSettingsReady
     )
 }
 
@@ -342,21 +343,11 @@ pub(super) fn apply_startup_overrides(state: &mut AppState) {
                         event_id: ev.id,
                         on: state.today,
                         title: ev.title.clone(),
-                        when: reminders::reminder_when(
-                            &reminders::Due {
-                                key: reminders::ReminderKey {
-                                    event_id: ev.id,
-                                    on: state.today,
-                                },
-                                display_date: state.today,
-                                title: ev.title.clone(),
-                                start_minute: ev.start_minute.get(),
-                                all_day: ev.all_day,
-                                at: reminders::abs_minute(state.today, state.now_minute),
-                                from_snooze: false,
-                            },
-                            &state.time_format(),
-                        ),
+                        when: reminders::ReminderWhen {
+                            display_date: state.today,
+                            start_minute: ev.start_minute.get(),
+                            all_day: ev.all_day,
+                        },
                     };
                 }
             }

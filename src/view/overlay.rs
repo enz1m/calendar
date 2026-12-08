@@ -217,7 +217,9 @@ pub(crate) fn overlay<'a>(
         Overlay::Importing { .. } => Some(importing()),
         Overlay::Booting { .. } => Some(booting()),
         Overlay::RetireRecurrenceConfirm(e) => Some(retire_recurrence_confirm(e)),
-        Overlay::ReminderAlert { title, when, .. } => Some(reminder_alert(title, when)),
+        Overlay::ReminderAlert { title, when, .. } => {
+            Some(reminder_alert(title, when.text(&app.time_format())))
+        }
         Overlay::MissedReminders(missed) => Some(missed_reminders(app, missed)),
         Overlay::Details { .. } | Overlay::QuickAdd(_) => None,
     }
@@ -598,7 +600,7 @@ fn retire_recurrence_confirm(e: &Event) -> Element<'_, Message> {
     dialog(title, body.into(), Some(footer.into()), 420.0)
 }
 
-fn reminder_alert<'a>(title: &'a str, when: &'a str) -> Element<'a, Message> {
+fn reminder_alert(title: &str, when: String) -> Element<'_, Message> {
     let body = column![
         enz_text(title).size(TextSize::Headline),
         enz_text(when)

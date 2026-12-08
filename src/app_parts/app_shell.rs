@@ -203,6 +203,7 @@ impl App {
             search_index: crate::search::SearchIndex::default(),
             boot_worker: default_boot_worker(),
             persist_worker: default_persist_worker(),
+            announce_after_settings: false,
         };
         if let Some(pending) = app.pending_save.clone() {
             let generation = pending.ticket().generation();
@@ -210,11 +211,13 @@ impl App {
             app.apply_persistence_completion(generation, outcome);
         }
         let focus_boot = app.sync_overlay_focus();
+        let settings_wait = app.await_desktop_settings();
         (
             app,
             Task::batch([
                 theme_boot.map(|event| Message::Theme(Box::new(event))),
                 focus_boot,
+                settings_wait,
             ]),
         )
     }
@@ -402,6 +405,7 @@ impl App {
                 // its drain.
                 | Message::MinuteTick(..)
                 | Message::ZoneObserved(..)
+                | Message::DesktopSettingsReady
         ) && !self.state.close_state.is_idle()
         {
             self.state.close_state = CloseState::Idle;
@@ -433,17 +437,21 @@ impl App {
                         Task::none()
                     };
                     let close = self.try_finish_close().unwrap_or_else(Task::none);
-                    return Task::batch([retry, zone, close]);
+                    return Task::batch([retry, zone, close, self.await_desktop_settings()]);
                 }
                 let follow = if saved {
                     Task::batch([
                         self.dispatch_reminder_activation(),
                         self.release_windowless_reminder(),
+                        self.await_desktop_settings(),
                     ])
                 } else {
                     Task::none()
                 };
                 return Task::batch([retry, follow]);
+            }
+            Message::DesktopSettingsReady => {
+                return self.announce_after_desktop_settings();
             }
             Message::ReminderActivationFinished(completion) => {
                 let (generation, success) = self.apply_reminder_activation_completion(completion);
