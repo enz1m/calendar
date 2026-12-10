@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.16" date="2026-12-10">
+      <description><p>Interface and accessibility improvements.</p></description>
+    </release>
     <release version="0.1.15" date="2026-12-09">
       <description><p>Missed reminders are grouped when several arrive together, and reminder times follow the desktop clock format. Moving a series preserves the dates of weekly repeats.</p></description>
     </release>
