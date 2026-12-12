@@ -179,6 +179,9 @@ impl AppState {
         let mut by_day: Vec<DayEvents> = (0..days).map(|_| DayEvents::default()).collect();
         let mut spans = Vec::new();
         for event in self.events.iter().filter(|event| self.is_visible(event)) {
+            if event.outside_range(start, end) {
+                continue;
+            }
             let daily = crate::recurrence::needs_daily_queries(event, start, end);
             if !daily || month_chip_limit.is_some() {
                 for occurrence in event.occurrences_intersecting(start, end) {

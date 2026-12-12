@@ -60,6 +60,7 @@ pub(crate) use overlays::{
 
 #[derive(Debug)]
 pub(crate) struct AppState {
+    pub sync_index: Option<std::sync::Arc<crate::caldav::Index>>,
     pub calendars: Vec<Calendar>,
     pub events: Vec<Event>,
     pub next_id: u64,
@@ -392,6 +393,7 @@ impl AppState {
             settings_presentation: ModalPresentation::default(),
             settings_invoker: None,
             sidebar_hidden: false,
+            sync_index: None,
             reminders,
             editor_pickers: EditorPickers::new(today, first_weekday),
             editor_date_text: Default::default(),

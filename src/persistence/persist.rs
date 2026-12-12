@@ -62,6 +62,7 @@ impl Persist {
         Self::disabled(
             PathBuf::from("/nonexistent/calendar-app/state.json"),
             PersistedState {
+                sync_index: None,
                 version: FORMAT_VERSION,
                 calendars: Vec::new(),
                 events: Vec::new(),

@@ -247,7 +247,7 @@ pub(crate) fn parse_ics_in(
     Ok(out)
 }
 
-fn unfold_lines(text: &str) -> Vec<String> {
+pub(crate) fn unfold_lines(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for raw in text.split('\n') {
         let line = raw.strip_suffix('\r').unwrap_or(raw);
@@ -400,6 +400,7 @@ fn parse_vevent(
     let mut location = String::new();
     let mut notes = String::new();
     let mut url = String::new();
+    let mut organizer = String::new();
     let mut invitees: Vec<String> = Vec::new();
     let mut start: Option<IcsDateTime> = None;
     let mut end: Option<IcsDateTime> = None;
@@ -455,14 +456,18 @@ fn parse_vevent(
                     url_rejected = true;
                 }
             }
-            "ATTENDEE" => {
-                let who = p
-                    .value
-                    .trim()
-                    .trim_start_matches("mailto:")
-                    .trim_start_matches("MAILTO:");
+            "ATTENDEE" | "ORGANIZER" => {
+                let raw = p.value.trim();
+                let who = raw
+                    .split_once(':')
+                    .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("mailto"))
+                    .map_or(raw, |(_, who)| who);
                 if crate::ics_safety::safe_cal_address(who) {
-                    invitees.push(who.to_owned());
+                    if p.name.eq_ignore_ascii_case("ORGANIZER") {
+                        who.clone_into(&mut organizer);
+                    } else {
+                        invitees.push(who.to_owned());
+                    }
                 } else if !who.is_empty() {
                     attendee_rejected = true;
                 }
@@ -511,12 +516,18 @@ fn parse_vevent(
                 }
             }
             "RECURRENCE-ID" => {
+                if unresolved_zone.is_none() {
+                    unresolved_zone = unresolved_tzid(&p, tz).map(str::to_owned);
+                }
                 recurrence_id = parse_datetime(&p, tz).or_else(|| {
                     parse_date_prefix(p.value.trim()).map(|date| IcsDateTime::floating(date))
                 });
             }
             "STATUS" => cancelled = p.value.trim().eq_ignore_ascii_case("CANCELLED"),
             "EXDATE" => {
+                if unresolved_zone.is_none() {
+                    unresolved_zone = unresolved_tzid(&p, tz).map(str::to_owned);
+                }
                 for part in p.value.split(',') {
                     let part = part.trim();
                     if let Some(dt) =
@@ -532,6 +543,11 @@ fn parse_vevent(
         i += 1;
     }
 
+    // A cancelled exception can consist of just UID, RECURRENCE-ID and STATUS.
+    // Its identity is the original occurrence, even without a replacement start.
+    if cancelled && start.is_none() {
+        start.clone_from(&recurrence_id);
+    }
     let Some(start) = start else {
         let safe_title = safe_feedback_fragment(&title, "untitled event");
         return Err(crate::l10n::format(
@@ -688,6 +704,7 @@ fn parse_vevent(
         location,
         notes,
         url,
+        organizer,
         invitees: invitees.join(", "),
         all_day,
         date: start_date,

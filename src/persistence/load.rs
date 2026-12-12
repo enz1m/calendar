@@ -113,7 +113,7 @@ pub(super) fn admit_state_file(
     Ok(Some((text, identity)))
 }
 
-pub(super) fn validate_bounded(doc: &PersistedState) -> Result<(), PersistenceRefusal> {
+pub(crate) fn validate_bounded(doc: &PersistedState) -> Result<(), PersistenceRefusal> {
     if doc.calendars.len() > MAX_CALENDARS
         || doc.events.len() > MAX_EVENTS
         || doc.hidden_categories.len() > MAX_HIDDEN_CATEGORIES

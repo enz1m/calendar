@@ -240,6 +240,9 @@ fn write_vevent(
             });
         }
     }
+    if crate::ics_safety::safe_cal_address(&e.organizer) {
+        lines.push(format!("ORGANIZER:mailto:{}", e.organizer));
+    }
     let mut bad_attendee = false;
     for who in e
         .invitees
@@ -338,7 +341,11 @@ fn write_valarm(lines: &mut Vec<String>, e: &Event, minutes: i32) {
     lines.push("ACTION:DISPLAY".to_owned());
     lines.push(format!("DESCRIPTION:{description}"));
     // Alert lead times are negative durations relative to START.
-    lines.push(format!("TRIGGER;RELATED=START:-PT{}M", minutes.max(0)));
+    let sign = if minutes < 0 { "" } else { "-" };
+    lines.push(format!(
+        "TRIGGER;RELATED=START:{sign}PT{}M",
+        minutes.unsigned_abs()
+    ));
     lines.push("END:VALARM".to_owned());
 }
 
@@ -439,7 +446,7 @@ fn escape_text(value: &str) -> String {
     out
 }
 
-fn fold_line(line: &str) -> String {
+pub(crate) fn fold_line(line: &str) -> String {
     // The RFC 5545 folded-line byte limit includes the continuation space.
     const LIMIT: usize = 75;
     if line.len() <= LIMIT {

@@ -250,7 +250,7 @@ impl Frame {
 }
 
 // Reject malformed component nesting before parser scopes can merge fields or reset limits.
-fn preflight(text: &str, counters: &mut ImportCounters) -> Result<(), ImportRefusal> {
+pub(crate) fn preflight(text: &str, counters: &mut ImportCounters) -> Result<(), ImportRefusal> {
     let mut current = String::new();
     let mut unfolded_count: usize = 0;
     let mut retained: usize = 0;
@@ -343,7 +343,7 @@ fn process_line(
 
     if eq_ascii(name, "SUMMARY") || eq_ascii(name, "LOCATION") || eq_ascii(name, "DESCRIPTION") {
         retain_field(retained, field.len(), MAX_TEXT_FIELD_BYTES)
-    } else if eq_ascii(name, "URL") {
+    } else if eq_ascii(name, "URL") || eq_ascii(name, "ORGANIZER") {
         retain_field(retained, field.len(), MAX_URI_LEN)
     } else if eq_ascii(name, "ATTENDEE") {
         vevent.invitees = vevent.invitees.saturating_add(1);

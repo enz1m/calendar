@@ -269,6 +269,16 @@ pub(super) fn editor<'a>(
         .input_purpose(iced::advanced::input_method::Purpose::Url)
         .into(),
     );
+    if !e.organizer.is_empty() {
+        fields.push(
+            enz_text(format!(
+                "{} · {}",
+                crate::l10n::tr("Organizer"),
+                e.organizer
+            ))
+            .into(),
+        );
+    }
     fields.push(
         enz_text_field(
             crate::l10n::tr("Invitees"),

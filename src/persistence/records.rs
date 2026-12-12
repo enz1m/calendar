@@ -4,6 +4,8 @@ use super::*;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct PersistedState {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sync_index: Option<Arc<crate::caldav::Index>>,
     pub version: u32,
     #[serde(default, deserialize_with = "bounded::calendars")]
     pub calendars: Vec<CalendarRec>,
@@ -29,6 +31,8 @@ pub(crate) struct RemindersRec {
     pub last_checked_date: Option<String>,
     #[serde(default)]
     pub last_checked_minute: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_checked_utc: Option<i64>,
     #[serde(default, deserialize_with = "bounded::snoozed_vec")]
     pub reconciliation_debt: Vec<SnoozeRec>,
 }
@@ -85,6 +89,12 @@ pub(crate) struct EventRec {
     pub url: String,
     #[serde(default, deserialize_with = "bounded::invitees_string")]
     pub invitees: String,
+    #[serde(
+        default,
+        deserialize_with = "bounded::text_field",
+        skip_serializing_if = "String::is_empty"
+    )]
+    pub organizer: String,
     #[serde(default)]
     pub all_day: bool,
     #[serde(default, deserialize_with = "bounded::short_string")]
@@ -290,6 +300,7 @@ fn event_to_rec(e: &Event) -> EventRec {
         notes: e.notes.clone(),
         url: e.url.clone(),
         invitees: e.invitees.clone(),
+        organizer: e.organizer.clone(),
         all_day: e.all_day,
         date: date_to_iso(e.date),
         end_date: Some(date_to_iso(e.end_date)),
@@ -387,6 +398,7 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
         notes: r.notes.clone(),
         url: r.url.clone(),
         invitees: r.invitees.clone(),
+        organizer: r.organizer.clone(),
         all_day: r.all_day,
         date,
         end_date,
@@ -457,6 +469,7 @@ fn reminders_to_rec(log: &ReminderLog) -> RemindersRec {
             })
             .collect(),
         snoozed: log.snoozed.iter().map(|s| snooze_to_rec(s, true)).collect(),
+        last_checked_utc: log.last_checked_utc.map(coarsen_last_checked),
         last_checked_date,
         last_checked_minute,
         reconciliation_debt: log
@@ -494,6 +507,7 @@ fn rec_to_reminders(r: &RemindersRec) -> ReminderLog {
             })
             .collect(),
         snoozed: Vec::new(),
+        last_checked_utc: r.last_checked_utc,
         last_checked: r
             .last_checked_date
             .as_deref()
@@ -564,6 +578,7 @@ fn rec_to_settings(r: &SettingsRec) -> Settings {
 #[must_use]
 pub(crate) fn snapshot(state: &AppState) -> PersistedState {
     PersistedState {
+        sync_index: state.sync_index.clone(),
         version: FORMAT_VERSION,
         calendars: state.calendars.iter().map(calendar_to_rec).collect(),
         events: state.events.iter().map(event_to_rec).collect(),
@@ -622,7 +637,7 @@ pub(crate) fn restore(today: Date, now_minute: i32, doc: &PersistedState) -> App
         Some(m) => doc.next_id.max(m + 1),
         None => doc.next_id.max(1),
     };
-    AppState::with_data(
+    let mut state = AppState::with_data(
         today,
         now_minute,
         calendars,
@@ -631,5 +646,7 @@ pub(crate) fn restore(today: Date, now_minute: i32, doc: &PersistedState) -> App
         rec_to_settings(&doc.settings),
         doc.hidden_categories.clone(),
         reminders,
-    )
+    );
+    state.sync_index.clone_from(&doc.sync_index);
+    state
 }
