@@ -104,6 +104,7 @@ calendar-import-events-c5bd17 = Import Events
 calendar-import-failed-cd08cc = Import failed:{ " " }
 calendar-importing-events-ff644f = Importing Events
 calendar-invitees-f92989 = Invitees
+calendar-organizer-715a9c = Organizer
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = It was left untouched and saving is off. Retire that exact file to keep it under a recovery name and start a new calendar.
 calendar-jump-to-date-730282 = Jump to date
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Keep at least one calendar for your events.

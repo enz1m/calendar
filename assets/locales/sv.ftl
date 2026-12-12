@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Importera händelser
 calendar-import-failed-cd08cc = Importen misslyckades:{ " " }
 calendar-importing-events-ff644f = Importerar händelser
 calendar-invitees-f92989 = Inbjudna
+calendar-organizer-715a9c = Arrangör
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Filen lämnades orörd och sparandet är avstängt. Lägg undan just den filen under ett återställningsnamn och börja med en ny kalender.
 calendar-jump-to-date-730282 = Gå till datum
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Behåll minst en kalender för dina händelser.

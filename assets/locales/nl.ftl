@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Afspraken importeren
 calendar-import-failed-cd08cc = Importeren mislukt:{ " " }
 calendar-importing-events-ff644f = Afspraken importeren
 calendar-invitees-f92989 = Genodigden
+calendar-organizer-715a9c = Organisator
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Het bestand is ongewijzigd gebleven en opslaan is uitgeschakeld. Zet precies dat bestand onder een herstelnaam apart en begin met een nieuwe agenda.
 calendar-jump-to-date-730282 = Naar datum gaan
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Behoud ten minste één agenda voor uw afspraken.

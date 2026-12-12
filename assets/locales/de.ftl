@@ -79,6 +79,7 @@ calendar-import-events-c5bd17 = Termine importieren
 calendar-importing-events-ff644f = Termine werden importiert
 calendar-import-failed-cd08cc = Import fehlgeschlagen:{ " " }
 calendar-invitees-f92989 = Gäste
+calendar-organizer-715a9c = Organisator
 calendar-jump-to-date-730282 = Zu Datum wechseln
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Behalten Sie mindestens einen Kalender für Ihre Termine.
 calendar-keep-original-4a51f0 = Original behalten

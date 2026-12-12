@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Események importálása
 calendar-import-failed-cd08cc = Sikertelen importálás:{ " " }
 calendar-importing-events-ff644f = Események importálása folyamatban
 calendar-invitees-f92989 = Meghívottak
+calendar-organizer-715a9c = Szervező
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = A fájl változatlan maradt, a mentés ki van kapcsolva. Az új naptár indításához tegye félre ezt a fájlt helyreállítási néven.
 calendar-jump-to-date-730282 = Ugrás dátumra
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Tartson meg legalább egy naptárt az eseményeihez.

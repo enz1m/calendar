@@ -105,6 +105,7 @@ calendar-import-events-c5bd17 = Importuj wydarzenia
 calendar-import-failed-cd08cc = Nie udało się zaimportować:{ " " }
 calendar-importing-events-ff644f = Importowanie wydarzeń
 calendar-invitees-f92989 = Uczestnicy
+calendar-organizer-715a9c = Organizator
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Plik pozostał bez zmian, a zapisywanie jest wyłączone. Odłóż ten plik pod nazwą odzyskiwania, aby utworzyć nowy kalendarz.
 calendar-jump-to-date-730282 = Przejdź do daty
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Zachowaj co najmniej jeden kalendarz na swoje wydarzenia.
