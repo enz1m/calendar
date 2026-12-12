@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.19" date="2026-12-12">
+      <description><p>Calendar can sync one CalDAV calendar on demand from the command line, shows each event's organizer and keeps reminders on time across time zone changes. Month and week views with many events open faster.</p></description>
+    </release>
     <release version="0.1.18" date="2026-12-12">
       <description><p>Scrolling long lists reuses the rows already on screen, software rendering skips hidden work, and keyboard focus stays visible on selected rows and highlighted cards.</p></description>
     </release>
