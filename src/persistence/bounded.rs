@@ -278,6 +278,7 @@ fn event_bytes(e: &super::EventRec) -> usize {
         + e.notes.len()
         + e.url.len()
         + e.invitees.len()
+        + e.organizer.len()
         + e.date.len()
         + opt(&e.end_date)
         + e.recurrence.len()

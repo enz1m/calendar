@@ -102,7 +102,8 @@ mod queue;
 mod records;
 
 pub(crate) use load::PersistenceRefusal;
-use load::{ReadIdentity, admit_state_file, serialize_classified, validate_bounded, validate_ids};
+pub(crate) use load::validate_bounded;
+use load::{ReadIdentity, admit_state_file, serialize_classified, validate_ids};
 #[cfg(test)]
 pub(crate) use load::{load_from, save_to};
 pub(crate) use persist::boot_at;

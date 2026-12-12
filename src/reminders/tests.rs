@@ -225,3 +225,50 @@ fn a_raised_reminder_formats_its_time_in_the_clock_it_is_shown_with() {
     assert!(text(HourCycle::H23).ends_with("13:05"));
     assert!(text(HourCycle::H12).ends_with("1:05 PM"));
 }
+
+#[test]
+fn absolute_alarms_survive_backward_zone_change_and_restore_once() {
+    let date = Date::new(2030, 11, 3).unwrap();
+    let mut state = AppState::empty(date, 90);
+    let mut event = Event::new(1, "cal.home", date);
+    event.alert = Some(0);
+    event.start_minute = MinuteOfDay::new(90);
+    event.tz_anchor = crate::model::TzAnchor::FixedUtc {
+        start_minutes: -300,
+        end_minutes: -300,
+    };
+    state.events.push(event);
+    let utc = abs_minute(date, 390);
+    // The local checkpoint is later than the new wall time.
+    state.reminders.last_checked = Some(abs_minute(date, 145));
+    state.reminders.last_checked_utc = Some(utc - 5);
+    let mut log = persistence_round_trip(&state);
+    let wall = abs_minute(date, 90);
+    let due = plan(&state.events, wall, utc, &log);
+    assert_eq!(due.fire.len(), 1);
+    log.mark_fired(due.fire[0].key);
+    state.reminders = log;
+    let restored = persistence_round_trip(&state);
+    assert!(plan(&state.events, wall, utc, &restored).fire.is_empty());
+}
+
+fn persistence_round_trip(state: &AppState) -> ReminderLog {
+    let data = serde_json::to_string(&crate::persistence::snapshot(state)).unwrap();
+    crate::persistence::restore(
+        state.today,
+        state.now_minute,
+        &serde_json::from_str(&data).unwrap(),
+    )
+    .reminders
+}
+
+#[test]
+fn first_check_includes_this_minute_only() {
+    let date = Date::from_days(1000);
+    let mut event = Event::new(1, "cal.home", date);
+    event.alert = Some(0);
+    let now = abs_minute(date, event.start_minute.get());
+    let log = ReminderLog::default();
+    assert_eq!(plan([&event], now, now, &log).fire.len(), 1);
+    assert!(plan([&event], now + 1, now + 1, &log).fire.is_empty());
+}

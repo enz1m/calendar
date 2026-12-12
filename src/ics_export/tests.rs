@@ -157,3 +157,11 @@ fn weekly_week_start_survives_icalendar_round_trip() {
         ]
     );
 }
+
+#[test]
+fn post_start_alarm_retains_direction() {
+    let mut event = Event::new(1, "cal.home", STAMP());
+    event.uid = Some("post-start".into());
+    event.alert = Some(-15);
+    assert_eq!(round_trip(event).alert, Some(-15));
+}

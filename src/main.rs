@@ -2,6 +2,7 @@
 
 #![deny(unconditional_recursion)]
 
+mod caldav;
 mod calendar_dialogs;
 mod calendars;
 mod l10n;
@@ -67,6 +68,9 @@ fn main() -> std::process::ExitCode {
 }
 
 fn start() -> std::process::ExitCode {
+    if let Some(result) = caldav::command() {
+        return result;
+    }
     if let Some(result) = reminder_activation::run_if_requested() {
         return result;
     }

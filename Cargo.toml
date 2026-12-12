@@ -32,7 +32,9 @@ enzui-widgets = { features = ["portal-dbus", "application-dbus"], git = "https:/
 enzui-agent = { features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "a4835f0e422765bce55ee4424ec9bd21d1b07cf1" }
 # Desktop ownership and windowless activation share the same application state.
 enzui-agent-app = { optional = true, git = "https://github.com/enz1m/enzui.git", rev = "a4835f0e422765bce55ee4424ec9bd21d1b07cf1" }
-serde = { version = "1", features = ["derive"] }
+roxmltree = "0.21"
+sha2 = "0.10"
+serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 # Event-date offset resolution supplements the framework's zoneless civil dates.
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

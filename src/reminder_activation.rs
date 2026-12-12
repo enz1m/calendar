@@ -427,8 +427,8 @@ fn parse_claimed_key(arguments: &[String]) -> Option<ReminderKey> {
 
 pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failure> {
     let now = abs_minute(state.today, state.now_minute);
-    let floor = crate::reminders::floor_of(now, &state.reminders);
-    let utc_cutoff = crate::sysclock::utc_minute_now().saturating_sub(MISSED_WINDOW_MINUTES);
+    let now_utc = crate::sysclock::utc_minute_now();
+    let utc_cutoff = now_utc.saturating_sub(MISSED_WINDOW_MINUTES);
     let mut best: Option<DesiredReminder> = None;
     for snoozed in &state.reminders.snoozed {
         // A snooze whose occurrence no longer exists cannot own the scheduled reminder job.
@@ -453,7 +453,12 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
         let Some(lead) = event.alert.map(i64::from) else {
             continue;
         };
-        let zone_range = if event.series_zone.is_some() { 2 } else { 0 };
+        let floor = crate::reminders::event_floor(event, now, now_utc, &state.reminders);
+        let zone_range = if event.series_zone.is_some() || event.tz_anchor.is_anchored() {
+            2
+        } else {
+            0
+        };
         let Ok(day) = i32::try_from((floor + lead).div_euclid(MINUTES_PER_DAY) - zone_range) else {
             continue;
         };
@@ -463,10 +468,10 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
                 event_id: event.id,
                 on,
             };
-            let wall = if event.series_zone.is_some() {
+            let wall = if zone_range != 0 {
                 let utc =
                     occurrence_utc_minute(event, on).ok_or_else(unrepresentable_reminder_time)?;
-                utc + now - crate::sysclock::utc_minute_now()
+                utc + now - now_utc
             } else {
                 abs_minute(on, event.start_minute.get()) - lead
             };
@@ -513,3 +518,19 @@ fn utc_minute_to_system_time(minute: i64) -> Option<SystemTime> {
 #[cfg(target_os = "linux")]
 #[path = "reminder_activation_route_tests.rs"]
 mod route_tests;
+
+pub(crate) fn after_sync(state: &AppState) -> Result<(), Failure> {
+    let desired = desired(state)?;
+    let mut scheduler = native_scheduler()?;
+    let _lock = zone_watch::lock(&scheduler)
+        .map_err(|error| Failure::new(FailureKind::Schedule, error.to_string()))?;
+    if desired.is_some() {
+        zone_watch::enable(scheduler.backend().unit_directory())
+            .map_err(|error| Failure::new(FailureKind::Setup, error.to_string()))?;
+    }
+    sync_scheduler_locked(
+        &mut scheduler,
+        desired,
+        Some(SystemTime::now() + Duration::from_secs(2)),
+    )
+}

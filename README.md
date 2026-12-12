@@ -23,6 +23,7 @@ Click a screenshot to enlarge. Images use isolated example data and shared enzUI
 
 - Day, week, month, year and agenda views with searchable events.
 - Multiple local calendars, recurring events and reminders.
+- On-demand CalDAV sync for one dedicated calendar on native Linux.
 - Import and export iCalendar files; drag events between applications.
 
 ## Build and run
@@ -46,6 +47,36 @@ Use `cargo build --release --locked` for an optimized binary.
 ## Files and desktop integration
 
 Open `.ics` files to import events; exported iCalendar files work with other calendar applications.
+
+## CalDAV
+
+Close Calendar, then run this in the same desktop session with the native build and
+curl installed. Use the calendar collection URL, including its trailing slash.
+Provide a private, mode 0600 curl netrc file containing the account login and
+app password. Keep the same account and URL for subsequent runs.
+
+```sh
+calendar-app --caldav-sync https://example.org/dav/calendars/me/work/ ~/.config/calendar.netrc
+```
+
+The first sync creates the **CalDAV** calendar. Other calendars stay local.
+Edit offline, then repeat the command to send changes and fetch updates.
+If a connection drops, run it again. Calendar compares UIDs and contents before
+retrying a write. New resources use conditional creation. Updating or deleting an
+existing resource requires a strong ETag. Pass `--allow-deletes` to propagate
+local deletions, including events moved out of the synced calendar.
+
+When both copies changed, sync stops. Retry with `--keep-both` to take the
+server version and move the local edit into **Local conflicts**, hidden initially
+to avoid duplicate reminders. A deleted copy has no content to archive.
+An error during a batch can leave some server writes applied. The next sync
+reconciles them against the last durable checkpoint.
+
+Use an event-only collection with supported iCalendar rules. Sync refuses
+lossy conversions, including edits that cannot preserve detached instances or
+unsupported alarms. Existing invitations retain server metadata. Organizer and
+invitee addresses are displayed for imported events. Calendar does not send RSVP
+messages. Account discovery, automatic polling and sandboxed sync are unavailable.
 
 ## Requirements and limits
 
