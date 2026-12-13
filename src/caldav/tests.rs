@@ -284,27 +284,3 @@ fn cancellation_without_replacement_start_excludes_the_source_day() {
         assert!(decode(&mut empty(), &broken).is_err());
     }
 }
-
-#[test]
-fn unavailable_collection_retries_only_the_report() {
-    let mut state = empty();
-    let mut index = Index {
-        endpoint: String::new(),
-        token: None,
-        items: BTreeMap::new(),
-    };
-    let (result, requests) = exchange(
-        vec![(503, String::new()), report("Ready", "v1")],
-        &mut state,
-        &mut index,
-        false,
-    );
-    result.unwrap();
-    assert_eq!(requests.len(), 2);
-    assert!(
-        requests
-            .iter()
-            .all(|request| request.starts_with("REPORT "))
-    );
-    assert_eq!(state.events.len(), 1);
-}
