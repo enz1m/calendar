@@ -123,7 +123,7 @@ pub(crate) fn hold_owner(
 
 // Retain unfinished streams across pumps so debt-settling outputs are not dropped.
 pub(crate) struct CloseDriver {
-    streams: Vec<iced_test::futures::BoxStream<iced_test::runtime::Action<Message>>>,
+    streams: Vec<iced::futures::stream::BoxStream<'static, iced_runtime::Action<Message>>>,
     last_tick: std::time::Instant,
     closed_ids: Vec<iced::window::Id>,
 }
@@ -131,7 +131,7 @@ pub(crate) struct CloseDriver {
 impl CloseDriver {
     pub(crate) fn new(task: iced::Task<Message>) -> Self {
         Self {
-            streams: iced_test::runtime::task::into_stream(task)
+            streams: iced_runtime::task::into_stream(task)
                 .into_iter()
                 .collect(),
             last_tick: std::time::Instant::now(),
@@ -140,7 +140,7 @@ impl CloseDriver {
     }
 
     pub(crate) fn pump(&mut self, app: &mut crate::App, budget: std::time::Duration) -> usize {
-        use iced_test::runtime::{Action, window::Action as WindowAction};
+        use iced_runtime::{Action, window::Action as WindowAction};
         use std::task::{Context, Poll, Waker};
 
         let waker = Waker::noop();
@@ -155,7 +155,7 @@ impl CloseDriver {
             if app.state.close_state.is_draining() && self.last_tick.elapsed() >= tick_gap {
                 let tick_task = app.update(Message::CloseDrainTick);
                 self.streams
-                    .extend(iced_test::runtime::task::into_stream(tick_task));
+                    .extend(iced_runtime::task::into_stream(tick_task));
                 self.last_tick = std::time::Instant::now();
             }
             if self.streams.is_empty() && !app.state.close_state.is_draining() {
@@ -163,7 +163,7 @@ impl CloseDriver {
             }
             let mut index = 0;
             while index < self.streams.len() {
-                let polled = iced_test::futures::futures::Stream::poll_next(
+                let polled = iced::futures::Stream::poll_next(
                     self.streams[index].as_mut(),
                     &mut ctx,
                 );
@@ -181,7 +181,7 @@ impl CloseDriver {
                     }
                     Poll::Ready(Some(Action::Output(message))) => {
                         self.streams
-                            .extend(iced_test::runtime::task::into_stream(app.update(message)));
+                            .extend(iced_runtime::task::into_stream(app.update(message)));
                     }
                     Poll::Ready(Some(_)) | Poll::Pending => {}
                 }

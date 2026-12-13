@@ -176,13 +176,6 @@ fn moved(state: &AppState, from: Date, to: Date) -> (PendingRecurrenceChoice, Ev
     (pending, draft)
 }
 
-fn listed(event: &Event, start: Date, end: Date) -> Vec<String> {
-    crate::recurrence::occurrences_in_range(event, start, end)
-        .into_iter()
-        .map(|date| date.to_string())
-        .collect()
-}
-
 #[test]
 fn moving_interval_weekly_series_across_the_week_boundary_preserves_occurrences() {
     for interval in [2, 3] {

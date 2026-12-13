@@ -215,50 +215,6 @@ impl Fixture {
         paths.sort();
         paths
     }
-
-    fn invocation(&self) -> Vec<String> {
-        let units = self.units("service");
-        assert_eq!(units.len(), 1, "one current service");
-        let service = fs::read_to_string(&units[0]).unwrap();
-        let command = service
-            .lines()
-            .find_map(|line| line.strip_prefix("ExecStart=:"))
-            .unwrap();
-        let words: Vec<_> = command
-            .split('"')
-            .enumerate()
-            .filter(|(i, _)| i % 2 == 1)
-            .map(|(_, word)| word.to_owned())
-            .collect();
-        assert_eq!(
-            words.len(),
-            5,
-            "executable and framework activation argv: {command}"
-        );
-        assert_eq!(Path::new(&words[0]), std::env::current_exe().unwrap());
-        assert_eq!(
-            &words[1..4],
-            [
-                "--enzui-durable-activation",
-                "io.github.enzui.Calendar",
-                JOB
-            ]
-        );
-        words[1..].to_vec()
-    }
-
-    fn instant(&self) -> u64 {
-        let units = self.units("timer");
-        assert_eq!(units.len(), 1, "one next-reminder timer");
-        let timer = fs::read_to_string(&units[0]).unwrap();
-        assert!(timer.contains("Persistent=true"));
-        timer
-            .lines()
-            .find_map(|l| l.strip_prefix("OnCalendar=@"))
-            .unwrap()
-            .parse()
-            .unwrap()
-    }
 }
 
 impl Drop for Fixture {

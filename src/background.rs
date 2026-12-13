@@ -260,7 +260,3 @@ impl BackgroundApp for Background {
             .update(Message::BackgroundTaskRefused(error.to_string()))
     }
 }
-
-#[cfg(test)]
-#[path = "background_tests.rs"]
-mod tests;

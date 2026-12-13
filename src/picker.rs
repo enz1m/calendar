@@ -144,12 +144,6 @@ pub(crate) mod tests {
     }
 
     impl ScriptedBackend {
-        pub(crate) fn unavailable() -> Self {
-            Self {
-                start_error: Some(BackendError::Unavailable),
-                ..Self::silent()
-            }
-        }
         pub(crate) fn silent() -> Self {
             Self {
                 reply: None,

@@ -37,29 +37,6 @@ fn deleting_a_snoozed_occurrence_cancels_its_reminder() {
     assert!(app.state.event(1).unwrap().occurs_on(date.add_days(7)));
 }
 
-fn missed_state(minutes: &[i32], now: i32) -> AppState {
-    let date = Date::new(2026, 12, 6).unwrap();
-    let mut state = AppState::empty(date, now);
-    state.reminders.last_checked = Some(abs_minute(date, 8 * 60));
-    for (index, minute) in minutes.iter().enumerate() {
-        state.events.push(Event {
-            title: format!("Missed {}", index + 1),
-            start_minute: MinuteOfDay::new(*minute),
-            alert: Some(0),
-            ..Event::new(index as u64 + 1, "cal.home", date)
-        });
-    }
-    crate::sysclock::TEST_UTC_MINUTE.with(|cell| cell.set(Some(abs_minute(date, now))));
-    state
-}
-
-fn grouped(state: &AppState) -> Vec<u64> {
-    match &state.overlay {
-        Overlay::MissedReminders(missed) => missed.iter().map(|item| item.key.event_id).collect(),
-        other => panic!("expected the grouped notice, got {other:?}"),
-    }
-}
-
 #[test]
 fn absolute_alarms_survive_backward_zone_change_and_restore_once() {
     let date = Date::new(2030, 11, 3).unwrap();

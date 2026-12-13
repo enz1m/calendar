@@ -5,7 +5,7 @@ use super::*;
 pub(crate) fn drain_task(task: Task<Message>) -> Vec<Message> {
     use std::task::{Context, Poll};
 
-    let Some(stream) = iced_test::runtime::task::into_stream(task) else {
+    let Some(stream) = iced_runtime::task::into_stream(task) else {
         return Vec::new();
     };
     let mut stream = Box::pin(stream);
@@ -14,8 +14,8 @@ pub(crate) fn drain_task(task: Task<Message>) -> Vec<Message> {
     let mut messages = Vec::new();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
-        match iced_test::futures::futures::Stream::poll_next(stream.as_mut(), &mut context) {
-            Poll::Ready(Some(iced_test::runtime::Action::Output(message))) => {
+        match iced::futures::Stream::poll_next(stream.as_mut(), &mut context) {
+            Poll::Ready(Some(iced_runtime::Action::Output(message))) => {
                 messages.push(message);
             }
             Poll::Ready(Some(_)) => {}

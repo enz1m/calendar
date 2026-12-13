@@ -72,22 +72,6 @@ fn long_weekly_spans_keep_the_per_day_recurrence_budget() {
     assert!(days[7].events.iter().any(|event| event.date == end));
 }
 
-fn imported(rrule: &str, dtstart: &str) -> (Event, Vec<String>) {
-    let input = format!(
-        "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:rule@example.test\r\nDTSTART:{dtstart}T090000\r\n\
-         SUMMARY:Rule\r\nRRULE:{rrule}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
-    );
-    let parsed = crate::ics::parse_ics(&input, "cal.home").expect("fixture parses");
-    (parsed.events[0].clone(), parsed.warnings)
-}
-
-fn listed(event: &Event, from: Date, to: Date) -> Vec<String> {
-    occurrences_in_range(event, from, to)
-        .into_iter()
-        .map(|date| date.to_string())
-        .collect()
-}
-
 #[test]
 fn import_summary_counts_only_rules_that_lose_dates_as_unsupported() {
     let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n\
