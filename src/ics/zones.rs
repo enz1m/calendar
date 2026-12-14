@@ -179,7 +179,7 @@ impl ZoneTable {
             return Some(SeriesZone {
                 zone: zone.clone(),
                 id: id.to_owned(),
-                component: Some(component.clone()),
+                component: Some(Arc::<str>::clone(component)),
                 duration: None,
             });
         }

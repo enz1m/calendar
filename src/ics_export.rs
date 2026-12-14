@@ -403,7 +403,7 @@ fn rrule_line(e: &Event, occurrence_minute: Option<i32>) -> Option<String> {
                 fmt_datetime(date, minute, true)
             },
         );
-        let _ = write!(rule, ";UNTIL={}", value);
+        let _ = write!(rule, ";UNTIL={value}");
     } else if let Some(count) = e.recurrence_count {
         let _ = write!(rule, ";COUNT={}", count.max(1));
     }

@@ -519,9 +519,8 @@ fn parse_vevent(
                 if unresolved_zone.is_none() {
                     unresolved_zone = unresolved_tzid(&p, tz).map(str::to_owned);
                 }
-                recurrence_id = parse_datetime(&p, tz).or_else(|| {
-                    parse_date_prefix(p.value.trim()).map(|date| IcsDateTime::floating(date))
-                });
+                recurrence_id = parse_datetime(&p, tz)
+                    .or_else(|| parse_date_prefix(p.value.trim()).map(IcsDateTime::floating));
             }
             "STATUS" => cancelled = p.value.trim().eq_ignore_ascii_case("CANCELLED"),
             "EXDATE" => {

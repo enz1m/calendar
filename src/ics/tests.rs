@@ -228,7 +228,11 @@ fn windows_zone_names_without_vtimezone_map_to_iana() {
     let text = fixture("outlook-windows-zone.ics");
     let start = text.find("BEGIN:VTIMEZONE").unwrap();
     let end = text.find("END:VTIMEZONE\r\n").unwrap() + "END:VTIMEZONE\r\n".len();
-    let without = format!("{}{}", &text[..start], &text[end..]);
+    let without = format!(
+        "{}{}",
+        text.get(..start).expect("ASCII VTIMEZONE start"),
+        text.get(end..).expect("ASCII VTIMEZONE end")
+    );
     let parsed = parse_ics(&without, "cal.home").unwrap();
     assert!(parsed.warnings.is_empty(), "{:?}", parsed.warnings);
     assert_eq!(

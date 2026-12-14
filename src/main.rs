@@ -83,21 +83,19 @@ fn start() -> std::process::ExitCode {
     {
         use enzui_agent_app::LaunchMode;
         match background::launch_mode() {
-            Ok(LaunchMode::ExportManifest) => return background::export_manifest(),
-            Ok(LaunchMode::Background) => {
-                return match background::run_background() {
-                    Ok(Some(app)) => background::continue_windowless(run_gui(Some(app))),
-                    Ok(None) => std::process::ExitCode::SUCCESS,
-                    Err(error) => {
-                        eprintln!("calendar-app: background mode: {error}");
-                        std::process::ExitCode::FAILURE
-                    }
-                };
-            }
-            Ok(LaunchMode::Gui) => return background::continue_windowless(run_gui(None)),
+            Ok(LaunchMode::ExportManifest) => background::export_manifest(),
+            Ok(LaunchMode::Background) => match background::run_background() {
+                Ok(Some(app)) => background::continue_windowless(run_gui(Some(app))),
+                Ok(None) => std::process::ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("calendar-app: background mode: {error}");
+                    std::process::ExitCode::FAILURE
+                }
+            },
+            Ok(LaunchMode::Gui) => background::continue_windowless(run_gui(None)),
             Err(error) => {
                 eprintln!("calendar-app: {error}");
-                return std::process::ExitCode::from(2);
+                std::process::ExitCode::from(2)
             }
         }
     }
