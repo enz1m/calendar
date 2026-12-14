@@ -131,9 +131,7 @@ pub(crate) struct CloseDriver {
 impl CloseDriver {
     pub(crate) fn new(task: iced::Task<Message>) -> Self {
         Self {
-            streams: iced_runtime::task::into_stream(task)
-                .into_iter()
-                .collect(),
+            streams: iced_runtime::task::into_stream(task).into_iter().collect(),
             last_tick: std::time::Instant::now(),
             closed_ids: Vec::new(),
         }
@@ -163,10 +161,8 @@ impl CloseDriver {
             }
             let mut index = 0;
             while index < self.streams.len() {
-                let polled = iced::futures::Stream::poll_next(
-                    self.streams[index].as_mut(),
-                    &mut ctx,
-                );
+                let polled =
+                    iced::futures::Stream::poll_next(self.streams[index].as_mut(), &mut ctx);
                 match polled {
                     Poll::Ready(None) => {
                         let _ = self.streams.swap_remove(index);
