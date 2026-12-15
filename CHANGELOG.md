@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20 — 2026-12-15
+
+- The app ID is now dev.enzim.Calendar.
+
 ## 0.1.9 — 2026-12-02
 
 - Switch periods faster in Month, Year, and Agenda views when your calendar has many events.

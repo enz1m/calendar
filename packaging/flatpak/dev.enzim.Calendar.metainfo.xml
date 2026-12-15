@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <component type="desktop-application">
-  <id>io.github.enzui.Calendar</id>
+  <id>dev.enzim.Calendar</id>
   <name>Calendar</name>
   <summary>Manage events and reminders</summary>
   <metadata_license>MIT</metadata_license>
@@ -8,7 +8,7 @@
   <developer id="io.github.enz1m">
     <name>enzUI contributors</name>
   </developer>
-  <launchable type="desktop-id">io.github.enzui.Calendar.desktop</launchable>
+  <launchable type="desktop-id">dev.enzim.Calendar.desktop</launchable>
   <content_rating type="oars-1.1" />
   <description>
     <p>Browse calendars by day, week, month, or year. Create events, import calendar files, and receive reminders while Calendar is open.</p>
@@ -21,6 +21,7 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.20" date="2026-12-15"><description><p>The app ID is now dev.enzim.Calendar.</p></description></release>
     <release version="0.1.19" date="2026-12-12">
       <description><p>Calendar can sync one CalDAV calendar on demand from the command line, shows each event's organizer and keeps reminders on time across time zone changes. Month and week views with many events open faster.</p></description>
     </release>

@@ -407,7 +407,7 @@ fn sandboxed_reminders_stay_in_app_without_publishing_host_timers() {
     assert!(
         !fixture
             .root
-            .join("state/io.github.enzui.Calendar/durable-activation")
+            .join("state/dev.enzim.Calendar/durable-activation")
             .exists()
     );
 }

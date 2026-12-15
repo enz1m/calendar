@@ -1,5 +1,5 @@
 {
-  "app-id": "io.github.enzui.Calendar",
+  "app-id": "dev.enzim.Calendar",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "25.08",
@@ -23,10 +23,10 @@
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin calendar-app",
         "install -Dm755 target/release/calendar-app /app/bin/calendar-app",
-        "install -Dm644 assets/io.github.enzui.Calendar.desktop /app/share/applications/io.github.enzui.Calendar.desktop",
-        "install -Dm644 packaging/flatpak/io.github.enzui.Calendar.metainfo.xml /app/share/metainfo/io.github.enzui.Calendar.metainfo.xml",
-        "install -Dm644 assets/io.github.enzui.Calendar.svg /app/share/icons/hicolor/scalable/apps/io.github.enzui.Calendar.svg",
-        "install -Dm644 LICENSE /app/share/licenses/io.github.enzui.Calendar/LICENSE"
+        "install -Dm644 assets/dev.enzim.Calendar.desktop /app/share/applications/dev.enzim.Calendar.desktop",
+        "install -Dm644 packaging/flatpak/dev.enzim.Calendar.metainfo.xml /app/share/metainfo/dev.enzim.Calendar.metainfo.xml",
+        "install -Dm644 assets/dev.enzim.Calendar.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calendar.svg",
+        "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Calendar/LICENSE"
       ],
       "sources": [
         {
@@ -37,8 +37,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.19/calendar-cargo-vendor-0.1.19.tar.xz",
-          "sha256": "3053f890f75574d98bffc7c26bae7b28bf67965f6cf45ec82affd2f9fc90017d",
+          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.20/calendar-cargo-vendor-0.1.20.tar.xz",
+          "sha256": "0e18930776396168300b70552ba232013e460362cb7089ec8ee036dc39404c85",
           "strip-components": 1
         },
         {

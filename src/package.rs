@@ -1,7 +1,7 @@
 //! One desktop identity and framework-generated installation metadata.
 use enzui_core::packaging::AppPackage;
 use std::path::Path;
-pub(crate) const APP_ID: &str = "io.github.enzui.Calendar";
+pub(crate) const APP_ID: &str = "dev.enzim.Calendar";
 pub(crate) fn identity() -> AppPackage {
     AppPackage::new(
         APP_ID,
@@ -25,7 +25,7 @@ pub(crate) fn identity() -> AppPackage {
         "Kalender",
         "Termine, Zeitpläne und Erinnerungen verwalten",
     )
-    .icon_svg(include_str!("../assets/io.github.enzui.Calendar.svg"))
+    .icon_svg(include_str!("../assets/dev.enzim.Calendar.svg"))
 }
 pub(crate) fn write(root: &Path, prefix: &Path) -> std::io::Result<()> {
     identity().write(root, prefix)?;
