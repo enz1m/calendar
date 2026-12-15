@@ -88,7 +88,7 @@ impl Fixture {
         });
         fs::DirBuilder::new()
             .mode(0o700)
-            .create(self.root.join("data/calendar-app"))
+            .create(self.root.join("data/enzim-calendar"))
             .unwrap();
         state.next_id = 74;
         state.reminders.last_checked = Some(abs_minute(date, now));
@@ -96,7 +96,7 @@ impl Fixture {
     }
 
     fn state_path(&self) -> PathBuf {
-        self.root.join("data/calendar-app/state.json")
+        self.root.join("data/enzim-calendar/state.json")
     }
 
     fn step(
@@ -255,7 +255,7 @@ fn child_mode() -> bool {
     }
     let resolver = enzui_core::app_data::AppDataResolver::from_env();
     let path = persistence::resolve_state_location(&resolver).unwrap();
-    assert_eq!(path, Path::new("/tmp/fixture/data/calendar-app/state.json"));
+    assert_eq!(path, Path::new("/tmp/fixture/data/enzim-calendar/state.json"));
     if input["action"] == "derive" {
         let (state, _, _) = persistence::boot_at(&path, date, now, persistence::FirstRun::Empty);
         let result = match super::desired(&state) {

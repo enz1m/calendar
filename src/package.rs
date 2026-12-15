@@ -7,7 +7,7 @@ pub(crate) fn identity() -> AppPackage {
         APP_ID,
         "Calendar",
         "Manage events, schedules, and reminders",
-        "calendar-app",
+        "enzim-calendar",
     )
     .expect("Calendar identity")
     .description([
@@ -33,12 +33,12 @@ pub(crate) fn write(root: &Path, prefix: &Path) -> std::io::Result<()> {
     {
         use enzui_agent::center::installed;
         // The promoted desktop process must not inherit a worker-only read-only-home sandbox.
-        let executable = prefix.join("bin/calendar-app");
+        let executable = prefix.join("bin/enzim-calendar");
         let executable = executable.to_string_lossy();
         let sandbox = installed::UnitSandbox {
             network: false,
             writable_home: false,
-            own_directories: Some("calendar-app".into()),
+            own_directories: Some("enzim-calendar".into()),
             writable: vec![],
             desktop: true,
         };
@@ -100,7 +100,7 @@ pub(crate) fn command() -> Option<std::process::ExitCode> {
         return None;
     }
     if args.len() != 4 {
-        eprintln!("usage: calendar-app --write-package-files ROOT PREFIX");
+        eprintln!("usage: enzim-calendar --write-package-files ROOT PREFIX");
         return Some(std::process::ExitCode::from(2));
     }
     if checking {

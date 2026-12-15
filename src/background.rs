@@ -42,7 +42,7 @@ pub(crate) fn continue_windowless(exit: std::process::ExitCode) -> std::process:
     let error = std::process::Command::new(executable)
         .arg(enzui_agent::center::background::BACKGROUND_FLAG)
         .exec();
-    eprintln!("calendar-app: could not continue reminders without a window: {error}");
+    eprintln!("enzim-calendar: could not continue reminders without a window: {error}");
     exit
 }
 
@@ -121,7 +121,7 @@ impl App {
     pub(crate) fn serve_search(&mut self) {
         self.search_index.refresh(&self.state);
         if let Err(error) = self.agent.serve_search(self.search_index.provider()) {
-            eprintln!("calendar-app: Search provider unavailable: {error}");
+            eprintln!("enzim-calendar: Search provider unavailable: {error}");
         }
     }
 

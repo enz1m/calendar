@@ -7,7 +7,7 @@
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "calendar-app",
+  "command": "enzim-calendar",
   "finish-args": [
     "--socket=wayland",
     "--device=dri",
@@ -21,8 +21,8 @@
       "name": "calendar",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin calendar-app",
-        "install -Dm755 target/release/calendar-app /app/bin/calendar-app",
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin enzim-calendar",
+        "install -Dm755 target/release/enzim-calendar /app/bin/enzim-calendar",
         "install -Dm644 assets/dev.enzim.Calendar.desktop /app/share/applications/dev.enzim.Calendar.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Calendar.metainfo.xml /app/share/metainfo/dev.enzim.Calendar.metainfo.xml",
         "install -Dm644 assets/dev.enzim.Calendar.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calendar.svg",

@@ -109,7 +109,7 @@ pub(crate) fn run_if_requested() -> Option<ExitCode> {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!(
-                "calendar-app: time-zone reminder replan: {}",
+                "enzim-calendar: time-zone reminder replan: {}",
                 error.diagnostic()
             );
             ExitCode::FAILURE

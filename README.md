@@ -67,7 +67,7 @@ Provide a private, mode 0600 curl netrc file containing the account login and
 app password. Keep the same account and URL for subsequent runs.
 
 ```sh
-calendar-app --caldav-sync https://example.org/dav/calendars/me/work/ ~/.config/calendar.netrc
+enzim-calendar --caldav-sync https://example.org/dav/calendars/me/work/ ~/.config/calendar.netrc
 ```
 
 The first sync creates the **CalDAV** calendar. Other calendars stay local.

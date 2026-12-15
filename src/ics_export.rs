@@ -8,7 +8,7 @@ use crate::model::{Event, MINUTES_PER_DAY, Recurrence};
 
 pub(crate) const SUGGESTED_FILENAME: &str = "calendar.ics";
 
-const PRODID: &str = "-//enzUI//calendar-app//EN";
+const PRODID: &str = "-//enzUI//enzim-calendar//EN";
 
 fn serialize_events<'a>(
     events: impl Iterator<Item = &'a Event>,

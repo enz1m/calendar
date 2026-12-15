@@ -37,7 +37,7 @@ pub(crate) const ZONE_AUTHORITY_EXHAUSTED_SUMMARY: &str = "Time-zone updates are
 pub(crate) const ZONE_SCHEDULER_RETRY_SUMMARY: &str =
     "A time-zone update could not reschedule reminders yet. Retry to finish applying it.";
 
-pub(crate) const APP_ID: &str = "calendar-app";
+pub(crate) const APP_ID: &str = "enzim-calendar";
 pub(crate) const STATE_FILE_NAME: &str = "state.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

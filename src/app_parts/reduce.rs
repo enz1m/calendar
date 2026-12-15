@@ -153,7 +153,7 @@ impl App {
             Message::ApplicationWake => return self.application_wake(),
             #[cfg(feature = "center")]
             Message::BackgroundTaskRefused(error) => {
-                eprintln!("calendar-app: background task refused: {error}");
+                eprintln!("enzim-calendar: background task refused: {error}");
                 return Task::none();
             }
             Message::ExportEvents => {

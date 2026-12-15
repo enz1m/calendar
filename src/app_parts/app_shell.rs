@@ -292,7 +292,7 @@ impl App {
             && !matches!(self.state.overlay, Overlay::Booting { .. })
             && !READY.swap(true, std::sync::atomic::Ordering::Relaxed)
         {
-            eprintln!("[CAPTURE_READY] calendar-app");
+            eprintln!("[CAPTURE_READY] enzim-calendar");
         }
 
         self.picker.view(view::view(

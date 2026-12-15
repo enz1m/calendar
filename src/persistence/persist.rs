@@ -60,7 +60,7 @@ impl Persist {
     #[must_use]
     pub(crate) fn inert() -> Self {
         Self::disabled(
-            PathBuf::from("/nonexistent/calendar-app/state.json"),
+            PathBuf::from("/nonexistent/enzim-calendar/state.json"),
             PersistedState {
                 sync_index: None,
                 version: FORMAT_VERSION,

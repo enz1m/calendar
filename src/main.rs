@@ -77,7 +77,7 @@ fn start() -> std::process::ExitCode {
     if let Some(result) = package::command() {
         return result;
     }
-    enzui_core::crash_report::CrashReporter::for_app("calendar-app", env!("CARGO_PKG_VERSION"));
+    enzui_core::crash_report::CrashReporter::for_app("enzim-calendar", env!("CARGO_PKG_VERSION"));
 
     #[cfg(feature = "center")]
     {
@@ -88,13 +88,13 @@ fn start() -> std::process::ExitCode {
                 Ok(Some(app)) => background::continue_windowless(run_gui(Some(app))),
                 Ok(None) => std::process::ExitCode::SUCCESS,
                 Err(error) => {
-                    eprintln!("calendar-app: background mode: {error}");
+                    eprintln!("enzim-calendar: background mode: {error}");
                     std::process::ExitCode::FAILURE
                 }
             },
             Ok(LaunchMode::Gui) => background::continue_windowless(run_gui(None)),
             Err(error) => {
-                eprintln!("calendar-app: {error}");
+                eprintln!("enzim-calendar: {error}");
                 std::process::ExitCode::from(2)
             }
         }
@@ -114,7 +114,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
             Ok(background::DesktopClaim::Independent) => {}
             Err(error) => {
                 // A refused handoff must never create another writer.
-                eprintln!("calendar-app: could not reach the running instance: {error}");
+                eprintln!("enzim-calendar: could not reach the running instance: {error}");
                 return std::process::ExitCode::FAILURE;
             }
         }
@@ -129,7 +129,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
         use enzui_widgets::single_instance::{InstanceStart, SingleInstance};
         // A refused launch must not create an independent calendar writer.
         if enzui_core::activation::InboundActivationToken::from_env().is_err() {
-            eprintln!("calendar-app: invalid startup activation token");
+            eprintln!("enzim-calendar: invalid startup activation token");
             return std::process::ExitCode::FAILURE;
         }
         match SingleInstance::start(package::APP_ID) {
@@ -139,7 +139,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
                 launch = Some(intent);
             }
             InstanceStart::Owner(_, _) => {
-                eprintln!("calendar-app: could not establish single-writer ownership");
+                eprintln!("enzim-calendar: could not establish single-writer ownership");
                 return std::process::ExitCode::FAILURE;
             }
         }
@@ -190,7 +190,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("calendar-app: {error}");
+            eprintln!("enzim-calendar: {error}");
             std::process::ExitCode::FAILURE
         }
     }

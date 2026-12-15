@@ -1,6 +1,6 @@
 [package]
 repository = "https://github.com/enz1m/calendar"
-name = "calendar-app"
+name = "enzim-calendar"
 version = "0.1.20"
 authors = ["enzUI contributors"]
 edition = "2024"

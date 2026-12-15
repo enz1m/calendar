@@ -64,7 +64,7 @@ impl TempDir {
     }
 
     pub(crate) fn state_file(&self) -> PathBuf {
-        self.0.join("calendar-app").join("state.json")
+        self.0.join("enzim-calendar").join("state.json")
     }
 }
 
