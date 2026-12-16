@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22 — 2026-12-16
+
+- Screen readers can now see and read the app.
+- The app now uses the 26.08 Freedesktop runtime.
+
 ## 0.1.21 — 2026-12-16
 
 - The app command is now enzim-calendar, and integration with the desktop uses the dev.enzim service names.
