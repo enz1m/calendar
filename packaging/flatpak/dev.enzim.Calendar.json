@@ -10,6 +10,7 @@
   "command": "enzim-calendar",
   "finish-args": [
     "--socket=wayland",
+    "--talk-name=org.a11y.Bus",
     "--device=dri",
     "--talk-name=org.freedesktop.Notifications"
   ],
