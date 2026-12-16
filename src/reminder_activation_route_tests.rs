@@ -255,7 +255,10 @@ fn child_mode() -> bool {
     }
     let resolver = enzui_core::app_data::AppDataResolver::from_env();
     let path = persistence::resolve_state_location(&resolver).unwrap();
-    assert_eq!(path, Path::new("/tmp/fixture/data/enzim-calendar/state.json"));
+    assert_eq!(
+        path,
+        Path::new("/tmp/fixture/data/enzim-calendar/state.json")
+    );
     if input["action"] == "derive" {
         let (state, _, _) = persistence::boot_at(&path, date, now, persistence::FirstRun::Empty);
         let result = match super::desired(&state) {
