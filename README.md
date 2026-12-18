@@ -2,6 +2,8 @@
 
 Manage local events, schedules and reminders. Built with [enzUI](https://github.com/enz1m/enzui).
 
+[Calendar on enzim.dev](https://enzim.dev/apps/calendar)
+
 <table>
   <tr>
     <td align="center"><a href="docs/screenshots/basic-light.png"><img src="docs/screenshots/basic-light.png" width="200" alt="Calendar — Month · light"></a><br><sub>Month · light</sub></td>
