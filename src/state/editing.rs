@@ -179,6 +179,9 @@ impl AppState {
         let mut by_day: Vec<DayEvents> = (0..days).map(|_| DayEvents::default()).collect();
         let mut spans = Vec::new();
         for event in self.events.iter().filter(|event| self.is_visible(event)) {
+            if event.outside_range(start, end) {
+                continue;
+            }
             let daily = crate::recurrence::needs_daily_queries(event, start, end);
             if !daily || month_chip_limit.is_some() {
                 for occurrence in event.occurrences_intersecting(start, end) {
@@ -455,7 +458,13 @@ impl AppState {
                 report.skipped_duplicates += 1;
                 continue;
             }
-            if ev.recurrence_raw.is_some() {
+            // Monthly BYDAY rules expand correctly, so only rules that lose dates count here.
+            if ev.recurrence_raw.is_some()
+                && !matches!(
+                    crate::recurrence::monthly_shape(&ev),
+                    crate::recurrence::Shape::MonthlyByDay(_)
+                )
+            {
                 report.unsupported += 1;
             }
             let Some(id) = self.try_mint_id() else {

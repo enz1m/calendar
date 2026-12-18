@@ -79,6 +79,7 @@ calendar-import-events-c5bd17 = Termine importieren
 calendar-importing-events-ff644f = Termine werden importiert
 calendar-import-failed-cd08cc = Import fehlgeschlagen:{ " " }
 calendar-invitees-f92989 = Gäste
+calendar-organizer-715a9c = Organisator
 calendar-jump-to-date-730282 = Zu Datum wechseln
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Behalten Sie mindestens einen Kalender für Ihre Termine.
 calendar-keep-original-4a51f0 = Original behalten
@@ -204,7 +205,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = Der Kalende
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = Der Kalender ist beschäftigt – der Export wartet…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = Der ausgewählte Ort existiert nicht mehr – nichts wurde exportiert.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = Der Desktop hat eine Erinnerungsbenachrichtigung abgelehnt – Erinnerungen erscheinen weiterhin in der App.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Der Termin wird aus diesem Kalender entfernt. Dies kann nicht rückgängig gemacht werden.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Der Termin wird aus diesem Kalender entfernt.
+calendar-undo = Rückgängig
+calendar-undo-delete = Löschen rückgängig machen
+calendar-deletion-undone = Löschen rückgängig gemacht
+calendar-undo-conflict = Löschen konnte nicht rückgängig gemacht werden – der Termin wurde geändert.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = Die Hauptzeitleiste zeigt stets Ihre lokale Systemzeitzone; hiermit wird eine zweite hinzugefügt.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = Der Benachrichtigungsdienst wurde neu gestartet – Erinnerungen erscheinen weiterhin in der App.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = Die ausgewählte Kalenderdatei konnte nicht importiert werden.
@@ -347,3 +352,21 @@ calendar-imported-series-in-local-time = „{ $safe_title }“ wurde in der Zeit
 calendar-background-reminders-reason = Kalender zeigt Terminerinnerungen auch bei geschlossenem Fenster an.
 calendar-background-reminders-status = Wartet auf Terminerinnerungen
 calendar-editor-invalid-date = Gib ein gültiges Datum im Format YYYY-MM-DD ein.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Von „{ $safe_title }“ wurde nur der erste Termin importiert, da die Wiederholungsregel ({ $arg0 }) nicht unterstützt wird.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = „{ $safe_title }“ wurde mit einer Wiederholungsregel importiert, die hier nicht bearbeitet werden kann. Wenn Sie die Wiederholung ändern, wird die Regel ersetzt.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Diese Datei enthält mehr als 5.000 Termine. Es können höchstens 5.000 Termine auf einmal importiert werden. Teilen Sie die Datei bitte auf und importieren Sie jeden Teil einzeln.
+calendar-missed-reminders-169908 = Verpasste Erinnerungen
+calendar-yesterday-6d6b1f = Gestern
+calendar-dismiss-all-97fac9 = Alle schließen
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } verpasste Erinnerung
+   *[other] { $count } verpasste Erinnerungen
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } Erinnerung wurde fällig, während Sie nicht da waren.
+   *[other] { $count } Erinnerungen wurden fällig, während Sie nicht da waren.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] und { $count } weitere
+   *[other] und { $count } weitere
+    }

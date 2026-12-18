@@ -16,6 +16,7 @@ pub(crate) enum ShortcutCommand {
     NewEvent,
     Search,
     DeleteSelected,
+    UndoDelete,
     ShowShortcuts,
 }
 
@@ -86,6 +87,12 @@ fn bindings() -> Vec<ShortcutBinding<ShortcutCommand>> {
             "Delete selected event",
             ShortcutCommand::DeleteSelected,
             Shortcut::new(Modifier::NONE, Named::Delete),
+        ),
+        action(
+            "event.undo_delete",
+            "Undo delete",
+            ShortcutCommand::UndoDelete,
+            Shortcut::new(Modifier::CTRL, 'z'),
         ),
         action(
             "help.shortcuts",

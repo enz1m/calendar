@@ -4,6 +4,8 @@ use super::*;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct PersistedState {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sync_index: Option<Arc<crate::caldav::Index>>,
     pub version: u32,
     #[serde(default, deserialize_with = "bounded::calendars")]
     pub calendars: Vec<CalendarRec>,
@@ -29,6 +31,8 @@ pub(crate) struct RemindersRec {
     pub last_checked_date: Option<String>,
     #[serde(default)]
     pub last_checked_minute: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_checked_utc: Option<i64>,
     #[serde(default, deserialize_with = "bounded::snoozed_vec")]
     pub reconciliation_debt: Vec<SnoozeRec>,
 }
@@ -85,6 +89,12 @@ pub(crate) struct EventRec {
     pub url: String,
     #[serde(default, deserialize_with = "bounded::invitees_string")]
     pub invitees: String,
+    #[serde(
+        default,
+        deserialize_with = "bounded::text_field",
+        skip_serializing_if = "String::is_empty"
+    )]
+    pub organizer: String,
     #[serde(default)]
     pub all_day: bool,
     #[serde(default, deserialize_with = "bounded::short_string")]
@@ -119,6 +129,12 @@ pub(crate) struct EventRec {
         deserialize_with = "bounded::recurrence_weekdays"
     )]
     pub recurrence_weekdays: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "bounded::short_option_string"
+    )]
+    pub recurrence_week_start: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -284,6 +300,7 @@ fn event_to_rec(e: &Event) -> EventRec {
         notes: e.notes.clone(),
         url: e.url.clone(),
         invitees: e.invitees.clone(),
+        organizer: e.organizer.clone(),
         all_day: e.all_day,
         date: date_to_iso(e.date),
         end_date: Some(date_to_iso(e.end_date)),
@@ -303,6 +320,9 @@ fn event_to_rec(e: &Event) -> EventRec {
             .iter()
             .map(|w| weekday_code(*w).to_owned())
             .collect(),
+        recurrence_week_start: (e.recurrence == Recurrence::Weekly
+            && e.recurrence_week_start != Weekday::Monday)
+            .then(|| weekday_code(e.recurrence_week_start).to_owned()),
         recurrence_raw: e.recurrence_raw.clone(),
         uid: e.uid.clone(),
         recurrence_id: e.recurrence_id.map(date_to_iso),
@@ -350,6 +370,26 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
         .and_then(date_from_iso)
         .filter(|end| *end >= date)
         .unwrap_or(date);
+    let recurrence = recurrence_from_key(&r.recurrence);
+    let mut recurrence_raw = r.recurrence_raw.clone();
+    let mut recurrence_week_start = r
+        .recurrence_week_start
+        .as_deref()
+        .and_then(weekday_from_code)
+        .unwrap_or(Weekday::Monday);
+    let mut recurrence_weekdays = r
+        .recurrence_weekdays
+        .iter()
+        .filter_map(|code| weekday_from_code(code))
+        .collect();
+    if recurrence == Recurrence::Weekly
+        && let Some(raw) = &recurrence_raw
+        && let Some((start, weekdays)) = crate::ics::supported_weekly_rule(raw)
+    {
+        recurrence_week_start = start;
+        recurrence_weekdays = weekdays;
+        recurrence_raw = None;
+    }
     Some(Event {
         id: r.id,
         calendar_id: r.calendar_id.clone(),
@@ -358,12 +398,13 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
         notes: r.notes.clone(),
         url: r.url.clone(),
         invitees: r.invitees.clone(),
+        organizer: r.organizer.clone(),
         all_day: r.all_day,
         date,
         end_date,
         start_minute: MinuteOfDay::new(r.start_minute),
         end_minute: MinuteOfDay::new(r.end_minute),
-        recurrence: recurrence_from_key(&r.recurrence),
+        recurrence,
         recurrence_until: r.recurrence_until.as_deref().and_then(date_from_iso),
         // A recovered zero count is floored to one to avoid silently erasing the series.
         recurrence_count: r.recurrence_count.map(|n| n.max(1)),
@@ -384,12 +425,9 @@ fn rec_to_event(r: &EventRec) -> Option<Event> {
                 end_minutes: r.end_tz_offset_minutes.unwrap_or(start_minutes),
             },
         },
-        recurrence_weekdays: r
-            .recurrence_weekdays
-            .iter()
-            .filter_map(|c| weekday_from_code(c))
-            .collect(),
-        recurrence_raw: r.recurrence_raw.clone(),
+        recurrence_weekdays,
+        recurrence_week_start,
+        recurrence_raw,
         uid: r.uid.clone(),
         recurrence_id: r.recurrence_id.as_deref().and_then(date_from_iso),
         series_zone: r.series_tzid.as_deref().and_then(|id| {
@@ -431,6 +469,7 @@ fn reminders_to_rec(log: &ReminderLog) -> RemindersRec {
             })
             .collect(),
         snoozed: log.snoozed.iter().map(|s| snooze_to_rec(s, true)).collect(),
+        last_checked_utc: log.last_checked_utc.map(coarsen_last_checked),
         last_checked_date,
         last_checked_minute,
         reconciliation_debt: log
@@ -468,6 +507,7 @@ fn rec_to_reminders(r: &RemindersRec) -> ReminderLog {
             })
             .collect(),
         snoozed: Vec::new(),
+        last_checked_utc: r.last_checked_utc,
         last_checked: r
             .last_checked_date
             .as_deref()
@@ -538,6 +578,7 @@ fn rec_to_settings(r: &SettingsRec) -> Settings {
 #[must_use]
 pub(crate) fn snapshot(state: &AppState) -> PersistedState {
     PersistedState {
+        sync_index: state.sync_index.clone(),
         version: FORMAT_VERSION,
         // (the phone's calendars live on the phone: phone_calendars.rs)
         calendars: state
@@ -607,7 +648,7 @@ pub(crate) fn restore(today: Date, now_minute: i32, doc: &PersistedState) -> App
         Some(m) => doc.next_id.max(m + 1),
         None => doc.next_id.max(1),
     };
-    AppState::with_data(
+    let mut state = AppState::with_data(
         today,
         now_minute,
         calendars,
@@ -616,5 +657,7 @@ pub(crate) fn restore(today: Date, now_minute: i32, doc: &PersistedState) -> App
         rec_to_settings(&doc.settings),
         doc.hidden_categories.clone(),
         reminders,
-    )
+    );
+    state.sync_index.clone_from(&doc.sync_index);
+    state
 }

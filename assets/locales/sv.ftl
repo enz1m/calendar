@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Importera händelser
 calendar-import-failed-cd08cc = Importen misslyckades:{ " " }
 calendar-importing-events-ff644f = Importerar händelser
 calendar-invitees-f92989 = Inbjudna
+calendar-organizer-715a9c = Arrangör
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Filen lämnades orörd och sparandet är avstängt. Lägg undan just den filen under ett återställningsnamn och börja med en ny kalender.
 calendar-jump-to-date-730282 = Gå till datum
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Behåll minst en kalender för dina händelser.
@@ -194,7 +195,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = Det gick in
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = Kalendern är upptagen. Väntar på att exportera …
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = Den valda platsen finns inte längre. Ingenting exporterades.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = Skrivbordet nekade en påminnelseavisering. Påminnelser visas fortfarande i appen.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Händelsen tas bort från den här kalendern. Det går inte att ångra.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Händelsen tas bort från den här kalendern.
+calendar-undo = Ångra
+calendar-undo-delete = Ångra borttagning
+calendar-deletion-undone = Borttagning ångrad
+calendar-undo-conflict = Det gick inte att ångra borttagningen — händelsen har ändrats.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = Huvudskalan visar alltid den lokala tidszonen i systemet. Det här lägger till en andra tidszon.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = Aviseringstjänsten startades om. Påminnelser visas fortfarande i appen.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = Det gick inte att importera den valda kalenderfilen.
@@ -338,3 +343,21 @@ calendar-imported-series-in-local-time = ”{ $safe_title }” importerades i da
 calendar-background-reminders-reason = Kalender levererar händelsepåminnelser även när fönstret är stängt.
 calendar-background-reminders-status = Väntar på händelsepåminnelser
 calendar-editor-invalid-date = Ange ett giltigt datum i formatet YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Endast det första datumet för ”{ $safe_title }” importerades: upprepningsregeln ({ $arg0 }) stöds inte.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ”{ $safe_title }” importerades med en upprepningsregel som inte kan redigeras här. Om du ändrar upprepningen ersätts regeln.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Den här filen innehåller fler än 5 000 händelser. Högst 5 000 händelser kan importeras åt gången, så dela upp filen och importera varje del för sig.
+calendar-missed-reminders-169908 = Missade påminnelser
+calendar-yesterday-6d6b1f = I går
+calendar-dismiss-all-97fac9 = Avfärda alla
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } missad påminnelse
+   *[other] { $count } missade påminnelser
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } påminnelse blev aktuell medan du var borta.
+   *[other] { $count } påminnelser blev aktuella medan du var borta.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] och { $count } till
+   *[other] och { $count } till
+    }

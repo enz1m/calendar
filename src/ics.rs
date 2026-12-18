@@ -247,7 +247,7 @@ pub(crate) fn parse_ics_in(
     Ok(out)
 }
 
-fn unfold_lines(text: &str) -> Vec<String> {
+pub(crate) fn unfold_lines(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for raw in text.split('\n') {
         let line = raw.strip_suffix('\r').unwrap_or(raw);
@@ -400,6 +400,7 @@ fn parse_vevent(
     let mut location = String::new();
     let mut notes = String::new();
     let mut url = String::new();
+    let mut organizer = String::new();
     let mut invitees: Vec<String> = Vec::new();
     let mut start: Option<IcsDateTime> = None;
     let mut end: Option<IcsDateTime> = None;
@@ -414,6 +415,7 @@ fn parse_vevent(
     let mut recurrence_interval: u32 = 1;
     let mut unsupported_rrule: Vec<String> = Vec::new();
     let mut recurrence_weekdays: Vec<Weekday> = Vec::new();
+    let mut recurrence_week_start = Weekday::Monday;
     let mut recurrence_raw: Option<String> = None;
     let mut uid: Option<String> = None;
     let mut recurrence_id: Option<IcsDateTime> = None;
@@ -454,14 +456,18 @@ fn parse_vevent(
                     url_rejected = true;
                 }
             }
-            "ATTENDEE" => {
-                let who = p
-                    .value
-                    .trim()
-                    .trim_start_matches("mailto:")
-                    .trim_start_matches("MAILTO:");
+            "ATTENDEE" | "ORGANIZER" => {
+                let raw = p.value.trim();
+                let who = raw
+                    .split_once(':')
+                    .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("mailto"))
+                    .map_or(raw, |(_, who)| who);
                 if crate::ics_safety::safe_cal_address(who) {
-                    invitees.push(who.to_owned());
+                    if p.name.eq_ignore_ascii_case("ORGANIZER") {
+                        who.clone_into(&mut organizer);
+                    } else {
+                        invitees.push(who.to_owned());
+                    }
                 } else if !who.is_empty() {
                     attendee_rejected = true;
                 }
@@ -492,6 +498,9 @@ fn parse_vevent(
                 recurrence_count = parsed.count;
                 recurrence_interval = parsed.interval;
                 recurrence_weekdays = parsed.weekdays;
+                if parsed.freq == Recurrence::Weekly {
+                    recurrence_week_start = parsed.week_start;
+                }
                 unsupported_rrule = parsed.unsupported;
                 // Unsupported recurrence text round-trips unchanged until a confirmed rule edit.
                 if !unsupported_rrule.is_empty() {
@@ -507,12 +516,17 @@ fn parse_vevent(
                 }
             }
             "RECURRENCE-ID" => {
-                recurrence_id = parse_datetime(&p, tz).or_else(|| {
-                    parse_date_prefix(p.value.trim()).map(|date| IcsDateTime::floating(date))
-                });
+                if unresolved_zone.is_none() {
+                    unresolved_zone = unresolved_tzid(&p, tz).map(str::to_owned);
+                }
+                recurrence_id = parse_datetime(&p, tz)
+                    .or_else(|| parse_date_prefix(p.value.trim()).map(IcsDateTime::floating));
             }
             "STATUS" => cancelled = p.value.trim().eq_ignore_ascii_case("CANCELLED"),
             "EXDATE" => {
+                if unresolved_zone.is_none() {
+                    unresolved_zone = unresolved_tzid(&p, tz).map(str::to_owned);
+                }
                 for part in p.value.split(',') {
                     let part = part.trim();
                     if let Some(dt) =
@@ -528,6 +542,11 @@ fn parse_vevent(
         i += 1;
     }
 
+    // A cancelled exception can consist of just UID, RECURRENCE-ID and STATUS.
+    // Its identity is the original occurrence, even without a replacement start.
+    if cancelled && start.is_none() {
+        start.clone_from(&recurrence_id);
+    }
     let Some(start) = start else {
         let safe_title = safe_feedback_fragment(&title, "untitled event");
         return Err(crate::l10n::format(
@@ -629,8 +648,23 @@ fn parse_vevent(
 
     let safe_title = safe_feedback_fragment(&title, "untitled event");
     let mut warnings: Vec<String> = Vec::new();
-    if !unsupported_rrule.is_empty() {
-        warnings.push(crate::l10n::format("Imported \"{safe_title}\" but ignored an unsupported repeat rule ({}); editing it may change how it repeats.", &[("safe_title", (safe_title).as_str().into()),("arg0", (safe_feedback_fragment(&unsupported_rrule.join(", "), "unrecognized parts")).as_str().into())]));
+    let rule_shape = match (&recurrence_raw, recurrence) {
+        (Some(raw), freq) if freq != Recurrence::None => {
+            crate::recurrence::classify(raw, start_date)
+        }
+        _ => crate::recurrence::Shape::Standard,
+    };
+    match rule_shape {
+        crate::recurrence::Shape::FirstDateOnly => {
+            warnings.push(crate::l10n::format("Imported only the first date of \"{safe_title}\": its repeat rule ({arg0}) is not supported.", &[("safe_title", (safe_title).as_str().into()),("arg0", (safe_feedback_fragment(&unsupported_rrule.join(", "), "unrecognized parts")).as_str().into())]));
+        }
+        crate::recurrence::Shape::MonthlyByDay(_) => {
+            warnings.push(crate::l10n::format("Imported \"{safe_title}\" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.", &[("safe_title", (safe_title).as_str().into())]));
+        }
+        crate::recurrence::Shape::Standard if !unsupported_rrule.is_empty() => {
+            warnings.push(crate::l10n::format("Imported \"{safe_title}\" but ignored an unsupported repeat rule ({}); editing it may change how it repeats.", &[("safe_title", (safe_title).as_str().into()),("arg0", (safe_feedback_fragment(&unsupported_rrule.join(", "), "unrecognized parts")).as_str().into())]));
+        }
+        crate::recurrence::Shape::Standard => {}
     }
     warnings.extend(crate::ics_safety::import_omission_warnings(
         &safe_title,
@@ -669,6 +703,7 @@ fn parse_vevent(
         location,
         notes,
         url,
+        organizer,
         invitees: invitees.join(", "),
         all_day,
         date: start_date,
@@ -692,6 +727,7 @@ fn parse_vevent(
             crate::model::TzAnchor::Floating
         },
         recurrence_weekdays,
+        recurrence_week_start,
         recurrence_raw,
         uid,
         recurrence_id: recurrence_id.as_ref().map(|dt| dt.local_date(local)),
@@ -853,6 +889,12 @@ pub(crate) use zones::Zone;
 use zones::ZoneTable;
 
 use recurrence::{parse_duration, parse_rrule, parse_valarm, unescape_text};
+
+pub(crate) fn supported_weekly_rule(raw: &str) -> Option<(Weekday, Vec<Weekday>)> {
+    let rule = parse_rrule(raw);
+    (rule.freq == Recurrence::Weekly && rule.unsupported.is_empty())
+        .then_some((rule.week_start, rule.weekdays))
+}
 
 #[cfg(test)]
 mod tests;

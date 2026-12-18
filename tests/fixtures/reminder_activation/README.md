@@ -3,7 +3,7 @@
 Run from the repository root:
 
 ```sh
-ICED_TEST_BACKEND=software cargo test --locked --bin calendar-app -- reminder_activation::route_tests --test-threads=1
+ICED_TEST_BACKEND=software cargo test --locked --bin enzim-calendar -- reminder_activation::route_tests --test-threads=1
 ```
 
 The tests require Linux Bubblewrap user namespaces, Python 3, `dbus-daemon` and

@@ -94,3 +94,34 @@ fn nested_events_cannot_bypass_admission_limits() {
 
     let _ = std::fs::remove_file(path);
 }
+
+#[test]
+fn too_many_events_names_the_limit() {
+    use std::fmt::Write as _;
+    for (count, admitted) in [(MAX_EVENTS, true), (MAX_EVENTS + 1, false)] {
+        let mut ics = String::from("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n");
+        for index in 0..count {
+            write!(
+                ics,
+                "BEGIN:VEVENT\r\nUID:limit-{index}@example.test\r\nDTSTART:20261206T090000\r\nSUMMARY:E\r\nEND:VEVENT\r\n"
+            )
+            .unwrap();
+        }
+        ics.push_str("END:VCALENDAR\r\n");
+        let path = tmp_from_text("event-limit", &ics);
+        match run_import(path.clone()) {
+            ImportOutcome::Admitted(import) => {
+                assert!(admitted);
+                assert_eq!(import.parsed.events.len(), count);
+            }
+            ImportOutcome::Refused(refusal) => {
+                assert!(!admitted);
+                assert_eq!(refusal, ImportRefusal::TooManyEvents);
+                assert!(refusal.user_summary().contains("5,000"));
+                assert_eq!(MAX_EVENTS, 5_000);
+            }
+            other => panic!("unexpected outcome {other:?}"),
+        }
+        let _ = std::fs::remove_file(path);
+    }
+}

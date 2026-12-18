@@ -151,6 +151,7 @@ pub(crate) fn modal_host_label(overlay: &Overlay) -> Option<&'static str> {
         | Overlay::DeleteConfirm(_)
         | Overlay::DayEvents(_)
         | Overlay::ReminderAlert { .. }
+        | Overlay::MissedReminders(_)
         | Overlay::ImportDestination(_)
         | Overlay::RetireRecurrenceConfirm(_)
         | Overlay::Importing { .. }
@@ -216,7 +217,10 @@ pub(crate) fn overlay<'a>(
         Overlay::Importing { .. } => Some(importing()),
         Overlay::Booting { .. } => Some(booting()),
         Overlay::RetireRecurrenceConfirm(e) => Some(retire_recurrence_confirm(e)),
-        Overlay::ReminderAlert { title, when, .. } => Some(reminder_alert(title, when)),
+        Overlay::ReminderAlert { title, when, .. } => {
+            Some(reminder_alert(title, when.text(&app.time_format())))
+        }
+        Overlay::MissedReminders(missed) => Some(missed_reminders(app, missed)),
         Overlay::Details { .. } | Overlay::QuickAdd(_) => None,
     }
 }
@@ -596,7 +600,7 @@ fn retire_recurrence_confirm(e: &Event) -> Element<'_, Message> {
     dialog(title, body.into(), Some(footer.into()), 420.0)
 }
 
-fn reminder_alert<'a>(title: &'a str, when: &'a str) -> Element<'a, Message> {
+fn reminder_alert(title: &str, when: String) -> Element<'_, Message> {
     let body = column![
         enz_text(title).size(TextSize::Headline),
         enz_text(when)
@@ -650,4 +654,96 @@ pub(crate) fn quick_add_end_time_id() -> iced::advanced::widget::Id {
 #[must_use]
 pub(crate) fn quick_add_title_id() -> iced::advanced::widget::Id {
     iced::advanced::widget::Id::new("calendar.quickadd.title")
+}
+
+const MISSED_ROW_H_PX: f32 = 44.0;
+const MISSED_ROWS_SHOWN: usize = 5;
+
+fn missed_reminders<'a>(
+    app: &'a AppState,
+    missed: &'a [crate::reminders::MissedReminder],
+) -> Element<'a, Message> {
+    let format = app.time_format();
+    let mut list = column![].spacing(SpaceToken::None.px());
+    for item in missed {
+        let color = app
+            .event(item.key.event_id)
+            .map_or(iced::Color::TRANSPARENT, |event| {
+                event.color(&app.calendars)
+            });
+        let marker = container(
+            Space::new()
+                .width(Length::Fixed(3.0))
+                .height(Length::Fixed(28.0)),
+        )
+        .style(move |_| container::Style {
+            background: Some(color.into()),
+            border: Border {
+                radius: 1.5.into(),
+                ..Border::default()
+            },
+            ..container::Style::default()
+        });
+        let when = item.when(app.today, &format);
+        let label = column![
+            enz_text(item.title.as_str()).size(TextSize::Body),
+            enz_text(when.clone())
+                .size(TextSize::Caption)
+                .tone(TextTone::Muted),
+        ]
+        .spacing(SpaceToken::None.px())
+        .width(Length::Fill);
+        let chevron = enzui_widgets::icon::enz_icon_for_direction(
+            "chevron-right",
+            crate::l10n::localizer().locale().direction(),
+        )
+        .size(14.0)
+        .tint_theme_tone(enzui_widgets::icon::IconTone::Subtle)
+        .into_element();
+        let row_body = row![marker, label, chevron]
+            .mirrored(crate::l10n::rtl())
+            .spacing(SpaceToken::Sm.px())
+            .align_y(Alignment::Center);
+        list = list.push(
+            enz_list_row_surface(row_body, Message::OpenMissedReminder(item.key))
+                .label(format!("{}, {}", item.title, when))
+                .width(Length::Fill),
+        );
+    }
+    let list: Element<'a, Message> = if missed.len() > MISSED_ROWS_SHOWN {
+        enz_scroll_view(list)
+            .height(Length::Fixed(MISSED_ROW_H_PX * MISSED_ROWS_SHOWN as f32))
+            .into()
+    } else {
+        list.into()
+    };
+    let body = column![
+        enz_text(crate::l10n::count(
+            "calendar-missed-reminders-summary",
+            missed.len()
+        ))
+        .size(TextSize::Footnote)
+        .tone(TextTone::Muted),
+        list,
+    ]
+    .spacing(SpaceToken::Sm.px());
+    let footer: Element<'_, Message> = row![
+        Space::new().width(Length::Fill).height(Length::Shrink),
+        enz_button(
+            crate::l10n::tr("Dismiss all"),
+            Message::DismissMissedReminders
+        )
+        .id(iced::advanced::widget::Id::new("calendar-missed-dismiss"))
+        .kind(ButtonKind::Accent)
+        .size(ButtonSize::Md),
+    ]
+    .mirrored(crate::l10n::rtl())
+    .align_y(Alignment::Center)
+    .into();
+    dialog(
+        crate::l10n::tr("Missed reminders"),
+        body.into(),
+        Some(footer),
+        380.0,
+    )
 }

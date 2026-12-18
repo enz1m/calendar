@@ -2,6 +2,7 @@
 
 #![deny(unconditional_recursion)]
 
+mod caldav;
 mod calendar_dialogs;
 mod calendars;
 mod l10n;
@@ -68,33 +69,34 @@ fn main() -> std::process::ExitCode {
 }
 
 fn start() -> std::process::ExitCode {
+    if let Some(result) = caldav::command() {
+        return result;
+    }
     if let Some(result) = reminder_activation::run_if_requested() {
         return result;
     }
     if let Some(result) = package::command() {
         return result;
     }
-    enzui_core::crash_report::CrashReporter::for_app("calendar-app", env!("CARGO_PKG_VERSION"));
+    enzui_core::crash_report::CrashReporter::for_app("enzim-calendar", env!("CARGO_PKG_VERSION"));
 
     #[cfg(feature = "center")]
     {
         use enzui_agent_app::LaunchMode;
         match background::launch_mode() {
-            Ok(LaunchMode::ExportManifest) => return background::export_manifest(),
-            Ok(LaunchMode::Background) => {
-                return match background::run_background() {
-                    Ok(Some(app)) => background::continue_windowless(run_gui(Some(app))),
-                    Ok(None) => std::process::ExitCode::SUCCESS,
-                    Err(error) => {
-                        eprintln!("calendar-app: background mode: {error}");
-                        std::process::ExitCode::FAILURE
-                    }
-                };
-            }
-            Ok(LaunchMode::Gui) => return background::continue_windowless(run_gui(None)),
+            Ok(LaunchMode::ExportManifest) => background::export_manifest(),
+            Ok(LaunchMode::Background) => match background::run_background() {
+                Ok(Some(app)) => background::continue_windowless(run_gui(Some(app))),
+                Ok(None) => std::process::ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("enzim-calendar: background mode: {error}");
+                    std::process::ExitCode::FAILURE
+                }
+            },
+            Ok(LaunchMode::Gui) => background::continue_windowless(run_gui(None)),
             Err(error) => {
-                eprintln!("calendar-app: {error}");
-                return std::process::ExitCode::from(2);
+                eprintln!("enzim-calendar: {error}");
+                std::process::ExitCode::from(2)
             }
         }
     }
@@ -113,7 +115,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
             Ok(background::DesktopClaim::Independent) => {}
             Err(error) => {
                 // A refused handoff must never create another writer.
-                eprintln!("calendar-app: could not reach the running instance: {error}");
+                eprintln!("enzim-calendar: could not reach the running instance: {error}");
                 return std::process::ExitCode::FAILURE;
             }
         }
@@ -128,7 +130,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
         use enzui_widgets::single_instance::{InstanceStart, SingleInstance};
         // A refused launch must not create an independent calendar writer.
         if enzui_core::activation::InboundActivationToken::from_env().is_err() {
-            eprintln!("calendar-app: invalid startup activation token");
+            eprintln!("enzim-calendar: invalid startup activation token");
             return std::process::ExitCode::FAILURE;
         }
         match SingleInstance::start(package::APP_ID) {
@@ -138,7 +140,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
                 launch = Some(intent);
             }
             InstanceStart::Owner(_, _) => {
-                eprintln!("calendar-app: could not establish single-writer ownership");
+                eprintln!("enzim-calendar: could not establish single-writer ownership");
                 return std::process::ExitCode::FAILURE;
             }
         }
@@ -189,7 +191,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("calendar-app: {error}");
+            eprintln!("enzim-calendar: {error}");
             std::process::ExitCode::FAILURE
         }
     }
@@ -244,6 +246,8 @@ struct App {
     pending_export: Option<PendingExport>,
     click_detector: enzui_core::click::ClickDetector,
     notifier: notify::Notifier,
+    // A reminder notification held until the desktop clock format is known.
+    announce_after_settings: bool,
     pending_import_generation: u64,
     pending_import_drop: Option<enzui_widgets::file_drop::FileDrop>,
     import_drop_epoch: u64,

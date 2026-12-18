@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Importar eventos
 calendar-import-failed-cd08cc = Error de importación:{ " " }
 calendar-importing-events-ff644f = Importando eventos
 calendar-invitees-f92989 = Invitados
+calendar-organizer-715a9c = Organizador
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = No se modificó y el guardado está desactivado. Retira ese archivo exacto para conservarlo con un nombre de recuperación y empezar un calendario nuevo.
 calendar-jump-to-date-730282 = Saltar a una fecha
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Conserva al menos un calendario para tus eventos.
@@ -194,7 +195,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = No se pudo 
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = El calendario está ocupado; esperando para exportar…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = La ubicación elegida ya no existe; no se exportó nada.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = El escritorio rechazó una notificación de recordatorio; los recordatorios siguen apareciendo en la app.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = El evento se eliminará de este calendario. Esta acción no se puede deshacer.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = El evento se eliminará de este calendario.
+calendar-undo = Deshacer
+calendar-undo-delete = Deshacer eliminación
+calendar-deletion-undone = Eliminación deshecha
+calendar-undo-conflict = No se pudo deshacer la eliminación porque el evento ha cambiado.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = La regla principal siempre usa tu zona horaria local (del sistema); esto añade una segunda.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = El servicio de notificaciones se reinició; los recordatorios siguen apareciendo en la app.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = No se pudo importar el archivo de calendario seleccionado.
@@ -344,3 +349,21 @@ calendar-imported-series-in-local-time = «{ $safe_title }» se importó en la z
 calendar-background-reminders-reason = Calendario envía los recordatorios de eventos aunque su ventana esté cerrada.
 calendar-background-reminders-status = Esperando recordatorios de eventos
 calendar-editor-invalid-date = Introduce una fecha válida con el formato YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Solo se importó la primera fecha de «{ $safe_title }»: su regla de repetición ({ $arg0 }) no es compatible.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Se importó «{ $safe_title }» con una regla de repetición que no se puede editar aquí; si cambias cómo se repite, la regla se reemplazará.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Este archivo tiene más de 5000 eventos. Se pueden importar como máximo 5000 eventos a la vez; divide el archivo e importa cada parte.
+calendar-missed-reminders-169908 = Recordatorios perdidos
+calendar-yesterday-6d6b1f = Ayer
+calendar-dismiss-all-97fac9 = Descartar todo
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } recordatorio perdido
+   *[other] { $count } recordatorios perdidos
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } recordatorio venció mientras no estabas.
+   *[other] { $count } recordatorios vencieron mientras no estabas.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] y { $count } más
+   *[other] y { $count } más
+    }

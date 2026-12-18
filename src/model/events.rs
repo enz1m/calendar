@@ -11,6 +11,7 @@ pub(crate) struct Event {
     pub notes: String,
     pub url: String,
     pub invitees: String,
+    pub organizer: String,
     pub all_day: bool,
     pub date: Date,
     pub end_date: Date,
@@ -25,6 +26,7 @@ pub(crate) struct Event {
     pub color_category: Option<String>,
     pub tz_anchor: TzAnchor,
     pub recurrence_weekdays: Vec<Weekday>,
+    pub recurrence_week_start: Weekday,
     pub recurrence_raw: Option<String>,
     pub uid: Option<String>,
     pub recurrence_id: Option<Date>,
@@ -72,6 +74,7 @@ impl Event {
             notes: String::new(),
             url: String::new(),
             invitees: String::new(),
+            organizer: String::new(),
             all_day: false,
             date,
             end_date: date,
@@ -86,6 +89,7 @@ impl Event {
             color_category: None,
             tz_anchor: TzAnchor::Floating,
             recurrence_weekdays: Vec::new(),
+            recurrence_week_start: Weekday::Monday,
             recurrence_raw: None,
             uid: None,
             recurrence_id: None,
@@ -300,13 +304,19 @@ impl Event {
         }
     }
 
+    pub(crate) fn outside_range(&self, start: Date, end: Date) -> bool {
+        self.recurrence == Recurrence::None
+            && self.series_zone.is_none()
+            && (self.end_date < start || self.date > end)
+    }
+
     pub(crate) fn occurrence_zone_padding(&self) -> i32 {
         if self.series_zone.is_some() { 2 } else { 0 }
     }
 
     #[must_use]
     pub(crate) fn occurrence_starts_intersecting(&self, start: Date, end: Date) -> Vec<Date> {
-        if end < start {
+        if end < start || self.outside_range(start, end) {
             return Vec::new();
         }
         let zone_range = self.occurrence_zone_padding();

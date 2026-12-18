@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Importa eventi
 calendar-import-failed-cd08cc = Importazione non riuscita:{ " " }
 calendar-importing-events-ff644f = Importazione degli eventi
 calendar-invitees-f92989 = Invitati
+calendar-organizer-715a9c = Organizzatore
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Il file è intatto e il salvataggio è disattivato. Archivia quel file esatto con un nome di ripristino per iniziare un nuovo calendario.
 calendar-jump-to-date-730282 = Vai alla data
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Conserva almeno un calendario per i tuoi eventi.
@@ -194,7 +195,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = Impossibile
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = Calendario occupato. In attesa di esportare…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = Il percorso scelto non esiste più. Non è stato esportato nulla.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = Il desktop ha rifiutato una notifica. I promemoria continuano a comparire nell’app.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = L’evento sarà rimosso dal calendario. L’operazione non può essere annullata.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = L’evento sarà rimosso dal calendario.
+calendar-undo = Annulla
+calendar-undo-delete = Annulla eliminazione
+calendar-deletion-undone = Eliminazione annullata
+calendar-undo-conflict = Impossibile annullare l’eliminazione: l’evento è cambiato.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = La scala principale mostra sempre il fuso orario locale del sistema. Questa opzione aggiunge una seconda scala.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = Il servizio di notifica è stato riavviato. I promemoria continuano a comparire nell’app.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = Impossibile importare il file di calendario selezionato.
@@ -338,3 +343,21 @@ calendar-imported-series-in-local-time = «{ $safe_title }» è stato importato 
 calendar-background-reminders-reason = Calendario invia i promemoria degli eventi anche quando la finestra è chiusa.
 calendar-background-reminders-status = In attesa dei promemoria degli eventi
 calendar-editor-invalid-date = Inserisci una data valida nel formato YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Di «{ $safe_title }» è stata importata solo la prima data: la sua regola di ripetizione ({ $arg0 }) non è supportata.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = «{ $safe_title }» importato con una regola di ripetizione che qui non si può modificare. Cambiarne la ripetizione sostituirà la regola.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Questo file contiene più di 5.000 eventi. Si possono importare al massimo 5.000 eventi alla volta: dividi il file e importa ogni parte.
+calendar-missed-reminders-169908 = Promemoria persi
+calendar-yesterday-6d6b1f = Ieri
+calendar-dismiss-all-97fac9 = Ignora tutti
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } promemoria perso
+   *[other] { $count } promemoria persi
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } promemoria è scaduto mentre eri via.
+   *[other] { $count } promemoria sono scaduti mentre eri via.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] e altri { $count }
+   *[other] e altri { $count }
+    }

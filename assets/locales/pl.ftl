@@ -105,6 +105,7 @@ calendar-import-events-c5bd17 = Importuj wydarzenia
 calendar-import-failed-cd08cc = Nie udało się zaimportować:{ " " }
 calendar-importing-events-ff644f = Importowanie wydarzeń
 calendar-invitees-f92989 = Uczestnicy
+calendar-organizer-715a9c = Organizator
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Plik pozostał bez zmian, a zapisywanie jest wyłączone. Odłóż ten plik pod nazwą odzyskiwania, aby utworzyć nowy kalendarz.
 calendar-jump-to-date-730282 = Przejdź do daty
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Zachowaj co najmniej jeden kalendarz na swoje wydarzenia.
@@ -196,7 +197,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = Nie udało 
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = Kalendarz jest zajęty. Oczekiwanie na eksport…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = Wybrane położenie już nie istnieje. Niczego nie wyeksportowano.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = Pulpit odrzucił powiadomienie. Przypomnienia nadal pojawiają się w aplikacji.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Wydarzenie zostanie usunięte z tego kalendarza. Tej czynności nie można cofnąć.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Wydarzenie zostanie usunięte z tego kalendarza.
+calendar-undo = Cofnij
+calendar-undo-delete = Cofnij usunięcie
+calendar-deletion-undone = Cofnięto usunięcie
+calendar-undo-conflict = Nie można cofnąć usunięcia — wydarzenie zostało zmienione.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = Główna skala zawsze pokazuje godziny w lokalnej strefie czasowej systemu. To ustawienie dodaje drugą skalę.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = Usługa powiadomień uruchomiła się ponownie. Przypomnienia nadal pojawiają się w aplikacji.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = Nie udało się zaimportować wybranego pliku kalendarza.
@@ -364,3 +369,27 @@ calendar-imported-series-in-local-time = Zaimportowano „{ $safe_title }” w s
 calendar-background-reminders-reason = Kalendarz dostarcza przypomnienia o wydarzeniach, nawet gdy jego okno jest zamknięte.
 calendar-background-reminders-status = Oczekuje na przypomnienia o wydarzeniach
 calendar-editor-invalid-date = Wprowadź prawidłową datę w formacie YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Zaimportowano tylko pierwszą datę „{ $safe_title }”: reguła powtarzania ({ $arg0 }) nie jest obsługiwana.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Zaimportowano „{ $safe_title }” z regułą powtarzania, której nie można tu edytować. Zmiana sposobu powtarzania zastąpi tę regułę.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Ten plik zawiera ponad 5000 wydarzeń. Naraz można zaimportować najwyżej 5000 wydarzeń, więc podziel plik i zaimportuj każdą część osobno.
+calendar-missed-reminders-169908 = Pominięte przypomnienia
+calendar-yesterday-6d6b1f = Wczoraj
+calendar-dismiss-all-97fac9 = Odrzuć wszystkie
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } pominięte przypomnienie
+    [few] { $count } pominięte przypomnienia
+    [many] { $count } pominiętych przypomnień
+   *[other] { $count } pominiętego przypomnienia
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } przypomnienie przypadło podczas Twojej nieobecności.
+    [few] { $count } przypomnienia przypadły podczas Twojej nieobecności.
+    [many] { $count } przypomnień przypadło podczas Twojej nieobecności.
+   *[other] { $count } przypomnienia przypadło podczas Twojej nieobecności.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] i jeszcze { $count }
+    [few] i jeszcze { $count }
+    [many] i jeszcze { $count }
+   *[other] i jeszcze { $count }
+    }

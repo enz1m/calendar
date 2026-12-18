@@ -8,7 +8,7 @@ use serde::de::{self, DeserializeSeed, Deserializer, SeqAccess, Visitor};
 
 use super::{FiredRec, PersistenceRefusal, SnoozeRec};
 
-pub(super) const MAX_RETAINED_STATE_BYTES: usize = 8 * 1024 * 1024;
+pub(super) const MAX_RETAINED_STATE_BYTES: usize = 64 * 1024 * 1024;
 
 const SENTINEL: &str = "calendar_app_bounded_input_trip";
 
@@ -278,6 +278,7 @@ fn event_bytes(e: &super::EventRec) -> usize {
         + e.notes.len()
         + e.url.len()
         + e.invitees.len()
+        + e.organizer.len()
         + e.date.len()
         + opt(&e.end_date)
         + e.recurrence.len()

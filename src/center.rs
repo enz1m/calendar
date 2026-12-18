@@ -187,7 +187,7 @@ impl App {
         };
         match CenterHost::spawn(provision, metadata(), registry()) {
             Ok(host) => self.center = Some(host),
-            Err(error) => eprintln!("calendar-app: center connector disabled: {error}"),
+            Err(error) => eprintln!("enzim-calendar: center connector disabled: {error}"),
         }
     }
 

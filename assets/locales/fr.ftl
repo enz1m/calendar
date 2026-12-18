@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Importer des évènements
 calendar-import-failed-cd08cc = Échec de l’importation :{ " " }
 calendar-importing-events-ff644f = Importation d’évènements
 calendar-invitees-f92989 = Invités
+calendar-organizer-715a9c = Organisateur
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Le fichier a été conservé et l’enregistrement est désactivé. Mettez ce fichier de côté sous un nom de récupération pour repartir avec un nouveau calendrier.
 calendar-jump-to-date-730282 = Aller à la date
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Conservez au moins un calendrier pour vos évènements.
@@ -194,7 +195,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = Impossible 
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = Calendrier est occupé. Exportation en attente…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = L’emplacement choisi n’existe plus. Aucun évènement n’a été exporté.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = Le bureau a refusé une notification. Les rappels restent visibles dans l’application.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = L’évènement sera supprimé de ce calendrier. Cette action est irréversible.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = L’évènement sera supprimé de ce calendrier.
+calendar-undo = Annuler
+calendar-undo-delete = Annuler la suppression
+calendar-deletion-undone = Suppression annulée
+calendar-undo-conflict = Impossible d’annuler la suppression — l’événement a été modifié.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = L’échelle principale affiche toujours l’heure de votre fuseau local (celui du système). Cette option ajoute une deuxième échelle.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = Le service de notifications a redémarré. Les rappels restent visibles dans l’application.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = Impossible d’importer le fichier de calendrier sélectionné.
@@ -338,3 +343,21 @@ calendar-imported-series-in-local-time = « { $safe_title } » a été importé 
 calendar-background-reminders-reason = Calendrier envoie les rappels d’évènements même lorsque sa fenêtre est fermée.
 calendar-background-reminders-status = En attente des rappels d’évènements
 calendar-editor-invalid-date = Saisissez une date valide au format YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Seule la première date de « { $safe_title } » a été importée : sa règle de répétition ({ $arg0 }) n’est pas prise en charge.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = « { $safe_title } » importé avec une règle de répétition non modifiable ici. Modifier sa répétition remplacera la règle.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Ce fichier contient plus de 5 000 évènements. Au plus 5 000 évènements peuvent être importés à la fois : divisez le fichier et importez chaque partie.
+calendar-missed-reminders-169908 = Rappels manqués
+calendar-yesterday-6d6b1f = Hier
+calendar-dismiss-all-97fac9 = Tout ignorer
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } rappel manqué
+   *[other] { $count } rappels manqués
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } rappel est arrivé à échéance pendant votre absence.
+   *[other] { $count } rappels sont arrivés à échéance pendant votre absence.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] et { $count } autre
+   *[other] et { $count } autres
+    }

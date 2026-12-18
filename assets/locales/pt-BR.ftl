@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Importar eventos
 calendar-import-failed-cd08cc = Falha na importação:{ " " }
 calendar-importing-events-ff644f = Importando eventos
 calendar-invitees-f92989 = Convidados
+calendar-organizer-715a9c = Organizador
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = O arquivo permaneceu intacto e o salvamento está desativado. Guarde esse arquivo com um nome de recuperação para iniciar um calendário novo.
 calendar-jump-to-date-730282 = Ir para a data
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Mantenha pelo menos um calendário para seus eventos.
@@ -194,7 +195,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = Não foi po
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = O calendário está ocupado. Aguardando para exportar…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = O local escolhido não existe mais. Nada foi exportado.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = O sistema recusou uma notificação de lembrete. Os lembretes continuam aparecendo no app.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = O evento será removido deste calendário. Essa ação não pode ser desfeita.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = O evento será removido deste calendário.
+calendar-undo = Desfazer
+calendar-undo-delete = Desfazer exclusão
+calendar-deletion-undone = Exclusão desfeita
+calendar-undo-conflict = Não foi possível desfazer a exclusão — o evento foi alterado.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = A régua principal sempre exibe o fuso horário local do sistema. Esta opção adiciona um segundo fuso.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = O serviço de notificações foi reiniciado. Os lembretes continuam aparecendo no app.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = Não foi possível importar o arquivo de calendário selecionado.
@@ -338,3 +343,21 @@ calendar-imported-series-in-local-time = “{ $safe_title }” foi importado no 
 calendar-background-reminders-reason = O Calendário entrega lembretes de eventos mesmo com a janela fechada.
 calendar-background-reminders-status = Aguardando lembretes de eventos
 calendar-editor-invalid-date = Digite uma data válida no formato YYYY-MM-DD.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Apenas a primeira data de “{ $safe_title }” foi importada: a regra de repetição ({ $arg0 }) não é compatível.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = “{ $safe_title }” foi importado com uma regra de repetição que não pode ser editada aqui. Mudar a repetição substituirá a regra.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Este arquivo tem mais de 5.000 eventos. É possível importar no máximo 5.000 eventos por vez; divida o arquivo e importe cada parte.
+calendar-missed-reminders-169908 = Lembretes perdidos
+calendar-yesterday-6d6b1f = Ontem
+calendar-dismiss-all-97fac9 = Dispensar todos
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } lembrete perdido
+   *[other] { $count } lembretes perdidos
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } lembrete venceu enquanto você estava fora.
+   *[other] { $count } lembretes venceram enquanto você estava fora.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] e mais { $count }
+   *[other] e mais { $count }
+    }

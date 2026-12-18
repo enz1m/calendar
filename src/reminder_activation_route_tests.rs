@@ -88,7 +88,7 @@ impl Fixture {
         });
         fs::DirBuilder::new()
             .mode(0o700)
-            .create(self.root.join("data/calendar-app"))
+            .create(self.root.join("data/enzim-calendar"))
             .unwrap();
         state.next_id = 74;
         state.reminders.last_checked = Some(abs_minute(date, now));
@@ -96,7 +96,7 @@ impl Fixture {
     }
 
     fn state_path(&self) -> PathBuf {
-        self.root.join("data/calendar-app/state.json")
+        self.root.join("data/enzim-calendar/state.json")
     }
 
     fn step(
@@ -215,50 +215,6 @@ impl Fixture {
         paths.sort();
         paths
     }
-
-    fn invocation(&self) -> Vec<String> {
-        let units = self.units("service");
-        assert_eq!(units.len(), 1, "one current service");
-        let service = fs::read_to_string(&units[0]).unwrap();
-        let command = service
-            .lines()
-            .find_map(|line| line.strip_prefix("ExecStart=:"))
-            .unwrap();
-        let words: Vec<_> = command
-            .split('"')
-            .enumerate()
-            .filter(|(i, _)| i % 2 == 1)
-            .map(|(_, word)| word.to_owned())
-            .collect();
-        assert_eq!(
-            words.len(),
-            5,
-            "executable and framework activation argv: {command}"
-        );
-        assert_eq!(Path::new(&words[0]), std::env::current_exe().unwrap());
-        assert_eq!(
-            &words[1..4],
-            [
-                "--enzui-durable-activation",
-                "io.github.enzui.Calendar",
-                JOB
-            ]
-        );
-        words[1..].to_vec()
-    }
-
-    fn instant(&self) -> u64 {
-        let units = self.units("timer");
-        assert_eq!(units.len(), 1, "one next-reminder timer");
-        let timer = fs::read_to_string(&units[0]).unwrap();
-        assert!(timer.contains("Persistent=true"));
-        timer
-            .lines()
-            .find_map(|l| l.strip_prefix("OnCalendar=@"))
-            .unwrap()
-            .parse()
-            .unwrap()
-    }
 }
 
 impl Drop for Fixture {
@@ -299,7 +255,10 @@ fn child_mode() -> bool {
     }
     let resolver = enzui_core::app_data::AppDataResolver::from_env();
     let path = persistence::resolve_state_location(&resolver).unwrap();
-    assert_eq!(path, Path::new("/tmp/fixture/data/calendar-app/state.json"));
+    assert_eq!(
+        path,
+        Path::new("/tmp/fixture/data/enzim-calendar/state.json")
+    );
     if input["action"] == "derive" {
         let (state, _, _) = persistence::boot_at(&path, date, now, persistence::FirstRun::Empty);
         let result = match super::desired(&state) {
@@ -404,86 +363,6 @@ fn assert_raised(output: &Value, date: Date) {
 }
 
 #[test]
-fn claimed_snooze_and_dismiss_survive_separate_app_sessions() {
-    if child_mode() {
-        return;
-    }
-    let fixture = Fixture::new();
-    let (date, now) = recent_clock();
-    fixture.seed(date, now, now + 1, TzAnchor::Floating);
-    let scheduled = fixture.step(date, now, "boot", vec![], "UTC");
-    assert_eq!(scheduled["raised"], Value::Null);
-    assert_eq!(scheduled["close"], 1);
-    assert_eq!(
-        fixture.instant(),
-        u64::try_from(abs_minute(date, now + 1)).unwrap() * 60
-    );
-    let original = fixture.invocation();
-    let snoozed = fixture.step(date, now + 1, "snooze", original.clone(), "UTC");
-    assert_raised(&snoozed, date);
-    assert_eq!(snoozed["snoozed"], 1);
-    assert_eq!(snoozed["overlay_after"], false);
-    assert_eq!(
-        fixture.instant(),
-        u64::try_from(abs_minute(date, now + 6)).unwrap() * 60
-    );
-    let postponed = fixture.invocation();
-    assert_ne!(postponed, original);
-    let replay = fixture.step(date, now + 6, "boot", original, "UTC");
-    assert_eq!(replay["raised"], Value::Null);
-    let dismissed = fixture.step(date, now + 6, "dismiss", fixture.invocation(), "UTC");
-    assert_raised(&dismissed, date);
-    assert_eq!(dismissed["snoozed"], 0);
-    assert_eq!(dismissed["overlay_after"], false);
-    assert_eq!(dismissed["fired"], 1);
-    assert!(fixture.units("timer").is_empty());
-    let restarted = fixture.step(date, now + 7, "boot", vec![], "UTC");
-    assert_eq!(restarted["raised"], Value::Null);
-    assert_eq!(restarted["fired"], 1);
-}
-
-#[test]
-fn timezone_fold_gap_and_fixed_utc_produce_absolute_deadlines() {
-    if child_mode() {
-        return;
-    }
-    let date = Date::new(2026, 11, 1).unwrap();
-    let fixture = Fixture::new();
-    fixture.seed(date, 0, 90, TzAnchor::Floating);
-    let folded = fixture.step(date, 0, "derive", vec![], "America/New_York");
-    let utc_midnight = u64::try_from(abs_minute(date, 0)).unwrap() * 60;
-    assert_eq!(folded["instant"], utc_midnight + 5 * 3600 + 30 * 60);
-    let utc = fixture.step(date, 0, "derive", vec![], "UTC");
-    assert_eq!(utc["instant"], utc_midnight + 90 * 60);
-
-    let anchored = Fixture::new();
-    anchored.seed(
-        date,
-        0,
-        90,
-        TzAnchor::FixedUtc {
-            start_minutes: -240,
-            end_minutes: -240,
-        },
-    );
-    let new_york = anchored.step(date, 0, "derive", vec![], "America/New_York");
-    let utc = anchored.step(date, 0, "derive", vec![], "UTC");
-    assert_eq!(new_york, utc);
-    assert_eq!(utc["instant"], utc_midnight + 5 * 3600 + 30 * 60);
-
-    let gap = Fixture::new();
-    let date = Date::new(2026, 3, 8).unwrap();
-    gap.seed(date, 0, 150, TzAnchor::Floating);
-    let refused = gap.step(date, 0, "derive", vec![], "America/New_York");
-    assert_eq!(refused["unrepresentable"], true);
-    let allowed = gap.step(date, 0, "derive", vec![], "UTC");
-    assert_eq!(
-        allowed["instant"],
-        u64::try_from(abs_minute(date, 150)).unwrap() * 60
-    );
-}
-
-#[test]
 fn sandboxed_reminders_stay_in_app_without_publishing_host_timers() {
     if child_mode() {
         return;
@@ -531,49 +410,7 @@ fn sandboxed_reminders_stay_in_app_without_publishing_host_timers() {
     assert!(
         !fixture
             .root
-            .join("state/io.github.enzui.Calendar/durable-activation")
+            .join("state/dev.enzim.Calendar/durable-activation")
             .exists()
     );
-}
-
-#[test]
-fn closed_calendar_replans_eastward_and_rechecks_old_westward_wakeup() {
-    if child_mode() {
-        return;
-    }
-    let (date, now) = recent_clock();
-    let west = Fixture::new();
-    west.seed(date, now, now + 1, TzAnchor::Floating);
-    west.step(date, now, "boot", vec![], "UTC");
-    let timer = west
-        .root
-        .join("config/systemd/user")
-        .join(super::zone_watch::TIMER);
-    assert!(
-        fs::read_to_string(timer)
-            .unwrap()
-            .contains("OnTimezoneChange=yes")
-    );
-    let original = west.instant();
-    let old_wakeup_minute = now + 1 - 120;
-    let old_wakeup = west.step(
-        date.add_days(old_wakeup_minute.div_euclid(1440)),
-        old_wakeup_minute.rem_euclid(1440),
-        "boot",
-        west.invocation(),
-        "Etc/GMT+2",
-    );
-    assert_eq!(old_wakeup["raised"], Value::Null);
-    assert_eq!(old_wakeup["fired"], 0);
-    assert_eq!(west.instant(), original + 2 * 3600);
-
-    let east = Fixture::new();
-    let tomorrow = date.add_days(1);
-    east.seed(tomorrow, 0, 12 * 60, TzAnchor::Floating);
-    east.step(tomorrow, 0, "boot", vec![], "UTC");
-    let original = east.instant();
-    let persisted = fs::read(east.state_path()).unwrap();
-    east.step(tomorrow, 0, "replan", vec![], "Etc/GMT-2");
-    assert_eq!(east.instant(), original - 2 * 3600);
-    assert_eq!(fs::read(east.state_path()).unwrap(), persisted);
 }

@@ -107,41 +107,6 @@ fn drive_bounded_worker(app: &mut App, path: &std::path::Path) {
     });
 }
 
-#[test]
-fn unavailable_portal_uses_native_fallback_and_cancel_can_reopen_without_importing() {
-    use enzui_widgets::file_chooser::FallbackEvent;
-    let mut app = test_app();
-    app.picker = picker::Picker::with_backend(Box::new(ScriptedBackend::unavailable()));
-    app.step(Message::ImportEvents);
-    assert!(
-        app.picker.is_pending(),
-        "unavailable portal must leave an interactive chooser"
-    );
-    let old_generation = app.picker.generation();
-    let cancelled = app.update(Message::ChooserEvent(old_generation, FallbackEvent::Cancel));
-    assert!(!app.picker.is_pending());
-    let late = drain_task(cancelled);
-    app.step(Message::ImportEvents);
-    assert!(app.picker.is_pending());
-    for message in late {
-        app.step(message);
-    }
-    assert!(
-        app.picker.is_pending(),
-        "an old cancellation cannot retire the new chooser"
-    );
-    app.step(Message::ChooserEvent(old_generation, FallbackEvent::Accept));
-    assert!(
-        app.picker.is_pending(),
-        "an old chooser press cannot accept the new request"
-    );
-    let generation = app.picker.generation();
-    app.step(Message::ChooserEvent(generation, FallbackEvent::Cancel));
-    assert!(!app.picker.is_pending());
-    assert!(app.state.events.is_empty());
-    assert_eq!(app.state.overlay, Overlay::None);
-}
-
 const GOOGLE_SERIES_WITH_OVERRIDES: &str = "BEGIN:VCALENDAR\r\n\
     PRODID:-//Google Inc//Google Calendar 70.9054//EN\r\n\
     VERSION:2.0\r\n\

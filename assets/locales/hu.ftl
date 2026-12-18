@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Események importálása
 calendar-import-failed-cd08cc = Sikertelen importálás:{ " " }
 calendar-importing-events-ff644f = Események importálása folyamatban
 calendar-invitees-f92989 = Meghívottak
+calendar-organizer-715a9c = Szervező
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = A fájl változatlan maradt, a mentés ki van kapcsolva. Az új naptár indításához tegye félre ezt a fájlt helyreállítási néven.
 calendar-jump-to-date-730282 = Ugrás dátumra
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Tartson meg legalább egy naptárt az eseményeihez.
@@ -194,7 +195,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = A naptár n
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = A naptár foglalt. Várakozás az exportálásra…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = A kiválasztott hely már nem létezik. Semmi sem lett exportálva.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = Az asztali környezet elutasította az emlékeztető értesítését. Az emlékeztetők továbbra is megjelennek az alkalmazásban.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Az esemény törlődik ebből a naptárból. A művelet nem vonható vissza.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = Az esemény törlődik ebből a naptárból.
+calendar-undo = Visszavonás
+calendar-undo-delete = Törlés visszavonása
+calendar-deletion-undone = Törlés visszavonva
+calendar-undo-conflict = A törlés nem vonható vissza, mert az esemény megváltozott.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = A fő időskála mindig a helyi (rendszer-) időzónát mutatja. Itt adhat hozzá egy másodikat.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = Az értesítési szolgáltatás újraindult. Az emlékeztetők továbbra is megjelennek az alkalmazásban.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = A kijelölt naptárfájl nem importálható.
@@ -338,3 +343,21 @@ calendar-imported-series-in-local-time = „{ $safe_title }” a számítógép 
 calendar-background-reminders-reason = A Naptár akkor is kézbesíti az eseményemlékeztetőket, ha az ablaka be van zárva.
 calendar-background-reminders-status = Eseményemlékeztetőkre vár
 calendar-editor-invalid-date = Érvényes dátumot adj meg YYYY-MM-DD formátumban.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = A(z) „{ $safe_title }” eseménynek csak az első dátuma lett importálva: az ismétlődési szabálya ({ $arg0 }) nem támogatott.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Esemény importálva: „{ $safe_title }”. Az ismétlődési szabálya itt nem szerkeszthető; az ismétlődés módosítása lecseréli a szabályt.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = A fájl több mint 5000 eseményt tartalmaz. Egyszerre legfeljebb 5000 esemény importálható, ezért ossza fel a fájlt, és importálja a részeket egyenként.
+calendar-missed-reminders-169908 = Elmulasztott emlékeztetők
+calendar-yesterday-6d6b1f = Tegnap
+calendar-dismiss-all-97fac9 = Összes elvetése
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } elmulasztott emlékeztető
+   *[other] { $count } elmulasztott emlékeztető
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } emlékeztető vált esedékessé, amíg távol volt.
+   *[other] { $count } emlékeztető vált esedékessé, amíg távol volt.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] és még { $count }
+   *[other] és még { $count }
+    }

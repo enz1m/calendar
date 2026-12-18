@@ -1,15 +1,16 @@
 {
-  "app-id": "io.github.enzui.Calendar",
+  "app-id": "dev.enzim.Calendar",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
-  "runtime-version": "25.08",
+  "runtime-version": "26.08",
   "sdk": "org.freedesktop.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "calendar-app",
+  "command": "enzim-calendar",
   "finish-args": [
     "--socket=wayland",
+    "--talk-name=org.a11y.Bus",
     "--device=dri",
     "--talk-name=org.freedesktop.Notifications"
   ],
@@ -21,12 +22,12 @@
       "name": "calendar",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin calendar-app",
-        "install -Dm755 target/release/calendar-app /app/bin/calendar-app",
-        "install -Dm644 assets/io.github.enzui.Calendar.desktop /app/share/applications/io.github.enzui.Calendar.desktop",
-        "install -Dm644 packaging/flatpak/io.github.enzui.Calendar.metainfo.xml /app/share/metainfo/io.github.enzui.Calendar.metainfo.xml",
-        "install -Dm644 assets/io.github.enzui.Calendar.svg /app/share/icons/hicolor/scalable/apps/io.github.enzui.Calendar.svg",
-        "install -Dm644 LICENSE /app/share/licenses/io.github.enzui.Calendar/LICENSE"
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin enzim-calendar",
+        "install -Dm755 target/release/enzim-calendar /app/bin/enzim-calendar",
+        "install -Dm644 assets/dev.enzim.Calendar.desktop /app/share/applications/dev.enzim.Calendar.desktop",
+        "install -Dm644 packaging/flatpak/dev.enzim.Calendar.metainfo.xml /app/share/metainfo/dev.enzim.Calendar.metainfo.xml",
+        "install -Dm644 assets/dev.enzim.Calendar.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calendar.svg",
+        "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Calendar/LICENSE"
       ],
       "sources": [
         {
@@ -37,8 +38,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.12/calendar-cargo-vendor-0.1.12.tar.xz",
-          "sha256": "bc6b31a744768eaacca47ead322b5505305a50fc2370eafc7ac3091d26a3b6d6",
+          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.21/calendar-cargo-vendor-0.1.21.tar.xz",
+          "sha256": "14b9469a46d0bc641706b9ac3ae0313dcd0f844eea3e7cc63f6d41970153a2fa",
           "strip-components": 1
         },
         {

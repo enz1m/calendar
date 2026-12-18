@@ -10,6 +10,7 @@ pub(super) struct ParsedRrule {
     pub(super) count: Option<u32>,
     pub(super) interval: u32,
     pub(super) weekdays: Vec<Weekday>,
+    pub(super) week_start: Weekday,
     pub(super) unsupported: Vec<String>,
 }
 
@@ -44,6 +45,7 @@ pub(super) fn parse_rrule(value: &str) -> ParsedRrule {
     let mut count = None;
     let mut interval = 1u32;
     let mut byday: Option<Vec<String>> = None;
+    let mut week_start = Weekday::Monday;
     let mut unsupported: Vec<String> = Vec::new();
     let mut schedule_altering = false;
     for part in value.split(';') {
@@ -72,9 +74,9 @@ pub(super) fn parse_rrule(value: &str) -> ParsedRrule {
         } else if key.eq_ignore_ascii_case("BYDAY") {
             byday = Some(val.split(',').map(|t| t.trim().to_owned()).collect());
         } else if key.eq_ignore_ascii_case("WKST") {
-            // Non-Monday WKST changes BYDAY interval alignment and must remain an unsupported raw
-            // rule.
-            if !val.eq_ignore_ascii_case("MO") {
+            if let Some((None, day)) = parse_byday_token(val) {
+                week_start = day;
+            } else {
                 unsupported.push("WKST".to_owned());
                 schedule_altering = true;
             }
@@ -123,6 +125,7 @@ pub(super) fn parse_rrule(value: &str) -> ParsedRrule {
         count,
         interval,
         weekdays,
+        week_start,
         unsupported,
     }
 }

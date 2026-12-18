@@ -224,7 +224,7 @@ impl PendingSave {
         let authority = Arc::clone(authority);
         let byte_limit = self.backend.raw_byte_limit();
         let result = queue.execute_result(&self.ticket, || {
-            let text = serialize_pretty_classified(&self.doc)?;
+            let text = serialize_classified(&self.doc)?;
             let body_bytes = u64::try_from(text.len())
                 .map_err(|_| PersistError::serialization("serialized calendar length overflow"))?;
             if body_bytes

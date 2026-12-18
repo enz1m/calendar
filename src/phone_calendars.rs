@@ -1,5 +1,5 @@
 //! The phone's calendars (on an enzimOS phone): the calendars synced from servers and Android
-//! apps' own, through the phone services (`org.enzim.Phone1.Calendars`, iCalendar both ways). They
+//! apps' own, through the phone services (`dev.enzim.Phone1.Calendars`, iCalendar both ways). They
 //! show in their own sections beside Calendar's calendars and are edited like them; they are not
 //! saved in Calendar's file, and their reminders come from the phone (not from Calendar).
 //!
@@ -22,9 +22,9 @@ use crate::state::AppState;
 const PREFIX: &str = "phone:";
 /// Phone events' ids here: this plus the Android id (far above Calendar's own ids)
 const ID_BASE: u64 = 1 << 52;
-const DEST: &str = "org.enzim.Phone";
-const PATH: &str = "/org/enzim/Phone";
-const IFACE: &str = "org.enzim.Phone1.Calendars";
+const DEST: &str = "dev.enzim.Phone1";
+const PATH: &str = "/dev/enzim/Phone1";
+const IFACE: &str = "dev.enzim.Phone1.Calendars";
 /// How often the phone's calendars are read again while Calendar runs
 pub(crate) const REFRESH: Duration = Duration::from_secs(120);
 
@@ -152,7 +152,7 @@ impl Mirror {
             }
             PhoneMsg::Loaded(Err(e)) => {
                 self.busy = false;
-                eprintln!("calendar-app: phone calendars: {e}");
+                eprintln!("enzim-calendar: phone calendars: {e}");
                 Task::none()
             }
             PhoneMsg::Loaded(Ok(l)) => {
@@ -167,7 +167,7 @@ impl Mirror {
             PhoneMsg::Pushed(r) => {
                 self.busy = false;
                 if let Err(e) = r {
-                    eprintln!("calendar-app: phone calendars: {e}");
+                    eprintln!("enzim-calendar: phone calendars: {e}");
                     s.publish_toast("The phone didn't take the change", ToastTone::Warning);
                 }
                 // changes made meanwhile, else the phone's copy again

@@ -42,6 +42,7 @@
   "URL": "calendar-url-e7a241",
   "Add URL": "calendar-add-url-889376",
   "Invitees": "calendar-invitees-f92989",
+  "Organizer": "calendar-organizer-715a9c",
   "Add Invitees (comma-separated)": "calendar-add-invitees-comma-separated-5c1a4c",
   "Notes": "calendar-notes-8a7525",
   "Add Notes…": "calendar-add-notes-6f7a51",
@@ -194,7 +195,11 @@
   "Edit Event": "calendar-edit-event-980579",
   "Calendar default colour": "calendar-calendar-default-colour-7958c8",
   "Delete this event?": "calendar-delete-this-event-e31196",
-  "The event will be removed from this calendar. This cannot be undone.": "calendar-the-event-will-be-removed-from-this-calendar-this--8706d8",
+  "The event will be removed from this calendar.": "calendar-the-event-will-be-removed-from-this-calendar-this--8706d8",
+  "Undo": "calendar-undo",
+  "Undo delete": "calendar-undo-delete",
+  "Deletion undone": "calendar-deletion-undone",
+  "Couldn’t undo deletion — the event has changed.": "calendar-undo-conflict",
   "New Event here": "calendar-new-event-here-223931",
   "Open this day": "calendar-open-this-day-29c586",
   "Jump to date": "calendar-jump-to-date-730282",
@@ -287,5 +292,11 @@
   "Imported \"{safe_title}\" in this computer's time zone. Its own time zone \"{safe_zone}\" changes clocks on different dates, so occurrences near those changes may be an hour off.": "calendar-imported-series-in-local-time",
   "Calendar delivers event reminders while its window is closed.": "calendar-background-reminders-reason",
   "Waiting for event reminders": "calendar-background-reminders-status",
-  "Enter a valid date in YYYY-MM-DD format.": "calendar-editor-invalid-date"
+  "Enter a valid date in YYYY-MM-DD format.": "calendar-editor-invalid-date",
+  "Imported only the first date of \"{safe_title}\": its repeat rule ({arg0}) is not supported.": "calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a",
+  "Imported \"{safe_title}\" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.": "calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86",
+  "This file has more than 5,000 events. Up to 5,000 events can be imported at once, so split the file and import each part.": "calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3",
+  "Missed reminders": "calendar-missed-reminders-169908",
+  "Dismiss all": "calendar-dismiss-all-97fac9",
+  "Yesterday": "calendar-yesterday-6d6b1f"
 }

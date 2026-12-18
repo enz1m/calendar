@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <component type="desktop-application">
-  <id>io.github.enzui.Calendar</id>
+  <id>dev.enzim.Calendar</id>
   <name>Calendar</name>
   <summary>Manage events and reminders</summary>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
-  <developer id="io.github.enz1m">
+  <developer id="dev.enzim">
     <name>enzUI contributors</name>
   </developer>
-  <launchable type="desktop-id">io.github.enzui.Calendar.desktop</launchable>
+  <launchable type="desktop-id">dev.enzim.Calendar.desktop</launchable>
   <content_rating type="oars-1.1" />
   <description>
     <p>Browse calendars by day, week, month, or year. Create events, import calendar files, and receive reminders while Calendar is open.</p>
@@ -21,6 +21,30 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.22" date="2026-12-16"><description><p>Screen readers can now see and read the app. The app now uses the 26.08 Freedesktop runtime.</p></description></release>
+    <release version="0.1.21" date="2026-12-16"><description><p>The app command is now enzim-calendar, and integration with the desktop uses the dev.enzim service names.</p></description></release>
+    <release version="0.1.20" date="2026-12-15"><description><p>The app ID is now dev.enzim.Calendar.</p></description></release>
+    <release version="0.1.19" date="2026-12-12">
+      <description><p>Calendar can sync one CalDAV calendar on demand from the command line, shows each event's organizer and keeps reminders on time across time zone changes. Month and week views with many events open faster.</p></description>
+    </release>
+    <release version="0.1.18" date="2026-12-12">
+      <description><p>Scrolling long lists reuses the rows already on screen, software rendering skips hidden work, and keyboard focus stays visible on selected rows and highlighted cards.</p></description>
+    </release>
+    <release version="0.1.17" date="2026-12-12">
+      <description><p>Opens faster and uses less memory.</p></description>
+    </release>
+    <release version="0.1.16" date="2026-12-10">
+      <description><p>Interface and accessibility improvements.</p></description>
+    </release>
+    <release version="0.1.15" date="2026-12-09">
+      <description><p>Missed reminders are grouped when several arrive together, and reminder times follow the desktop clock format. Moving a series preserves the dates of weekly repeats.</p></description>
+    </release>
+    <release version="0.1.14" date="2026-12-07">
+      <description><p>Large calendars save reliably, and repeating events keep the right days when moved or set to a weekday of the month. Every missed reminder is shown, and an import that reaches the event limit says so clearly.</p></description>
+    </release>
+    <release version="0.1.13" date="2026-12-06">
+      <description><p>Undo restores deleted events and occurrences without overwriting later changes.</p></description>
+    </release>
     <release version="0.1.12" date="2026-12-02">
       <description><p>The Flatpak follows your system theme.</p></description>
     </release>

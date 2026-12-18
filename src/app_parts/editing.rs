@@ -257,6 +257,41 @@ pub(super) fn apply_edit_to_this_occurrence(
     state.events.push(draft);
 }
 
+fn shift_byday_with_move(draft: &mut Event, original: &Event, delta: i32) {
+    let shift = usize::try_from(delta.rem_euclid(7)).unwrap_or(0);
+    if shift == 0
+        || draft.recurrence != model::Recurrence::Weekly
+        || draft.recurrence_weekdays.is_empty()
+        || draft.recurrence_weekdays != original.recurrence_weekdays
+    {
+        return;
+    }
+    for weekday in &mut draft.recurrence_weekdays {
+        *weekday = Weekday::from_index((weekday.index() + shift) % 7);
+    }
+    // Rotate the week boundary with BYDAY to preserve the same active weeks.
+    if draft.recurrence_interval > 1 {
+        draft.recurrence_week_start =
+            Weekday::from_index((original.recurrence_week_start.index() + shift) % 7);
+    }
+}
+
+// A retained monthly BYDAY rule follows a series move the same way: 2TU moved a day later becomes
+// 2WE.
+fn shift_raw_byday_with_move(draft: &mut Event, original: &Event, delta: i32) {
+    if draft.recurrence_raw != original.recurrence_raw
+        || !matches!(
+            crate::recurrence::monthly_shape(original),
+            crate::recurrence::Shape::MonthlyByDay(_)
+        )
+    {
+        return;
+    }
+    if let Some(raw) = &draft.recurrence_raw {
+        draft.recurrence_raw = Some(crate::recurrence::shift_byday_rule(raw, delta));
+    }
+}
+
 pub(super) fn apply_edit_to_following_occurrences(
     state: &mut AppState,
     pending: &PendingRecurrenceChoice,
@@ -289,6 +324,8 @@ pub(super) fn apply_edit_to_following_occurrences(
         draft.recurrence_count = None;
         draft.exceptions.clear();
     } else {
+        shift_byday_with_move(&mut draft, &original, delta);
+        shift_raw_byday_with_move(&mut draft, &original, delta);
         // A split series carries only future exception dates, translated with the edited
         // occurrence.
         draft.exceptions = original
@@ -340,6 +377,8 @@ pub(super) fn apply_edit_to_all_occurrences(
         draft.recurrence_count = None;
         draft.exceptions.clear();
     } else {
+        shift_byday_with_move(&mut draft, &original, delta);
+        shift_raw_byday_with_move(&mut draft, &original, delta);
         if draft.recurrence_until == original.recurrence_until {
             draft.recurrence_until = original.recurrence_until.map(|date| date.add_days(delta));
         }

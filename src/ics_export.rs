@@ -8,7 +8,7 @@ use crate::model::{Event, MINUTES_PER_DAY, Recurrence};
 
 pub(crate) const SUGGESTED_FILENAME: &str = "calendar.ics";
 
-const PRODID: &str = "-//enzUI//calendar-app//EN";
+const PRODID: &str = "-//enzUI//enzim-calendar//EN";
 
 fn serialize_events<'a>(
     events: impl Iterator<Item = &'a Event>,
@@ -240,6 +240,9 @@ fn write_vevent(
             });
         }
     }
+    if crate::ics_safety::safe_cal_address(&e.organizer) {
+        lines.push(format!("ORGANIZER:mailto:{}", e.organizer));
+    }
     let mut bad_attendee = false;
     for who in e
         .invitees
@@ -338,7 +341,11 @@ fn write_valarm(lines: &mut Vec<String>, e: &Event, minutes: i32) {
     lines.push("ACTION:DISPLAY".to_owned());
     lines.push(format!("DESCRIPTION:{description}"));
     // Alert lead times are negative durations relative to START.
-    lines.push(format!("TRIGGER;RELATED=START:-PT{}M", minutes.max(0)));
+    let sign = if minutes < 0 { "" } else { "-" };
+    lines.push(format!(
+        "TRIGGER;RELATED=START:{sign}PT{}M",
+        minutes.unsigned_abs()
+    ));
     lines.push("END:VALARM".to_owned());
 }
 
@@ -384,6 +391,9 @@ fn rrule_line(e: &Event, occurrence_minute: Option<i32>) -> Option<String> {
             .join(",");
         let _ = write!(rule, ";BYDAY={codes}");
     }
+    if e.recurrence == Recurrence::Weekly && e.recurrence_week_start != Weekday::Monday {
+        let _ = write!(rule, ";WKST={}", byday_code(e.recurrence_week_start));
+    }
     // UNTIL takes precedence over COUNT if both are present in recovered data.
     if let Some(until) = e.recurrence_until {
         let value = e.source_start_utc(until).map_or_else(
@@ -393,7 +403,7 @@ fn rrule_line(e: &Event, occurrence_minute: Option<i32>) -> Option<String> {
                 fmt_datetime(date, minute, true)
             },
         );
-        let _ = write!(rule, ";UNTIL={}", value);
+        let _ = write!(rule, ";UNTIL={value}");
     } else if let Some(count) = e.recurrence_count {
         let _ = write!(rule, ";COUNT={}", count.max(1));
     }
@@ -436,7 +446,7 @@ fn escape_text(value: &str) -> String {
     out
 }
 
-fn fold_line(line: &str) -> String {
+pub(crate) fn fold_line(line: &str) -> String {
     // The RFC 5545 folded-line byte limit includes the continuation space.
     const LIMIT: usize = 75;
     if line.len() <= LIMIT {

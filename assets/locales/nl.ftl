@@ -103,6 +103,7 @@ calendar-import-events-c5bd17 = Afspraken importeren
 calendar-import-failed-cd08cc = Importeren mislukt:{ " " }
 calendar-importing-events-ff644f = Afspraken importeren
 calendar-invitees-f92989 = Genodigden
+calendar-organizer-715a9c = Organisator
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = Het bestand is ongewijzigd gebleven en opslaan is uitgeschakeld. Zet precies dat bestand onder een herstelnaam apart en begin met een nieuwe agenda.
 calendar-jump-to-date-730282 = Naar datum gaan
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Behoud ten minste één agenda voor uw afspraken.
@@ -194,7 +195,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = Kon de agen
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = De agenda is bezig. Wachten om te exporteren…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = De gekozen locatie bestaat niet meer. Er is niets geëxporteerd.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = De desktop heeft een herinneringsmelding geweigerd. Herinneringen blijven zichtbaar in de app.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = De afspraak wordt uit deze agenda verwijderd. Dit kan niet ongedaan worden gemaakt.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = De afspraak wordt uit deze agenda verwijderd.
+calendar-undo = Ongedaan maken
+calendar-undo-delete = Verwijderen ongedaan maken
+calendar-deletion-undone = Verwijderen ongedaan gemaakt
+calendar-undo-conflict = Verwijderen kan niet ongedaan worden gemaakt — de afspraak is gewijzigd.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = De hoofdtijdschaal toont altijd uw lokale systeemtijd. Hiermee voegt u een tweede tijdschaal toe.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = De meldingsdienst is opnieuw gestart. Herinneringen blijven zichtbaar in de app.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = Kon het geselecteerde agendabestand niet importeren.
@@ -338,3 +343,21 @@ calendar-imported-series-in-local-time = ‘{ $safe_title }’ is geïmporteerd 
 calendar-background-reminders-reason = Agenda geeft herinneringen voor afspraken, ook als het venster gesloten is.
 calendar-background-reminders-status = Wacht op afspraakherinneringen
 calendar-editor-invalid-date = Voer een geldige datum in de notatie YYYY-MM-DD in.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Alleen de eerste datum van ‘{ $safe_title }’ is geïmporteerd: de herhaalregel ({ $arg0 }) wordt niet ondersteund.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = ‘{ $safe_title }’ geïmporteerd met een herhaalregel die hier niet kan worden bewerkt. Als u de herhaling wijzigt, wordt de regel vervangen.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = Dit bestand bevat meer dan 5.000 afspraken. Er kunnen maximaal 5.000 afspraken tegelijk worden geïmporteerd. Splits het bestand en importeer elk deel apart.
+calendar-missed-reminders-169908 = Gemiste herinneringen
+calendar-yesterday-6d6b1f = Gisteren
+calendar-dismiss-all-97fac9 = Alles sluiten
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } gemiste herinnering
+   *[other] { $count } gemiste herinneringen
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } herinnering ging af terwijl u weg was.
+   *[other] { $count } herinneringen gingen af terwijl u weg was.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] en nog { $count }
+   *[other] en nog { $count }
+    }

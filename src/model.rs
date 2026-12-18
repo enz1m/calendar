@@ -160,7 +160,8 @@ pub(crate) fn alert_label(alert: Option<i32>) -> String {
         Some(0) => crate::l10n::tr("At time of event"),
         Some(1440) => crate::l10n::tr("1 day before"),
         Some(60) => crate::l10n::tr("1 hour before"),
-        Some(m) => crate::l10n::count("calendar-minutes-before", m.max(0) as usize),
+        Some(m) if m < 0 => format!("+{} min", m.unsigned_abs()),
+        Some(m) => crate::l10n::count("calendar-minutes-before", m as usize),
     }
 }
 

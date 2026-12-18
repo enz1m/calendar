@@ -4,6 +4,19 @@
 
 - On an enzimOS phone, the phone's calendars (accounts synced from a server and Android apps' calendars) show in their own sections beside yours. Add, edit, move and delete their events as usual; the changes go to the phone and on to the server. The phone reminds you of them.
 
+## 0.1.22 — 2026-12-16
+
+- Screen readers can now see and read the app.
+- The app now uses the 26.08 Freedesktop runtime.
+
+## 0.1.21 — 2026-12-16
+
+- The app command is now enzim-calendar, and integration with the desktop uses the dev.enzim service names.
+
+## 0.1.20 — 2026-12-15
+
+- The app ID is now dev.enzim.Calendar.
+
 ## 0.1.9 — 2026-12-02
 
 - Switch periods faster in Month, Year, and Agenda views when your calendar has many events.

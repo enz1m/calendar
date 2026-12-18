@@ -104,6 +104,7 @@ calendar-import-events-c5bd17 = Import Events
 calendar-import-failed-cd08cc = Import failed:{ " " }
 calendar-importing-events-ff644f = Importing Events
 calendar-invitees-f92989 = Invitees
+calendar-organizer-715a9c = Organizer
 calendar-it-was-left-untouched-and-saving-is-off-retire-tha-5277eb = It was left untouched and saving is off. Retire that exact file to keep it under a recovery name and start a new calendar.
 calendar-jump-to-date-730282 = Jump to date
 calendar-keep-at-least-one-calendar-for-your-events-e03e8e = Keep at least one calendar for your events.
@@ -195,7 +196,11 @@ calendar-the-calendar-could-not-be-written-to-the-chosen-lo-cd292e = The calenda
 calendar-the-calendar-is-busy-waiting-to-export-ee59da = The calendar is busy — waiting to export…
 calendar-the-chosen-location-no-longer-exists-nothing-was-e-41787b = The chosen location no longer exists — nothing was exported.
 calendar-the-desktop-declined-a-reminder-notification-remin-c02d6b = The desktop declined a reminder notification — reminders still appear in the app.
-calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = The event will be removed from this calendar. This cannot be undone.
+calendar-the-event-will-be-removed-from-this-calendar-this--8706d8 = The event will be removed from this calendar.
+calendar-undo = Undo
+calendar-undo-delete = Undo delete
+calendar-deletion-undone = Deletion undone
+calendar-undo-conflict = Couldn’t undo deletion — the event has changed.
 calendar-the-main-ruler-always-reads-in-your-local-system-t-41b262 = The main ruler always reads in your local (system) timezone; this adds a second one.
 calendar-the-notification-service-restarted-reminders-still-3cd25f = The notification service restarted — reminders still appear in the app.
 calendar-the-selected-calendar-file-could-not-be-imported-5972ac = The selected calendar file could not be imported.
@@ -350,3 +355,21 @@ calendar-imported-series-in-local-time = Imported "{ $safe_title }" in this comp
 calendar-background-reminders-reason = Calendar delivers event reminders while its window is closed.
 calendar-background-reminders-status = Waiting for event reminders
 calendar-editor-invalid-date = Enter a valid date in YYYY-MM-DD format.
+calendar-imported-only-the-first-date-of-safe-title-its-rep-4e162a = Imported only the first date of "{ $safe_title }": its repeat rule ({ $arg0 }) is not supported.
+calendar-imported-safe-title-with-a-repeat-rule-that-can-t-211b86 = Imported "{ $safe_title }" with a repeat rule that can't be edited here; changing how it repeats will replace the rule.
+calendar-this-file-has-more-than-5-000-events-up-to-5-000-e-b8ced3 = This file has more than 5,000 events. Up to 5,000 events can be imported at once, so split the file and import each part.
+calendar-missed-reminders-169908 = Missed reminders
+calendar-yesterday-6d6b1f = Yesterday
+calendar-dismiss-all-97fac9 = Dismiss all
+calendar-missed-reminders-title = { $count ->
+    [one] { $count } missed reminder
+   *[other] { $count } missed reminders
+    }
+calendar-missed-reminders-summary = { $count ->
+    [one] { $count } reminder came due while you were away.
+   *[other] { $count } reminders came due while you were away.
+    }
+calendar-missed-reminders-more = { $count ->
+    [one] and { $count } more
+   *[other] and { $count } more
+    }

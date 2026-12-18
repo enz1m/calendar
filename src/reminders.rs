@@ -1,4 +1,4 @@
-//! Reminder planning, catch-up limits, snooze deadlines, and persisted fired marks.
+//! Reminder planning, missed-reminder catch-up, snooze deadlines, and persisted fired marks.
 
 use enzui_core::civil_date::Date;
 
@@ -11,9 +11,8 @@ pub(crate) const SNOOZE_MINUTES: i64 = 5;
 
 pub(crate) const MISSED_WINDOW_MINUTES: i64 = 24 * 60;
 
-pub(crate) const MAX_MISSED_AT_ONCE: usize = 3;
-
-pub(crate) const LIVE_TOLERANCE_MINUTES: i64 = 2;
+/// A reminder this many minutes late or more counts as missed rather than due now.
+pub(crate) const LATE_MINUTES: i64 = 2;
 
 pub(crate) const LOG_RETENTION_DAYS: i32 = 30;
 
@@ -39,6 +38,7 @@ pub(crate) struct ReminderLog {
     pub fired: Vec<ReminderKey>,
     pub snoozed: Vec<Snoozed>,
     pub last_checked: Option<i64>,
+    pub last_checked_utc: Option<i64>,
     pub reconciliation_debt: Vec<Snoozed>,
 }
 
@@ -107,17 +107,60 @@ pub(crate) struct Due {
     pub from_snooze: bool,
 }
 
+/// One row of the grouped missed-reminders notice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MissedReminder {
+    pub key: ReminderKey,
+    pub title: String,
+    pub display_date: Date,
+    pub start_minute: i32,
+    pub all_day: bool,
+}
+
+impl MissedReminder {
+    /// When the reminder was for, formatted when shown so it follows the current clock setting.
+    #[must_use]
+    pub(crate) fn when(&self, today: Date, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
+        let day = match today.to_days() - self.display_date.to_days() {
+            0 => crate::l10n::tr("Today"),
+            1 => crate::l10n::tr("Yesterday"),
+            _ => crate::model::date_label(self.display_date),
+        };
+        if self.all_day {
+            format!("{day} · {}", crate::l10n::tr("All day"))
+        } else {
+            format!(
+                "{day} · {}",
+                crate::model::MinuteOfDay::new(self.start_minute).format(fmt)
+            )
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Plan {
     pub fire: Vec<Due>,
-    pub suppress: Vec<ReminderKey>,
 }
 
 #[must_use]
 pub(crate) fn floor_of(now: i64, log: &ReminderLog) -> i64 {
     log.last_checked
-        .unwrap_or(now)
+        .unwrap_or(now - 1)
         .clamp(now - MISSED_WINDOW_MINUTES, now)
+}
+
+// Project the elapsed interval into the current local clock. A wall-clock
+// checkpoint alone can skip the second hour of a fold or replay a flight.
+pub(crate) fn event_floor(event: &Event, now: i64, now_utc: i64, log: &ReminderLog) -> i64 {
+    if (event.series_zone.is_some() || event.tz_anchor.is_anchored())
+        && let Some(previous) = log.last_checked_utc
+    {
+        return now
+            - now_utc
+                .saturating_sub(previous)
+                .clamp(0, MISSED_WINDOW_MINUTES);
+    }
+    floor_of(now, log)
 }
 
 #[must_use]
@@ -127,7 +170,6 @@ pub(crate) fn plan<'a>(
     now_utc: i64,
     log: &ReminderLog,
 ) -> Plan {
-    let floor = floor_of(now, log);
     let offset_now = now - now_utc;
     let mut eligible: Vec<Due> = Vec::new();
 
@@ -139,6 +181,7 @@ pub(crate) fn plan<'a>(
         let Some(alert) = event.alert else {
             continue;
         };
+        let floor = event_floor(event, now, now_utc, log);
         let lead = i64::from(alert);
         let start_minute = if event.all_day {
             0
@@ -146,7 +189,11 @@ pub(crate) fn plan<'a>(
             event.start_minute.get()
         };
         // An alert in (floor, now] comes from a start in (floor + lead, now + lead].
-        let zone_range = if event.series_zone.is_some() { 2 } else { 0 };
+        let zone_range = if event.series_zone.is_some() || event.tz_anchor.is_anchored() {
+            2
+        } else {
+            0
+        };
         let first_day = (floor + lead).div_euclid(MINUTES_PER_DAY) - zone_range;
         let last_day = (now + lead).div_euclid(MINUTES_PER_DAY) + zone_range;
         for day in first_day..=last_day {
@@ -158,10 +205,14 @@ pub(crate) fn plan<'a>(
                 continue;
             }
             // Around a local fold, compare zoned alarms by their UTC instant.
-            let at = event.source_start_utc(date).map_or_else(
-                || abs_minute(date, start_minute) - lead,
-                |utc| utc - lead + offset_now,
-            );
+            let at = if zone_range != 0 {
+                let Some(utc) = occurrence_utc_minute(event, date) else {
+                    continue;
+                };
+                utc + offset_now
+            } else {
+                abs_minute(date, start_minute) - lead
+            };
             if at <= floor || at > now {
                 continue;
             }
@@ -214,24 +265,8 @@ pub(crate) fn plan<'a>(
     eligible.sort_by(|a, b| a.at.cmp(&b.at).then(a.key.cmp(&b.key)));
     eligible.dedup_by(|a, b| a.key == b.key && a.at == b.at);
 
-    // Catch-up limits do not cap alerts first observed on an ordinary minute tick.
-    let live_from = now - LIVE_TOLERANCE_MINUTES;
-    let (live, missed): (Vec<Due>, Vec<Due>) = eligible.into_iter().partition(|d| d.at > live_from);
-
-    let mut suppress = Vec::new();
-    let mut kept = missed;
-    if kept.len() > MAX_MISSED_AT_ONCE {
-        let drop_count = kept.len() - MAX_MISSED_AT_ONCE;
-        for due in kept.drain(..drop_count) {
-            suppress.push(due.key);
-        }
-    }
-    kept.extend(live);
-    kept.sort_by(|a, b| a.at.cmp(&b.at).then(a.key.cmp(&b.key)));
-    Plan {
-        fire: kept,
-        suppress,
-    }
+    // Every missed reminder stays queued until it is shown; none is marked fired unseen.
+    Plan { fire: eligible }
 }
 
 pub(crate) fn occurrence_utc_minute(event: &Event, on: Date) -> Option<i64> {
@@ -297,7 +332,7 @@ pub(crate) fn apply_claimed(state: &mut AppState, key: ReminderKey) -> Claim {
         event_id: key.event_id,
         on: key.on,
         title: event.title,
-        when: reminder_when(&due, &state.time_format()),
+        when: ReminderWhen::from(&due),
     };
     Claim::Applied
 }
@@ -320,13 +355,34 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
     let now_utc = crate::sysclock::utc_minute_now();
     let plan = plan(visible, now, now_utc, &state.reminders);
 
-    for key in &plan.suppress {
-        state.reminders.mark_fired(*key);
-        state.reminders.clear_snooze(*key);
+    // Two or more late reminders become one notice instead of a dialog each; a reminder due now
+    // still alerts on its own, with Snooze.
+    let late: Vec<&Due> = plan
+        .fire
+        .iter()
+        .filter(|due| due.at <= now - LATE_MINUTES)
+        .collect();
+    if late.len() >= 2 {
+        let missed: Vec<MissedReminder> = late
+            .into_iter()
+            .map(|due| MissedReminder {
+                key: due.key,
+                title: due.title.clone(),
+                display_date: due.display_date,
+                start_minute: due.start_minute,
+                all_day: due.all_day,
+            })
+            .collect();
+        for item in &missed {
+            state.reminders.mark_fired(item.key);
+            state.reminders.clear_snooze(item.key);
+        }
+        state.overlay = Overlay::MissedReminders(missed);
+        return true;
     }
-
     let Some(due) = plan.fire.first().cloned() else {
         state.reminders.last_checked = Some(now);
+        state.reminders.last_checked_utc = Some(now_utc);
         return false;
     };
     state.reminders.mark_fired(due.key);
@@ -335,7 +391,7 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         event_id: due.key.event_id,
         on: due.key.on,
         title: due.title.clone(),
-        when: reminder_when(&due, &state.time_format()),
+        when: ReminderWhen::from(&due),
     };
     // A raised alert holds the catch-up floor until the queue drains; its durable fired mark
     // prevents repetition.
@@ -343,15 +399,36 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
 }
 
 #[must_use]
-pub(crate) fn reminder_when(due: &Due, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
-    let date = crate::model::date_label(due.display_date);
-    if due.all_day {
-        format!("{date} · {}", crate::l10n::tr("All day"))
-    } else {
-        format!(
-            "{date} · {}",
-            crate::model::MinuteOfDay::new(due.start_minute).format(fmt)
-        )
+/// When a raised reminder is for, formatted when shown so it follows the current clock setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ReminderWhen {
+    pub display_date: Date,
+    pub start_minute: i32,
+    pub all_day: bool,
+}
+
+impl ReminderWhen {
+    #[must_use]
+    pub(crate) fn text(self, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
+        let date = crate::model::date_label(self.display_date);
+        if self.all_day {
+            format!("{date} · {}", crate::l10n::tr("All day"))
+        } else {
+            format!(
+                "{date} · {}",
+                crate::model::MinuteOfDay::new(self.start_minute).format(fmt)
+            )
+        }
+    }
+}
+
+impl From<&Due> for ReminderWhen {
+    fn from(due: &Due) -> Self {
+        Self {
+            display_date: due.display_date,
+            start_minute: due.start_minute,
+            all_day: due.all_day,
+        }
     }
 }
 

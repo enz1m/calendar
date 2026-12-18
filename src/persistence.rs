@@ -37,7 +37,7 @@ pub(crate) const ZONE_AUTHORITY_EXHAUSTED_SUMMARY: &str = "Time-zone updates are
 pub(crate) const ZONE_SCHEDULER_RETRY_SUMMARY: &str =
     "A time-zone update could not reschedule reminders yet. Retry to finish applying it.";
 
-pub(crate) const APP_ID: &str = "calendar-app";
+pub(crate) const APP_ID: &str = "enzim-calendar";
 pub(crate) const STATE_FILE_NAME: &str = "state.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,8 +67,9 @@ pub(crate) fn resolve_state_location(resolver: &AppDataResolver) -> Result<PathB
     }
 }
 
-pub(crate) const MAX_STATE_FILE_BYTES: usize = 4 * 1024 * 1024;
-const MAX_STATE_BODY_BYTES_U64: u64 = 4 * 1024 * 1024;
+// Sized for the event cap with typical fields; larger documents fail visibly and stay retryable.
+pub(crate) const MAX_STATE_FILE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_STATE_BODY_BYTES_U64: u64 = 64 * 1024 * 1024;
 
 const STATE_FILE_LIMIT: RawByteLimit =
     match RawByteLimit::for_body(STATE_DESTINATION, FORMAT_VERSION, MAX_STATE_BODY_BYTES_U64) {
@@ -101,9 +102,8 @@ mod queue;
 mod records;
 
 pub(crate) use load::PersistenceRefusal;
-use load::{
-    ReadIdentity, admit_state_file, serialize_pretty_classified, validate_bounded, validate_ids,
-};
+pub(crate) use load::validate_bounded;
+use load::{ReadIdentity, admit_state_file, serialize_classified, validate_ids};
 #[cfg(test)]
 pub(crate) use load::{load_from, save_to};
 pub(crate) use persist::boot_at;
