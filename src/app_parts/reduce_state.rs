@@ -218,6 +218,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::SettingsExitSettled(key) => s.finish_settings_exit(key),
 
+        Message::AboutLink(link) => {
+            link.open();
+        }
         Message::SelectSettingsPage(id) => {
             if let Some(tab) = crate::state::SettingsTab::from_id(&id) {
                 s.settings_tab = tab;

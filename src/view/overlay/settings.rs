@@ -164,6 +164,9 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
             ),
             calendars_page(app),
         )
+        .page_lazy(enzui_widgets::about_dialog::about_page(), || {
+            crate::about::INFO.page(Message::AboutLink)
+        })
         .selected(app.settings_tab.id())
         .on_select(Message::SelectSettingsPage)
         .stacked_navigation(app.settings_page_open, Message::SettingsStackedBack)

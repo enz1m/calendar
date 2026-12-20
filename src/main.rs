@@ -2,6 +2,7 @@
 
 #![deny(unconditional_recursion)]
 
+mod about;
 mod caldav;
 mod calendar_dialogs;
 mod calendars;

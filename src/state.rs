@@ -128,16 +128,22 @@ pub(crate) enum SettingsTab {
     #[default]
     General,
     Calendars,
+    About,
 }
 
 impl SettingsTab {
-    pub(crate) const ALL: [SettingsTab; 2] = [SettingsTab::General, SettingsTab::Calendars];
+    pub(crate) const ALL: [SettingsTab; 3] = [
+        SettingsTab::General,
+        SettingsTab::Calendars,
+        SettingsTab::About,
+    ];
 
     #[must_use]
     pub(crate) fn id(self) -> &'static str {
         match self {
             SettingsTab::General => "general",
             SettingsTab::Calendars => "calendars",
+            SettingsTab::About => "about",
         }
     }
 
@@ -146,6 +152,7 @@ impl SettingsTab {
         match self {
             SettingsTab::General => "General",
             SettingsTab::Calendars => "Calendars",
+            SettingsTab::About => "About",
         }
     }
 

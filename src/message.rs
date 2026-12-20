@@ -9,6 +9,7 @@ use crate::state::{DateField, MenuTarget, SettingsInvoker};
 
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
+    AboutLink(enzui_widgets::about_dialog::AboutLink),
     Theme(Box<enzui_core::theme_file::integration::ThemeEvent>),
     #[cfg(feature = "center")]
     Center(enzui_agent::center::ConnectorEvent),
@@ -237,6 +238,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::AddCalendar => "AddCalendar",
             Self::Calendar(_) => "CalendarManagement",
             Self::CalendarDialog(..) => "CalendarDialog",
+            Self::AboutLink(_) => "AboutLink",
             Self::SelectSettingsPage(..) => "SelectSettingsPage",
             Self::SettingsStackedBack => "SettingsStackedBack",
             Self::SettingsExitSettled(..) => "SettingsExitSettled",
