@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27 — 2026-12-20
+
+- Add Assistant support for updating and deleting calendar events with recurrence safety.
+
 ## 0.1.26 — 2026-12-20
 
 - Accept local clock times when creating events with Assistant.

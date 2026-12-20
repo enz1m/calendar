@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.27" date="2026-12-20">
+      <description><p>Add Assistant support for updating and deleting calendar events with recurrence safety.</p></description>
+    </release>
     <release version="0.1.26" date="2026-12-20">
       <description><p>Accept local clock times when creating events with Assistant.</p></description>
     </release>
