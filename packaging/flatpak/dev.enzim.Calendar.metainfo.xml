@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.26" date="2026-12-20">
+      <description><p>Accept local clock times when creating events with Assistant.</p></description>
+    </release>
     <release version="0.1.25" date="2026-12-20"><description><p>Let Assistant list events and add appointments with your permission.</p></description></release>
     <release version="0.1.24" date="2026-12-20"><description><p>Open About in Settings to see the app version, licence, website and source code.</p></description></release>
     <release version="0.1.23" date="2026-12-20"><description><p>This update includes enzUI support for clearing search fields and more even borders around full-width content.</p></description></release>

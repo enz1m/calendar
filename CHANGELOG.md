@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.26 — 2026-12-20
+
+- Accept local clock times when creating events with Assistant.
+
 ## 0.1.25 — 2026-12-20
 
 - Let Assistant list events and add appointments with your permission.
