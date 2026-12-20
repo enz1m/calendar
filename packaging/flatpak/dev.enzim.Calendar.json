@@ -10,6 +10,8 @@
   "command": "enzim-calendar",
   "finish-args": [
     "--socket=wayland",
+    "--filesystem=xdg-run/enzui:ro",
+    "--filesystem=~/.local/state/enzui/apps/dev.enzim.Calendar.credential.json:ro",
     "--talk-name=org.a11y.Bus",
     "--device=dri",
     "--talk-name=org.freedesktop.Notifications"
@@ -22,8 +24,10 @@
       "name": "calendar",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin enzim-calendar",
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --features center --bin enzim-calendar",
         "install -Dm755 target/release/enzim-calendar /app/bin/enzim-calendar",
+        "mkdir -p /app/share/enzui/agent-apps",
+        "/app/bin/enzim-calendar --export-agent-manifest > /app/share/enzui/agent-apps/dev.enzim.Calendar.json",
         "install -Dm644 assets/dev.enzim.Calendar.desktop /app/share/applications/dev.enzim.Calendar.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Calendar.metainfo.xml /app/share/metainfo/dev.enzim.Calendar.metainfo.xml",
         "install -Dm644 assets/dev.enzim.Calendar.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calendar.svg",
