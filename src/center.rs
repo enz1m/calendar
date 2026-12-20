@@ -15,20 +15,9 @@ pub(crate) const LIST_LIMIT: usize = 200;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum CenterCall {
-    ListEvents {
-        from: String,
-        to: String,
-    },
-    CreateEvent {
-        title: String,
-        date: String,
-        start_minute: i32,
-        duration_minutes: i32,
-        location: Option<String>,
-    },
-    GoToDate {
-        date: String,
-    },
+    ListEvents { from: String, to: String },
+    CreateEvent(CreateArgs),
+    GoToDate { date: String },
 }
 
 #[derive(Deserialize)]
@@ -38,14 +27,42 @@ struct RangeArgs {
     to: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-struct CreateArgs {
+pub(crate) struct CreateArgs {
     title: String,
     date: String,
-    start_minute: i32,
-    duration_minutes: i32,
+    start: String,
+    end: Option<String>,
+    duration_minutes: Option<i32>,
     location: Option<String>,
+}
+
+fn local_minute(value: &str) -> Option<i32> {
+    use chrono::Timelike;
+    let time = chrono::NaiveTime::parse_from_str(value, "%H:%M").ok()?;
+    (time.format("%H:%M").to_string() == value).then(|| (time.hour() * 60 + time.minute()) as i32)
+}
+
+impl CreateArgs {
+    fn interval(&self) -> Result<(i32, i32), CenterFailure> {
+        let invalid = || {
+            CenterFailure::new(
+                "invalid_arguments",
+                "Use local HH:MM for start and either a later same-day end or duration_minutes (15–1440).",
+            )
+        };
+        let start = local_minute(&self.start).ok_or_else(invalid)?;
+        let duration = match (&self.end, self.duration_minutes) {
+            (Some(end), None) => local_minute(end).ok_or_else(invalid)? - start,
+            (None, Some(minutes)) => minutes,
+            _ => return Err(invalid()),
+        };
+        if !(15..=1440).contains(&duration) {
+            return Err(invalid());
+        }
+        Ok((start, duration))
+    }
 }
 
 #[derive(Deserialize)]
@@ -98,20 +115,24 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
             ConsentScope::Always,
         ],
     );
+    let time = json!({"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"});
+    let mut create_input = object(
+        json!({
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
+            "date": date_schema(),
+            "start": time,
+            "end": time,
+            "duration_minutes": {"type": "integer", "minimum": 15, "maximum": 1440},
+            "location": {"type": "string", "maxLength": 500}
+        }),
+        &["title", "date", "start"],
+    );
+    create_input["oneOf"] = json!([{"required":["end"]},{"required":["duration_minutes"]}]);
     let create = FunctionSpec::new(
         "create_event",
         "Create an event",
-        "Creates a timed event on the default calendar, as quick add does.",
-        object(
-            json!({
-                "title": {"type": "string", "minLength": 1, "maxLength": 200},
-                "date": date_schema(),
-                "start_minute": {"type": "integer", "minimum": 0, "maximum": 1439},
-                "duration_minutes": {"type": "integer", "minimum": 5, "maximum": 1440},
-                "location": {"type": "string", "maxLength": 500}
-            }),
-            &["title", "date", "start_minute", "duration_minutes"],
-        ),
+        "Create an event on the default calendar. Use local 24-hour HH:MM. For 10 AM to 10:15 AM use start=\"10:00\", end=\"10:15\" or start=\"10:00\", duration_minutes=15. Give exactly one of end (later the same day) or duration_minutes (15–1440, may cross midnight).",
+        create_input,
         object(json!({"event_id": {"type": "integer"}}), &["event_id"]),
         FunctionRisk::Mutating,
         scopes.clone(),
@@ -131,14 +152,7 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
             to: args.to,
         })
         .expect("list_events spec"),
-        AppFunction::typed(create, |args: CreateArgs| CenterCall::CreateEvent {
-            title: args.title,
-            date: args.date,
-            start_minute: args.start_minute,
-            duration_minutes: args.duration_minutes,
-            location: args.location,
-        })
-        .expect("create_event spec"),
+        AppFunction::typed(create, CenterCall::CreateEvent).expect("create_event spec"),
         AppFunction::typed(go_to, |args: DateArgs| CenterCall::GoToDate {
             date: args.date,
         })
@@ -233,13 +247,17 @@ impl App {
             CenterCall::ListEvents { from, to } => {
                 (Task::none(), self.list_center_events(&from, &to))
             }
-            CenterCall::CreateEvent {
-                title,
-                date,
-                start_minute,
-                duration_minutes,
-                location,
-            } => {
+            CenterCall::CreateEvent(args) => {
+                let (start_minute, duration_minutes) = match args.interval() {
+                    Ok(interval) => interval,
+                    Err(failure) => return (Task::none(), Err(failure)),
+                };
+                let CreateArgs {
+                    title,
+                    date,
+                    location,
+                    ..
+                } = args;
                 let date = match parse_date(&date) {
                     Ok(date) => date,
                     Err(failure) => return (Task::none(), Err(failure)),
@@ -345,5 +363,73 @@ impl App {
             })
             .collect();
         Ok(json!({ "events": events, "truncated": truncated }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::persistence::{FirstRun, boot_at};
+
+    #[test]
+    fn local_times_reach_the_saved_event_without_rounding() {
+        let dir = crate::support::TempDir::new("calendar-center");
+        let day = Date::new(2027, 1, 8).expect("valid date");
+        let mut app = App::start(boot_at(&dir.state_file(), day, 0, FirstRun::Empty)).0;
+        let functions = registry();
+        let create = functions.descriptor("create_event").expect("registered");
+        assert_eq!(
+            create.input_schema["required"],
+            json!(["title", "date", "start"])
+        );
+        for (fields, start, end, days) in [
+            (json!({"start":"10:00","end":"10:15"}), 600, 615, 0),
+            (json!({"start":"10:00","duration_minutes":15}), 600, 615, 0),
+            (json!({"start":"23:53","duration_minutes":20}), 1433, 13, 1),
+        ] {
+            let mut args = json!({"title":"Review","date":day.to_string()});
+            args.as_object_mut()
+                .expect("object")
+                .extend(fields.as_object().expect("fields").clone());
+            let call =
+                CenterCall::CreateEvent(serde_json::from_value(args).expect("create arguments"));
+            let result = app.apply_center_call(call).1.expect("saved");
+            let event = app
+                .state
+                .events
+                .iter()
+                .find(|e| result["event_id"] == e.id)
+                .expect("created event");
+            assert_eq!(
+                (
+                    event.start_minute.get(),
+                    event.end_minute.get(),
+                    event.end_date
+                ),
+                (start, end, day.add_days(days))
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_ambiguous_or_invalid_intervals() {
+        for mut args in [
+            json!({"start_minute":10,"duration_minutes":15}),
+            json!({"start":"10:00"}),
+            json!({"start":"10:00","end":"10:15","duration_minutes":15}),
+            json!({"start":"10 AM","duration_minutes":15}),
+            json!({"start":"24:00","duration_minutes":15}),
+            json!({"start":"09:60","duration_minutes":15}),
+            json!({"start":"10:00","end":"9:00"}),
+            json!({"start":"10:00","end":"09:00"}),
+            json!({"start":"10:00","end":"10:14"}),
+            json!({"start":"10:00","duration_minutes":1441}),
+        ] {
+            args["title"] = json!("Review");
+            args["date"] = json!("2027-01-08");
+            if let Ok(args) = serde_json::from_value::<CreateArgs>(args) {
+                assert!(args.interval().is_err());
+            }
+        }
     }
 }
