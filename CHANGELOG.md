@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25 — 2026-12-20
+
+- Let Assistant list events and add appointments with your permission.
+
 ## 0.1.24 — 2026-12-20
 
 - Open About in Settings to see the app version, licence, website and source code.
