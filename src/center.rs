@@ -17,6 +17,8 @@ pub(crate) const LIST_LIMIT: usize = 200;
 pub(crate) enum CenterCall {
     ListEvents { from: String, to: String },
     CreateEvent(CreateArgs),
+    UpdateEvent(UpdateArgs),
+    DeleteEvent(DeleteArgs),
     GoToDate { date: String },
 }
 
@@ -38,6 +40,28 @@ pub(crate) struct CreateArgs {
     location: Option<String>,
 }
 
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct UpdateArgs {
+    event_id: Option<u64>,
+    match_title: Option<String>,
+    match_date: Option<String>,
+    title: Option<String>,
+    date: Option<String>,
+    start: Option<String>,
+    end: Option<String>,
+    duration_minutes: Option<i32>,
+    location: Option<String>,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DeleteArgs {
+    event_id: Option<u64>,
+    match_title: Option<String>,
+    match_date: Option<String>,
+}
+
 fn local_minute(value: &str) -> Option<i32> {
     use chrono::Timelike;
     let time = chrono::NaiveTime::parse_from_str(value, "%H:%M").ok()?;
@@ -49,14 +73,15 @@ impl CreateArgs {
         let invalid = || {
             CenterFailure::new(
                 "invalid_arguments",
-                "Use local HH:MM for start and either a later same-day end or duration_minutes (15–1440).",
+                "Use local HH:MM for start and optionally either a later same-day end or duration_minutes (15–1440; defaults to 60).",
             )
         };
         let start = local_minute(&self.start).ok_or_else(invalid)?;
         let duration = match (&self.end, self.duration_minutes) {
             (Some(end), None) => local_minute(end).ok_or_else(invalid)? - start,
             (None, Some(minutes)) => minutes,
-            _ => return Err(invalid()),
+            (None, None) => 60,
+            (Some(_), Some(_)) => return Err(invalid()),
         };
         if !(15..=1440).contains(&duration) {
             return Err(invalid());
@@ -116,7 +141,7 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
         ],
     );
     let time = json!({"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"});
-    let mut create_input = object(
+    let create_input = object(
         json!({
             "title": {"type": "string", "minLength": 1, "maxLength": 200},
             "date": date_schema(),
@@ -127,15 +152,69 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
         }),
         &["title", "date", "start"],
     );
-    create_input["oneOf"] = json!([{"required":["end"]},{"required":["duration_minutes"]}]);
     let create = FunctionSpec::new(
         "create_event",
         "Create an event",
-        "Create an event on the default calendar. Use local 24-hour HH:MM. For 10 AM to 10:15 AM use start=\"10:00\", end=\"10:15\" or start=\"10:00\", duration_minutes=15. Give exactly one of end (later the same day) or duration_minutes (15–1440, may cross midnight).",
+        "Create an event on the default calendar. Use local 24-hour HH:MM for start. Optional end (same-day HH:MM) or duration_minutes (15–1440; defaults to 60 if omitted).",
         create_input,
         object(json!({"event_id": {"type": "integer"}}), &["event_id"]),
         FunctionRisk::Mutating,
         scopes.clone(),
+    );
+    let update = FunctionSpec::new(
+        "update_event",
+        "Update an event",
+        "Update a calendar event by event_id or match_title+match_date (rename, move, time, location).",
+        object(
+            json!({
+                "event_id": {"type": "integer", "minimum": 1},
+                "match_title": {"type": "string", "minLength": 1, "maxLength": 200},
+                "match_date": date_schema(),
+                "title": {"type": "string", "minLength": 1, "maxLength": 200},
+                "date": date_schema(),
+                "start": time,
+                "end": time,
+                "duration_minutes": {"type": "integer", "minimum": 15, "maximum": 1440},
+                "location": {"type": "string", "maxLength": 500}
+            }),
+            &[],
+        ),
+        object(
+            json!({
+                "event_id": {"type": "integer"},
+                "title": {"type": "string"},
+                "date": {"type": "string"},
+                "start_minute": {"type": "integer"},
+                "end_minute": {"type": "integer"},
+                "location": {"type": "string"}
+            }),
+            &["event_id", "title", "date", "start_minute", "end_minute", "location"],
+        ),
+        FunctionRisk::Mutating,
+        scopes.clone(),
+    );
+    let delete = FunctionSpec::new(
+        "delete_event",
+        "Delete an event",
+        "Delete a calendar event by event_id or match_title+match_date.",
+        object(
+            json!({
+                "event_id": {"type": "integer", "minimum": 1},
+                "match_title": {"type": "string", "minLength": 1, "maxLength": 200},
+                "match_date": date_schema()
+            }),
+            &[],
+        ),
+        object(
+            json!({
+                "deleted_event_id": {"type": "integer"},
+                "title": {"type": "string"},
+                "date": {"type": "string"}
+            }),
+            &["deleted_event_id", "title", "date"],
+        ),
+        FunctionRisk::Destructive,
+        vec![ConsentScope::Once],
     );
     let go_to = FunctionSpec::new(
         "go_to_date",
@@ -153,6 +232,8 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
         })
         .expect("list_events spec"),
         AppFunction::typed(create, CenterCall::CreateEvent).expect("create_event spec"),
+        AppFunction::typed(update, CenterCall::UpdateEvent).expect("update_event spec"),
+        AppFunction::typed(delete, CenterCall::DeleteEvent).expect("delete_event spec"),
         AppFunction::typed(go_to, |args: DateArgs| CenterCall::GoToDate {
             date: args.date,
         })
@@ -300,6 +381,8 @@ impl App {
                     .ok_or_else(|| CenterFailure::new("unavailable", "the event was not saved"));
                 (Task::batch(tasks), outcome)
             }
+            CenterCall::UpdateEvent(args) => self.update_center_event(args),
+            CenterCall::DeleteEvent(args) => self.delete_center_event(args),
             CenterCall::GoToDate { date } => {
                 let parsed = match parse_date(&date) {
                     Ok(date) => date,
@@ -364,6 +447,293 @@ impl App {
             .collect();
         Ok(json!({ "events": events, "truncated": truncated }))
     }
+
+    fn resolve_event_id(
+        &self,
+        event_id: Option<u64>,
+        match_title: Option<&str>,
+        match_date: Option<&str>,
+    ) -> Result<(u64, Option<Date>), CenterFailure> {
+        let is_visible = |calendar_id: &str| {
+            self.state
+                .calendars
+                .iter()
+                .any(|c| c.id == calendar_id && c.visible)
+        };
+        if let Some(id) = event_id {
+            let filter_date = match_date.map(parse_date).transpose()?;
+            return self
+                .state
+                .events
+                .iter()
+                .find(|e| e.id == id && is_visible(&e.calendar_id))
+                .map(|_| (id, filter_date))
+                .ok_or_else(|| {
+                    CenterFailure::new("not_found", format!("no visible event with event_id {id}"))
+                });
+        }
+        let title_query = match_title
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                CenterFailure::new(
+                    "invalid_arguments",
+                    "provide event_id or match_title to identify the event",
+                )
+            })?;
+        let filter_date = match_date.map(parse_date).transpose()?;
+        let matches: Vec<u64> = self
+            .state
+            .events
+            .iter()
+            .filter(|event| is_visible(&event.calendar_id))
+            .filter(|event| event.title.trim().eq_ignore_ascii_case(title_query))
+            .filter(|event| filter_date.is_none_or(|d| event.date == d || event.occurs_on(d)))
+            .map(|event| event.id)
+            .collect();
+        match matches.as_slice() {
+            [id] => Ok((*id, filter_date)),
+            [] => Err(CenterFailure::new(
+                "not_found",
+                "no matching event found; call list_events to inspect available events",
+            )),
+            _ => Err(CenterFailure::new(
+                "ambiguous",
+                "multiple events match; pass event_id from list_events or specify match_date",
+            )),
+        }
+    }
+
+    fn update_center_event(&mut self, args: UpdateArgs) -> (Task<Message>, CenterOutcome) {
+        if matches!(
+            self.state.overlay,
+            Overlay::Editor(_)
+                | Overlay::QuickAdd(_)
+                | Overlay::RetireRecurrenceConfirm(_)
+                | Overlay::RecurrencePrompt(_)
+        ) {
+            return (
+                Task::none(),
+                Err(CenterFailure::new(
+                    "busy",
+                    "an event editor or confirmation dialog is currently open in Calendar",
+                )),
+            );
+        }
+        if args.title.is_none()
+            && args.date.is_none()
+            && args.start.is_none()
+            && args.end.is_none()
+            && args.duration_minutes.is_none()
+            && args.location.is_none()
+        {
+            return (
+                Task::none(),
+                Err(CenterFailure::new(
+                    "invalid_arguments",
+                    "provide at least one field to update (title, date, start, end, duration_minutes, or location)",
+                )),
+            );
+        }
+        if args.end.is_some() && args.duration_minutes.is_some() {
+            return (
+                Task::none(),
+                Err(CenterFailure::new(
+                    "invalid_arguments",
+                    "provide at most one of end or duration_minutes",
+                )),
+            );
+        }
+        if let Some(ref title) = args.title
+            && title.trim().is_empty()
+        {
+            return (
+                Task::none(),
+                Err(CenterFailure::new(
+                    "invalid_arguments",
+                    "event title cannot be empty",
+                )),
+            );
+        }
+        let (id, _) = match self.resolve_event_id(
+            args.event_id,
+            args.match_title.as_deref(),
+            args.match_date.as_deref(),
+        ) {
+            Ok(resolved) => resolved,
+            Err(failure) => return (Task::none(), Err(failure)),
+        };
+        let Some(existing) = self.state.event(id).cloned() else {
+            return (
+                Task::none(),
+                Err(CenterFailure::new("not_found", "event not found")),
+            );
+        };
+        if args.event_id.is_none() && existing.recurrence != model::Recurrence::None {
+            return (
+                Task::none(),
+                Err(CenterFailure::new(
+                    "ambiguous",
+                    "recurring series cannot be edited by title match; pass event_id or edit in Calendar",
+                )),
+            );
+        }
+        let new_date = match args.date.as_deref().map(parse_date).transpose() {
+            Ok(Some(d)) => d,
+            Ok(None) => existing.date,
+            Err(failure) => return (Task::none(), Err(failure)),
+        };
+        let time_changed =
+            args.start.is_some() || args.end.is_some() || args.duration_minutes.is_some();
+        let time_update = if time_changed {
+            let time_invalid = || {
+                CenterFailure::new(
+                    "invalid_arguments",
+                    "Use local HH:MM for start/end and duration_minutes between 15 and 1440.",
+                )
+            };
+            let new_start = match args.start.as_deref() {
+                Some(s) => match local_minute(s) {
+                    Some(m) => m,
+                    None => return (Task::none(), Err(time_invalid())),
+                },
+                None => existing.start_minute.get(),
+            };
+            let fallback_duration = if existing.all_day {
+                60
+            } else {
+                existing.duration_minutes().clamp(15, 1440)
+            };
+            let new_duration = match (&args.end, args.duration_minutes) {
+                (Some(end_str), None) => match local_minute(end_str) {
+                    Some(end_min) => end_min - new_start,
+                    None => return (Task::none(), Err(time_invalid())),
+                },
+                (None, Some(mins)) => mins,
+                (None, None) => fallback_duration,
+                (Some(_), Some(_)) => return (Task::none(), Err(time_invalid())),
+            };
+            if !(15..=1440).contains(&new_duration) {
+                return (Task::none(), Err(time_invalid()));
+            }
+            Some((new_start, new_duration))
+        } else {
+            None
+        };
+
+        let mut tasks = vec![self.update(Message::OpenEditor(id))];
+        self.state.editing_occurrence = None;
+        let Overlay::Editor(draft) = &mut self.state.overlay else {
+            return (
+                Task::batch(tasks),
+                Err(CenterFailure::new(
+                    "unavailable",
+                    "the event cannot be edited right now",
+                )),
+            );
+        };
+        if let Some(title) = args.title {
+            draft.title = title;
+        }
+        if let Some(location) = args.location {
+            draft.location = location;
+        }
+        draft.date = new_date;
+        if let Some((new_start, new_duration)) = time_update {
+            draft.all_day = false;
+            draft.start_minute = MinuteOfDay::new(new_start);
+            draft.set_duration_minutes(new_duration);
+        } else {
+            draft.end_date = new_date.add_days(existing.span_days());
+        }
+        tasks.push(self.update(Message::SaveEvent));
+        if !matches!(self.state.overlay, Overlay::None) {
+            self.state.overlay = Overlay::None;
+            self.state.pending_recurrence_edit = None;
+            return (
+                Task::batch(tasks),
+                Err(CenterFailure::new(
+                    "unavailable",
+                    "the event requires interactive confirmation in Calendar",
+                )),
+            );
+        }
+        let outcome = self
+            .state
+            .event(id)
+            .map(|event| {
+                json!({
+                    "event_id": event.id,
+                    "title": event.title,
+                    "date": event.date.to_string(),
+                    "start_minute": event.start_minute.get(),
+                    "end_minute": event.end_minute.get(),
+                    "location": event.location,
+                })
+            })
+            .ok_or_else(|| CenterFailure::new("unavailable", "the event was not updated"));
+        (Task::batch(tasks), outcome)
+    }
+
+    fn delete_center_event(&mut self, args: DeleteArgs) -> (Task<Message>, CenterOutcome) {
+        let (id, matched_date) = match self.resolve_event_id(
+            args.event_id,
+            args.match_title.as_deref(),
+            args.match_date.as_deref(),
+        ) {
+            Ok(resolved) => resolved,
+            Err(failure) => return (Task::none(), Err(failure)),
+        };
+        let Some(existing) = self.state.event(id).cloned() else {
+            return (
+                Task::none(),
+                Err(CenterFailure::new("not_found", "event not found")),
+            );
+        };
+        let title = existing.title.clone();
+        if args.event_id.is_none() && existing.recurrence != model::Recurrence::None {
+            let Some(occurrence) = matched_date.filter(|d| existing.occurs_on(*d)) else {
+                return (
+                    Task::none(),
+                    Err(CenterFailure::new(
+                        "ambiguous",
+                        "this is a recurring series; pass match_date to remove one occurrence or delete the series in Calendar",
+                    )),
+                );
+            };
+            let t1 = self.update(Message::DeleteOccurrence { id, on: occurrence });
+            let t2 = self.update(Message::RecurrenceChoiceThis);
+            let removed = self
+                .state
+                .event(id)
+                .is_some_and(|e| e.exceptions.contains(&occurrence));
+            let outcome = if removed {
+                Ok(json!({
+                    "deleted_event_id": id,
+                    "title": title,
+                    "date": occurrence.to_string(),
+                }))
+            } else {
+                Err(CenterFailure::new(
+                    "unavailable",
+                    "the occurrence was not deleted",
+                ))
+            };
+            return (Task::batch([t1, t2]), outcome);
+        }
+        let date = existing.date.to_string();
+        let task = self.update(Message::DeleteEvent(id));
+        let outcome = if self.state.event(id).is_none() {
+            Ok(json!({
+                "deleted_event_id": id,
+                "title": title,
+                "date": date,
+            }))
+        } else {
+            Err(CenterFailure::new("unavailable", "the event was not deleted"))
+        };
+        (task, outcome)
+    }
 }
 
 #[cfg(test)]
@@ -382,7 +752,9 @@ mod tests {
             create.input_schema["required"],
             json!(["title", "date", "start"])
         );
+        assert!(create.input_schema.get("oneOf").is_none());
         for (fields, start, end, days) in [
+            (json!({"start":"10:00"}), 600, 660, 0),
             (json!({"start":"10:00","end":"10:15"}), 600, 615, 0),
             (json!({"start":"10:00","duration_minutes":15}), 600, 615, 0),
             (json!({"start":"23:53","duration_minutes":20}), 1433, 13, 1),
@@ -415,7 +787,6 @@ mod tests {
     fn rejects_ambiguous_or_invalid_intervals() {
         for mut args in [
             json!({"start_minute":10,"duration_minutes":15}),
-            json!({"start":"10:00"}),
             json!({"start":"10:00","end":"10:15","duration_minutes":15}),
             json!({"start":"10 AM","duration_minutes":15}),
             json!({"start":"24:00","duration_minutes":15}),
@@ -431,5 +802,199 @@ mod tests {
                 assert!(args.interval().is_err());
             }
         }
+    }
+
+    #[test]
+    fn update_and_delete_events_by_id_and_title() {
+        let dir = crate::support::TempDir::new("calendar-center-crud");
+        let day = Date::new(2027, 1, 8).expect("valid date");
+        let next_day = day.add_days(1);
+        let mut app = App::start(boot_at(&dir.state_file(), day, 0, FirstRun::Empty)).0;
+
+        let functions = registry();
+        let delete_spec = functions.descriptor("delete_event").expect("delete_event");
+        assert_eq!(delete_spec.risk, FunctionRisk::Destructive);
+        assert_eq!(delete_spec.allowed_consent, vec![ConsentScope::Once]);
+        assert!(delete_spec.input_schema.get("oneOf").is_none());
+        let update_spec = functions.descriptor("update_event").expect("update_event");
+        assert_eq!(update_spec.risk, FunctionRisk::Mutating);
+        assert!(update_spec.input_schema.get("oneOf").is_none());
+
+        // Create two events with the same title on different dates
+        let c1 = app
+            .apply_center_call(CenterCall::CreateEvent(
+                serde_json::from_value(json!({
+                    "title": "Dinner",
+                    "date": day.to_string(),
+                    "start": "13:00",
+                    "duration_minutes": 120
+                }))
+                .expect("create1"),
+            ))
+            .1
+            .expect("created1");
+        let id1 = c1["event_id"].as_u64().expect("id1");
+        let c2 = app
+            .apply_center_call(CenterCall::CreateEvent(
+                serde_json::from_value(json!({
+                    "title": "Dinner",
+                    "date": next_day.to_string(),
+                    "start": "19:00"
+                }))
+                .expect("create2"),
+            ))
+            .1
+            .expect("created2");
+        let id2 = c2["event_id"].as_u64().expect("id2");
+
+        // Ambiguous match without date must fail
+        let ambig = app
+            .apply_center_call(CenterCall::UpdateEvent(
+                serde_json::from_value(json!({
+                    "match_title": "Dinner",
+                    "duration_minutes": 60
+                }))
+                .expect("ambig"),
+            ))
+            .1;
+        assert!(ambig.is_err());
+
+        // Update by match_title + match_date (resize 13:00-15:00 to 13:00-14:00)
+        let resized = app
+            .apply_center_call(CenterCall::UpdateEvent(
+                serde_json::from_value(json!({
+                    "match_title": "dinner",
+                    "match_date": day.to_string(),
+                    "end": "14:00"
+                }))
+                .expect("resize"),
+            ))
+            .1
+            .expect("resized");
+        assert_eq!(resized["event_id"], id1);
+        assert_eq!(resized["start_minute"], 780);
+        assert_eq!(resized["end_minute"], 840);
+
+        // Rename and move by event_id (preserving 60m duration)
+        let moved = app
+            .apply_center_call(CenterCall::UpdateEvent(
+                serde_json::from_value(json!({
+                    "event_id": id1,
+                    "title": "Family Lunch",
+                    "date": next_day.to_string(),
+                    "start": "12:30",
+                    "location": "Home"
+                }))
+                .expect("move"),
+            ))
+            .1
+            .expect("moved");
+        assert_eq!(moved["title"], "Family Lunch");
+        assert_eq!(moved["date"], next_day.to_string());
+        assert_eq!(moved["start_minute"], 750);
+        assert_eq!(moved["end_minute"], 810);
+        assert_eq!(moved["location"], "Home");
+
+        // Delete by event_id
+        let del1 = app
+            .apply_center_call(CenterCall::DeleteEvent(
+                serde_json::from_value(json!({ "event_id": id1 })).expect("del1"),
+            ))
+            .1
+            .expect("deleted1");
+        assert_eq!(del1["deleted_event_id"], id1);
+        assert!(app.state.event(id1).is_none());
+
+        // Delete remaining by match_title
+        let del2 = app
+            .apply_center_call(CenterCall::DeleteEvent(
+                serde_json::from_value(json!({ "match_title": "Dinner" })).expect("del2"),
+            ))
+            .1
+            .expect("deleted2");
+        assert_eq!(del2["deleted_event_id"], id2);
+        assert!(app.state.event(id2).is_none());
+    }
+
+    #[test]
+    fn update_preserves_all_day_multiday_and_midnight_and_respects_hidden_and_recurring() {
+        let dir = crate::support::TempDir::new("calendar-center-invariants");
+        let day = Date::new(2027, 1, 8).expect("valid date");
+        let mut app = App::start(boot_at(&dir.state_file(), day, 0, FirstRun::Empty)).0;
+        let home_cal = app.state.calendars[0].id.clone();
+
+        // 1. All-day multi-day event: renaming/moving preserves all_day and span_days
+        let multi_id = app.state.next_id;
+        app.state.next_id += 1;
+        let mut multi = Event::new(multi_id, &home_cal, day);
+        multi.title = "Conference".to_owned();
+        multi.start_minute = MinuteOfDay::new(0);
+        multi.end_minute = MinuteOfDay::new(0);
+        multi.all_day = true;
+        multi.end_date = day.add_days(2);
+        app.state.events.push(multi);
+
+        let moved_day = day.add_days(5);
+        app.apply_center_call(CenterCall::UpdateEvent(
+            serde_json::from_value(json!({
+                "event_id": multi_id,
+                "title": "Summit",
+                "date": moved_day.to_string()
+            }))
+            .expect("move multi"),
+        ))
+        .1
+        .expect("updated");
+        let updated_multi = app.state.event(multi_id).expect("exists");
+        assert!(updated_multi.all_day);
+        assert_eq!(updated_multi.date, moved_day);
+        assert_eq!(updated_multi.end_date, moved_day.add_days(2));
+
+        // 2. Midnight end invariant: 23:00 + 60m -> end_minute == 1440 on same end_date
+        let mid_res = app
+            .apply_center_call(CenterCall::UpdateEvent(
+                serde_json::from_value(json!({
+                    "event_id": multi_id,
+                    "start": "23:00",
+                    "duration_minutes": 60
+                }))
+                .expect("midnight"),
+            ))
+            .1
+            .expect("midnight updated");
+        assert_eq!(mid_res["end_minute"], 1440);
+        assert_eq!(app.state.event(multi_id).expect("exists").end_date, moved_day);
+
+        // 3. Recurring series: title+date delete removes only that occurrence, not the series
+        let rec_id = app.state.next_id;
+        app.state.next_id += 1;
+        let mut rec = Event::new(rec_id, &home_cal, day);
+        rec.title = "Weekly Sync".to_owned();
+        rec.start_minute = MinuteOfDay::hm(9, 0);
+        rec.end_minute = MinuteOfDay::hm(9, 30);
+        rec.recurrence = model::Recurrence::Weekly;
+        app.state.events.push(rec);
+
+        let occ = day.add_days(7);
+        app.apply_center_call(CenterCall::DeleteEvent(
+            serde_json::from_value(json!({
+                "match_title": "Weekly Sync",
+                "match_date": occ.to_string()
+            }))
+            .expect("del occ"),
+        ))
+        .1
+        .expect("deleted occurrence");
+        let series = app.state.event(rec_id).expect("series must survive");
+        assert!(series.exceptions.contains(&occ));
+
+        // 4. Hidden calendar events must not match
+        app.state.calendars[0].visible = false;
+        let hidden = app
+            .apply_center_call(CenterCall::DeleteEvent(
+                serde_json::from_value(json!({ "event_id": multi_id })).expect("hidden"),
+            ))
+            .1;
+        assert!(hidden.is_err());
     }
 }
