@@ -61,7 +61,11 @@ fn date_schema() -> Value {
 }
 
 pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
-    let once_or_session = vec![ConsentScope::Once, ConsentScope::Session];
+    let scopes = vec![
+        ConsentScope::Once,
+        ConsentScope::Session,
+        ConsentScope::Always,
+    ];
     let list = FunctionSpec::new(
         "list_events",
         "List events",
@@ -110,7 +114,7 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
         ),
         object(json!({"event_id": {"type": "integer"}}), &["event_id"]),
         FunctionRisk::Mutating,
-        once_or_session.clone(),
+        scopes.clone(),
     );
     let go_to = FunctionSpec::new(
         "go_to_date",
@@ -119,7 +123,7 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
         object(json!({"date": date_schema()}), &["date"]),
         object(json!({"date": {"type": "string"}}), &["date"]),
         FunctionRisk::Mutating,
-        once_or_session,
+        scopes,
     );
     AppFunctionRegistry::from_functions(vec![
         AppFunction::typed(list, |args: RangeArgs| CenterCall::ListEvents {
