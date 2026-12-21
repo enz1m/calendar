@@ -17,6 +17,7 @@ pub(super) fn editor<'a>(
             &e.title,
             Message::EditTitle,
         )
+        .on_submit(Message::SaveEvent)
         .into(),
     ];
     fields.push(
@@ -26,6 +27,7 @@ pub(super) fn editor<'a>(
             &e.location,
             Message::EditLocation,
         )
+        .on_submit(Message::SaveEvent)
         .into(),
     );
     fields.push(enz_toggle(e.all_day, crate::l10n::tr("All Day"), Message::EditAllDay).into());
@@ -267,6 +269,7 @@ pub(super) fn editor<'a>(
             Message::EditUrl,
         )
         .input_purpose(iced::advanced::input_method::Purpose::Url)
+        .on_submit(Message::SaveEvent)
         .into(),
     );
     if !e.organizer.is_empty() {
@@ -287,6 +290,7 @@ pub(super) fn editor<'a>(
             Message::EditInvitees,
         )
         .input_purpose(iced::advanced::input_method::Purpose::Email)
+        .on_submit(Message::SaveEvent)
         .into(),
     );
     fields.push(
