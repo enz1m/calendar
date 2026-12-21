@@ -226,17 +226,26 @@ fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message>
             0.0,
             enzui_widgets::title_bar::DEFAULT_TITLEBAR_PADDING_X,
         ]));
-    iced::widget::column![]
-        .push(header)
-        .push(
-            container(main_pane(app, theme))
-                .width(Length::Fill)
-                .height(Length::Fill),
-        )
-        .spacing(SpaceToken::Sm.px())
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+    let background = theme.palette.background;
+    container(
+        iced::widget::column![]
+            .push(header)
+            .push(
+                container(main_pane(app, theme))
+                    .width(Length::Fill)
+                    .height(Length::Fill),
+            )
+            .spacing(SpaceToken::Sm.px())
+            .width(Length::Fill)
+            .height(Length::Fill),
+    )
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .style(move |_| container::Style {
+        background: Some(iced::Background::Color(background)),
+        ..Default::default()
+    })
+    .into()
 }
 
 pub(crate) fn view<'a>(
