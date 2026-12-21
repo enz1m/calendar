@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28 — 2026-12-21
+
+- Allow closing the window after a save failure and detect replaced state files.
+
 ## 0.1.27 — 2026-12-20
 
 - Add Assistant support for updating and deleting calendar events with recurrence safety.
