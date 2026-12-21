@@ -292,6 +292,7 @@ impl App {
                 self.state.clear_toasts();
                 self.state.persist_notice = Some(state::PersistNotice::CustodyLost);
                 let _pending = self.pending_save.take();
+                self.persist.lose_custody();
                 false
             }
             persistence::PersistenceCompletion::Error(failure) => {
@@ -451,6 +452,14 @@ impl App {
     }
 
     pub(super) fn begin_close_drain(&mut self, window: iced::window::Id) -> Task<Message> {
+        if self.state.close_state.is_vetoed() {
+            if !self.persist.is_enabled() && self.pending_save.is_none() {
+                self.state.close_state = CloseState::Idle;
+            } else {
+                self.state.persist_notice_hidden = false;
+                return Task::none();
+            }
+        }
         if !self.state.close_state.is_idle() {
             return Task::none();
         }
@@ -603,6 +612,14 @@ impl App {
                 save_debt,
                 reminder_debt: Some(generation),
             };
+            if !matches!(
+                self.state.persist_notice,
+                Some(state::PersistNotice::PersistenceFailed(_))
+            ) {
+                self.state.persist_notice = Some(state::PersistNotice::PersistenceFailed(
+                    persistence::REMINDER_CLOSE_FAILED_SUMMARY.to_owned(),
+                ));
+            }
         }
     }
 
@@ -631,13 +648,39 @@ impl App {
             return None;
         }
         let window = *window;
+        Some(self.finish_close(window))
+    }
+
+
+    pub(super) fn discard_unsaved_and_close(&mut self) -> Task<Message> {
+        let CloseState::Vetoed { window, reason, .. } = self.state.close_state.clone() else {
+            return Task::none();
+        };
+        if let Some(pending) = self.pending_save.take() {
+            let _superseding_ticket = pending.renewed(&self.persistence_queue);
+        }
+        if reason == CloseVetoReason::Deadline {
+            return self.finish_close(window);
+        }
+        self.state.close_state = CloseState::Draining {
+            window,
+            deadline: Instant::now() + CLOSE_DRAIN_DEADLINE,
+            save_debt: None,
+            reminder_debt: None,
+        };
+        let export_task = self.retry_waiting_export();
+        let close = self.try_finish_close().unwrap_or_else(Task::none);
+        Task::batch([export_task, close])
+    }
+
+    fn finish_close(&mut self, window: iced::window::Id) -> Task<Message> {
         self.state.close_state = CloseState::Idle;
         #[cfg(feature = "center")]
         {
             self.shutdown_center();
             crate::background::note_window_closing(self);
         }
-        Some(iced::window::close(window))
+        iced::window::close(window)
     }
 
     pub(super) fn check_close_deadline(&mut self) {
@@ -659,7 +702,10 @@ impl App {
             save_debt,
             reminder_debt,
         };
-        if self.state.persist_notice.is_none() {
+        if !matches!(
+            self.state.persist_notice,
+            Some(state::PersistNotice::PersistenceFailed(_))
+        ) {
             self.state.persist_notice = Some(state::PersistNotice::PersistenceFailed(
                 persistence::CLOSE_DEADLINE_SUMMARY.to_owned(),
             ));

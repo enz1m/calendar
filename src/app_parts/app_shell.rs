@@ -392,6 +392,7 @@ impl App {
             Message::CloseWindow(_)
                 | Message::WindowClosed(_)
                 | Message::RetryPersistence
+                | Message::DiscardUnsavedAndClose
                 | Message::PersistenceFinished { .. }
                 | Message::ReminderActivationFinished(..)
                 | Message::CloseDrainTick
@@ -406,6 +407,9 @@ impl App {
                 | Message::MinuteTick(..)
                 | Message::ZoneObserved(..)
                 | Message::DesktopSettingsReady
+                | Message::Theme(..)
+                | Message::NotificationWake
+                | Message::Toast(..)
         ) && !self.state.close_state.is_idle()
         {
             self.state.close_state = CloseState::Idle;
@@ -469,6 +473,7 @@ impl App {
                 };
             }
             Message::RetryPersistence => return self.retry_persistence(),
+            Message::DiscardUnsavedAndClose => return self.discard_unsaved_and_close(),
             Message::ZoneObserved(fingerprint) => return self.observe_zone(fingerprint),
             Message::CloseDrainTick => {
                 self.check_close_deadline();

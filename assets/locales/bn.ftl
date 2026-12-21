@@ -373,3 +373,5 @@ calendar-missed-reminders-more = { $count ->
     [one]এবং { $count } আরো
    *[other]এবং { $count } আরো
     }
+calendar-persist-discard-close = বাতিল করুন এবং বন্ধ করুন
+calendar-persist-reminder-close-failed = বন্ধ করার আগে ব্যাকগ্রাউন্ড রিমাইন্ডার নির্ধারণ করা যায়নি। প্রস্থান করার আগে এগুলো নির্ধারণ করতে আবার চেষ্টা করুন।

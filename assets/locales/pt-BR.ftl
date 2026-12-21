@@ -361,3 +361,5 @@ calendar-missed-reminders-more = { $count ->
     [one] e mais { $count }
    *[other] e mais { $count }
     }
+calendar-persist-discard-close = Descartar e fechar
+calendar-persist-reminder-close-failed = Não foi possível agendar os lembretes em segundo plano antes de fechar. Tente novamente para agendá-los antes de sair.

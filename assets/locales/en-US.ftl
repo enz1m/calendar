@@ -373,3 +373,5 @@ calendar-missed-reminders-more = { $count ->
     [one] and { $count } more
    *[other] and { $count } more
     }
+calendar-persist-discard-close = Discard and close
+calendar-persist-reminder-close-failed = Background reminders could not be scheduled before closing. Retry to schedule them before quitting.

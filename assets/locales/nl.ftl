@@ -361,3 +361,5 @@ calendar-missed-reminders-more = { $count ->
     [one] en nog { $count }
    *[other] en nog { $count }
     }
+calendar-persist-discard-close = Negeren en sluiten
+calendar-persist-reminder-close-failed = Achtergrondherinneringen konden niet worden gepland vóór het sluiten. Probeer het opnieuw om ze vóór het afsluiten te plannen.

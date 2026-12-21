@@ -2,6 +2,41 @@ use super::*;
 
 pub(crate) type SharedAuthority = Arc<Mutex<StateAuthority>>;
 
+
+
+pub(crate) fn is_replaced_custody_loss(
+    operation: enzui_core::user_file::SaveOperation,
+    has_identity: bool,
+    destination_replaced: bool,
+) -> bool {
+    use enzui_core::user_file::SaveOperation;
+    if !destination_replaced {
+        return false;
+    }
+    matches!(
+        operation,
+        SaveOperation::InspectDestination | SaveOperation::Revalidate
+    ) || (operation == SaveOperation::Publish && !has_identity)
+}
+
+#[cfg(unix)]
+fn destination_replaced(authority: &StateAuthority, path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (authority.identity(), std::fs::symlink_metadata(path)) {
+        (Some(expected), Ok(meta)) => {
+            meta.dev() != expected.device() || meta.ino() != expected.inode()
+        }
+        (Some(_), Err(err)) => err.kind() == std::io::ErrorKind::NotFound,
+        (None, Ok(_)) => true,
+        (None, Err(_)) => false,
+    }
+}
+
+#[cfg(not(unix))]
+fn destination_replaced(_authority: &StateAuthority, _path: &Path) -> bool {
+    false
+}
+
 fn map_publish_error(err: PublishError) -> PersistError {
     PersistError::from(std::io::Error::new(err.io_error().kind(), format!("{err}")))
 }
@@ -242,7 +277,18 @@ impl PendingSave {
             match guard.publish(text.as_bytes()) {
                 Ok(_identity) => Ok(()),
                 Err(err) => match err.custody() {
-                    PublishCustody::Unchanged => Err(map_publish_error(err)),
+                    PublishCustody::Unchanged => {
+                        if is_replaced_custody_loss(
+                            err.operation(),
+                            guard.identity().is_some(),
+                            destination_replaced(&guard, self.backend.path()),
+                        ) {
+                            publish_slot::set(PublishOutcome::Lost(map_publish_error(err)));
+                            Ok(())
+                        } else {
+                            Err(map_publish_error(err))
+                        }
+                    }
                     PublishCustody::Rotated => {
                         publish_slot::set(PublishOutcome::Rotated(map_publish_error(err)));
                         Ok(())

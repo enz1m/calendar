@@ -361,3 +361,5 @@ calendar-missed-reminders-more = { $count ->
     [one] och { $count } till
    *[other] och { $count } till
     }
+calendar-persist-discard-close = Kassera och stäng
+calendar-persist-reminder-close-failed = Bakgrundspåminnelser kunde inte schemaläggas innan stängning. Försök igen för att schemalägga dem innan du avslutar.

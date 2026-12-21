@@ -162,6 +162,12 @@ impl Persist {
         self.last_saved.clone_from(pending.document());
         self.last_prepared = None;
     }
+
+    pub(crate) fn lose_custody(&mut self) {
+        self.enabled = false;
+        self.authority = None;
+        self.last_prepared = None;
+    }
 }
 
 enum Admitted {

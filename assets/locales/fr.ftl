@@ -361,3 +361,5 @@ calendar-missed-reminders-more = { $count ->
     [one] et { $count } autre
    *[other] et { $count } autres
     }
+calendar-persist-discard-close = Ignorer et fermer
+calendar-persist-reminder-close-failed = Impossible de programmer les rappels en arrière-plan avant la fermeture. Réessayez pour les programmer avant de quitter.

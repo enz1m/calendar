@@ -393,3 +393,5 @@ calendar-missed-reminders-more = { $count ->
     [many] i jeszcze { $count }
    *[other] i jeszcze { $count }
     }
+calendar-persist-discard-close = Odrzuć i zamknij
+calendar-persist-reminder-close-failed = Nie udało się zaplanować przypomnień w tle przed zamknięciem. Spróbuj ponownie, aby zaplanować je przed wyjściem.

@@ -361,3 +361,5 @@ calendar-missed-reminders-more = { $count ->
     [one] e altri { $count }
    *[other] e altri { $count }
     }
+calendar-persist-discard-close = Elimina e chiudi
+calendar-persist-reminder-close-failed = Impossibile pianificare i promemoria in background prima della chiusura. Riprova per pianificarli prima di uscire.

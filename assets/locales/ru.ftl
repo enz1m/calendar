@@ -373,3 +373,5 @@ calendar-missed-reminders-more = { $count ->
     [one]и еще { $count }
    *[other]и еще { $count }
     }
+calendar-persist-discard-close = Отменить и закрыть
+calendar-persist-reminder-close-failed = Не удалось запланировать фоновые напоминания перед закрытием. Повторите попытку, чтобы запланировать их перед выходом.

@@ -373,3 +373,5 @@ calendar-missed-reminders-more = { $count ->
     [one]dan { $count } lainnya
    *[other]dan { $count } lainnya
     }
+calendar-persist-discard-close = Buang dan tutup
+calendar-persist-reminder-close-failed = Pengingat latar belakang tidak dapat dijadwalkan sebelum menutup. Coba lagi untuk menjadwalkannya sebelum keluar.

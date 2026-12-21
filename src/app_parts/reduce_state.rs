@@ -668,6 +668,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::PersistenceFinished { .. }
         | Message::ReminderActivationFinished(..)
         | Message::RetryPersistence
+        | Message::DiscardUnsavedAndClose
         | Message::CloseDrainTick
         | Message::CloseWindow(_)
         | Message::WindowClosed(_)

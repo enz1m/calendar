@@ -125,12 +125,25 @@ fn persist_notice(app: &AppState) -> Option<EnzNotice<Message>> {
             ToastTone::Error,
         )
         .action(crate::l10n::tr(START_FRESH_ACTION), Message::RetireUnreadableState),
-        PersistNotice::PersistenceFailed(summary) => card(
-            crate::l10n::tr("Changes are not saved"),
-            crate::l10n::tr(summary),
-            ToastTone::Error,
-        )
-        .action(crate::l10n::tr(PERSISTENCE_RETRY_ACTION), Message::RetryPersistence),
+        PersistNotice::PersistenceFailed(summary) => {
+            let notice = card(
+                crate::l10n::tr("Changes are not saved"),
+                crate::l10n::tr(summary),
+                ToastTone::Error,
+            )
+            .action(
+                crate::l10n::tr(PERSISTENCE_RETRY_ACTION),
+                Message::RetryPersistence,
+            );
+            if app.close_state.is_vetoed() {
+                notice.secondary_action(
+                    crate::l10n::tr(DISCARD_AND_CLOSE_ACTION),
+                    Message::DiscardUnsavedAndClose,
+                )
+            } else {
+                notice
+            }
+        }
         PersistNotice::StartedFresh(kept) => card(
             crate::l10n::tr("Saving is on again"),
             crate::l10n::format("Your newer calendar file was kept as {}. Changes in this calendar are saved normally from now on.", &[("arg0", (kept.to_string_lossy()).to_string().into())]),
@@ -152,12 +165,22 @@ fn persist_notice(app: &AppState) -> Option<EnzNotice<Message>> {
             crate::l10n::format("{summary} Saving is off for this session.", &[("summary", crate::l10n::tr(summary).into())]),
             ToastTone::Error,
         ),
-        PersistNotice::CustodyLost => card(
-            crate::l10n::tr("Custody of your calendar file was lost"),
-            crate::l10n::tr("Another writer replaced the file, so automatic saves are off. Please quit and \
-             reopen the app to bind a fresh authority to the file that is there now."),
-            ToastTone::Error,
-        ),
+        PersistNotice::CustodyLost => {
+            let notice = card(
+                crate::l10n::tr("Custody of your calendar file was lost"),
+                crate::l10n::tr("Another writer replaced the file, so automatic saves are off. Please quit and \
+                 reopen the app to bind a fresh authority to the file that is there now."),
+                ToastTone::Error,
+            );
+            if app.close_state.is_vetoed() {
+                notice.action(
+                    crate::l10n::tr(DISCARD_AND_CLOSE_ACTION),
+                    Message::DiscardUnsavedAndClose,
+                )
+            } else {
+                notice
+            }
+        }
         // Data-root refusal disables saving and discloses no path or errno.
         PersistNotice::PersistenceRootUnavailable(refusal) => card(
             crate::l10n::tr("Changes are not saved"),
@@ -173,6 +196,7 @@ const PERSIST_NOTICE_ID: &str = "calendar-persist-notice";
 pub(crate) const START_FRESH_ACTION: &str = "Start fresh (your file is kept)";
 pub(crate) const RETIRE_STATE_ACTION: &str = "Retire file and start fresh";
 pub(crate) const PERSISTENCE_RETRY_ACTION: &str = "Retry";
+pub(crate) const DISCARD_AND_CLOSE_ACTION: &str = "Discard and close";
 
 // Variable-width period labels stay outside the toolbar to avoid moving its controls.
 fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message> {

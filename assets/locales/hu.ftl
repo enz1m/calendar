@@ -361,3 +361,5 @@ calendar-missed-reminders-more = { $count ->
     [one] és még { $count }
    *[other] és még { $count }
     }
+calendar-persist-discard-close = Elvetés és bezárás
+calendar-persist-reminder-close-failed = A háttérben futó emlékeztetőket nem sikerült ütemezni bezárás előtt. Próbálja újra, hogy kilépés előtt ütemezze őket.

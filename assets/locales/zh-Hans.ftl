@@ -373,3 +373,5 @@ calendar-missed-reminders-more = { $count ->
     [one] 以及另外 { $count } 条
    *[other] 以及另外 { $count } 条
     }
+calendar-persist-discard-close = 放弃并关闭
+calendar-persist-reminder-close-failed = 关闭前无法安排后台提醒。请重试以在退出前安排提醒。

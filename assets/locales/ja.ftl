@@ -373,3 +373,5 @@ calendar-missed-reminders-more = { $count ->
     [one]{ $count } 詳細
    *[other]{ $count } 詳細
     }
+calendar-persist-discard-close = 破棄して閉じる
+calendar-persist-reminder-close-failed = 閉じる前にバックグラウンドのリマインダーをスケジュールできませんでした。終了前に再試行してスケジュールしてください。

@@ -373,3 +373,5 @@ calendar-missed-reminders-more = { $count ->
     [one]और { $count } अधिक
    *[other]और { $count } अधिक
     }
+calendar-persist-discard-close = त्यागें और बंद करें
+calendar-persist-reminder-close-failed = बंद करने से पहले बैकग्राउंड रिमाइंडर शेड्यूल नहीं किए जा सके। बाहर निकलने से पहले उन्हें शेड्यूल करने के लिए पुनः प्रयास करें।

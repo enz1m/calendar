@@ -115,6 +115,7 @@ pub(crate) enum Message {
         outcome: crate::persistence::PersistenceCompletion,
     },
     RetryPersistence,
+    DiscardUnsavedAndClose,
     CloseDrainTick,
 
     EditTitle(String),
@@ -251,6 +252,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::DesktopSettingsReady => "DesktopSettingsReady",
             Self::PersistenceFinished { .. } => "PersistenceFinished",
             Self::RetryPersistence => "RetryPersistence",
+            Self::DiscardUnsavedAndClose => "DiscardUnsavedAndClose",
             Self::CloseDrainTick => "CloseDrainTick",
             Self::EditTitle(..) => "EditTitle",
             Self::EditLocation(..) => "EditLocation",

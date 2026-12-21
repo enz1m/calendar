@@ -253,6 +253,7 @@ pub(super) fn boot_accepts(message: &Message) -> bool {
             | Message::BootFinished { .. }
             | Message::PersistenceFinished { .. }
             | Message::RetryPersistence
+            | Message::DiscardUnsavedAndClose
             | Message::ReminderActivationFinished(..)
             | Message::CloseDrainTick
             | Message::DesktopSettingsReady
