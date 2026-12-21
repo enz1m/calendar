@@ -22,15 +22,39 @@ static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     }
     builder.build()
 });
-pub(crate) fn app_localizer() -> Localizer {
-    let localizer = for_locales(enzui_core::localization::preferred_locales());
+fn explicit_category_locale_from_env(
+    category: enzui_core::localization::LocaleCategory,
+    read: impl Fn(&str) -> Option<String>,
+) -> Option<Locale> {
+    if read("ENZUI_LOCALE")
+        .and_then(|tag| tag.parse::<Locale>().ok())
+        .is_some()
+    {
+        return None;
+    }
+    ["LC_ALL", category.variable()]
+        .into_iter()
+        .filter_map(&read)
+        .find_map(|value| Locale::from_posix(&value).ok())
+}
+
+fn app_localizer_from_env(read: impl Fn(&str) -> Option<String>) -> Localizer {
+    let preferred = read("ENZUI_LOCALE")
+        .and_then(|tag| tag.parse().ok())
+        .map_or_else(
+            || enzui_core::localization::preferred_locales_from_env(&read),
+            |locale| vec![locale],
+        );
+    let localizer = for_locales(preferred);
     for category in enzui_core::localization::LocaleCategory::ALL {
-        let locale = enzui_core::localization::category_locale_from_env(category, |key| {
-            std::env::var(key).ok()
-        });
+        let locale = explicit_category_locale_from_env(category, &read);
         let _ = localizer.set_category_locale(category, locale);
     }
     localizer
+}
+
+pub(crate) fn app_localizer() -> Localizer {
+    app_localizer_from_env(|key| std::env::var(key).ok())
 }
 
 pub(crate) fn for_locales(locales: Vec<Locale>) -> Localizer {
@@ -81,4 +105,42 @@ pub(crate) fn rtl() -> bool {
 pub(crate) fn number(value: u32) -> String {
     use enzui_core::calendar_semantics::CalendarLabels;
     localizer().scope(|| enzui_core::localization::LocalizedCalendarLabels.day_number(value))
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use enzui_core::calendar_semantics::CalendarLabels;
+    use enzui_core::civil_date::{Weekday, YearMonth};
+
+    #[test]
+    fn language_override_localizes_date_and_weekday_labels_despite_english_lang() {
+        let localizer = app_localizer_from_env(|key| match key {
+            "LANGUAGE" => Some("de".to_owned()),
+            "LANG" => Some("en_US.UTF-8".to_owned()),
+            _ => None,
+        });
+        localizer.scope(|| {
+            let labels = enzui_core::localization::LocalizedCalendarLabels;
+            assert_eq!(labels.month_year(YearMonth::new(2026, 12).expect("valid month")), "Dezember 2026");
+            assert_eq!(labels.weekday_short(Weekday::Sunday), "So");
+            assert_eq!(labels.weekday_short(Weekday::Monday), "Mo");
+            assert_eq!(labels.weekday_narrow(Weekday::Wednesday), "M");
+        });
+    }
+
+    #[test]
+    fn explicit_lc_time_still_overrides_date_formatting() {
+        let localizer = app_localizer_from_env(|key| match key {
+            "LANGUAGE" => Some("de".to_owned()),
+            "LANG" => Some("en_US.UTF-8".to_owned()),
+            "LC_TIME" => Some("fr_FR.UTF-8".to_owned()),
+            _ => None,
+        });
+        localizer.scope(|| {
+            let labels = enzui_core::localization::LocalizedCalendarLabels;
+            assert_eq!(labels.month_year(YearMonth::new(2026, 12).expect("valid month")), "décembre 2026");
+        });
+    }
 }
