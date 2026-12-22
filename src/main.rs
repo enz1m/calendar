@@ -11,8 +11,6 @@ mod package;
 
 #[cfg(feature = "center")]
 mod background;
-#[cfg(feature = "center")]
-mod update_handover;
 mod boot;
 #[cfg(feature = "center")]
 mod center;
@@ -40,6 +38,8 @@ mod state;
 mod sysclock;
 mod time_entry;
 mod unsaved;
+#[cfg(feature = "center")]
+mod update_handover;
 mod view;
 
 #[cfg(test)]
