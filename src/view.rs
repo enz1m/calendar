@@ -61,7 +61,8 @@ fn sidebar_titlebar<'a>() -> Element<'a, Message> {
                 "settings",
                 Message::OpenSettings(SettingsInvoker::InlineGear),
             )
-            .label(crate::l10n::tr("Settings"))
+            .aria_label(crate::l10n::tr("Settings"))
+            .tooltip("")
             .id(overlay::settings_button_id()),
         )
         .id("calendar-app-sidebar-header")
