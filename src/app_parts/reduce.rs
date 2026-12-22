@@ -242,16 +242,15 @@ impl App {
                 return settled;
             }
 
-            Message::EditDateText(field, ref input) => {
-                if let Overlay::Editor(event) = &s.overlay {
-                    let date = field.parse(input, event);
-                    s.editor_date_text[field.index()] = date.is_none().then(|| input.clone());
-                    if let Some(date) = date {
-                        return self.update(editor_date_message(field, date));
-                    }
-                }
+            Message::EditorShowDetails => {
+                s.editor_details = true;
+                let first = crate::view::overlay::editor_url_id();
+                return restore_focus_task(first.clone()).chain(iced::advanced::widget::operate(
+                    enzui_core::focus::reveal_id(first),
+                ));
             }
             Message::EditorDatePicker(field, event) => {
+                use enzui_core::civil_date::DateBounds;
                 use enzui_widgets::date_picker::DatePickerEvent;
 
                 let value = match (&s.overlay, field) {
@@ -260,7 +259,14 @@ impl App {
                     (Overlay::Editor(e), state::DateField::Until) => e.recurrence_until,
                     _ => None,
                 };
+                let bounds = match (&s.overlay, field) {
+                    (Overlay::Editor(e), state::DateField::End | state::DateField::Until) => {
+                        DateBounds::at_least(e.date)
+                    }
+                    _ => DateBounds::unbounded(),
+                };
                 let picker = s.editor_pickers.get_mut(field);
+                picker.set_bounds(bounds);
                 let trigger_id = picker.trigger_id();
                 match event {
                     DatePickerEvent::TriggerPressed => {

@@ -130,25 +130,24 @@ fn following_edit_of_a_counted_series_keeps_its_end_after_deletions() {
 }
 
 #[test]
-fn typed_dates_update_the_draft_and_an_invalid_end_blocks_saving() {
-    use crate::state::DateField;
+fn an_event_can_end_after_midnight_on_the_next_day() {
+    use enzui_core::time_of_day::TimeOfDay;
+    use enzui_widgets::time_field::TimeFieldEvent;
     let (mut app, date) = weekly();
     app.state
         .set_overlay(Overlay::Editor(Box::new(Event::new(2, "cal.home", date))));
 
-    app.step(Message::EditDateText(DateField::Start, "2026-06-01".into()));
-    app.step(Message::EditDateText(DateField::End, "2026-05-31".into()));
+    let at = |hour| TimeFieldEvent::Committed(TimeOfDay::hm(hour, 0).unwrap());
+    app.step(Message::EditStartTime(at(22)));
+    app.step(Message::EditEndDate(date));
+    app.step(Message::EditEndTime(at(1)));
     app.step(Message::SaveEvent);
-    assert!(
-        matches!(&app.state.overlay, Overlay::Editor(event) if event.date == Date::new(2026, 6, 1).unwrap())
-    );
-    assert!(app.state.event(2).is_none());
 
-    app.step(Message::EditDateText(DateField::End, "2026-06-02".into()));
-    app.step(Message::SaveEvent);
+    let event = app.state.event(2).unwrap();
+    assert_eq!((event.date, event.end_date), (date, date.add_days(1)));
     assert_eq!(
-        app.state.event(2).unwrap().end_date,
-        Date::new(2026, 6, 2).unwrap()
+        (event.start_minute.get(), event.end_minute.get()),
+        (22 * 60, 60)
     );
 }
 

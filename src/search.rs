@@ -102,7 +102,7 @@ fn entries(state: &AppState) -> Vec<Entry> {
 fn when(event: &Event, date: Date, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
     format!(
         "{} · {}",
-        crate::l10n::date(date, false),
+        crate::model::date_label(date),
         if event.all_day {
             crate::l10n::tr("All day")
         } else {

@@ -114,7 +114,7 @@ pub(crate) struct AppState {
     pub sidebar_hidden: bool,
     pub reminders: crate::reminders::ReminderLog,
     pub editor_pickers: EditorPickers,
-    pub editor_date_text: [Option<String>; 3],
+    pub editor_details: bool,
     pub titlebar_overflow_open: bool,
     pub settings_tab: SettingsTab,
     /// A page is open over the page list in the narrow-window (stacked)
@@ -416,7 +416,7 @@ impl AppState {
             sync_index: None,
             reminders,
             editor_pickers: EditorPickers::new(today, first_weekday),
-            editor_date_text: Default::default(),
+            editor_details: false,
             titlebar_overflow_open: false,
             settings_tab: SettingsTab::default(),
             settings_page_open: false,
@@ -571,7 +571,8 @@ impl AppState {
 
     pub(crate) fn set_overlay(&mut self, overlay: Overlay) {
         let fmt = self.time_format();
-        self.editor_date_text = Default::default();
+        self.editor_details = matches!(&overlay, Overlay::Editor(event)
+            if self.event(event.id).is_some() || event.has_details());
         match &overlay {
             Overlay::Editor(event) => {
                 self.time_drafts = crate::time_entry::TimeDrafts::seeded(event, &fmt);
@@ -676,8 +677,8 @@ impl AppState {
             }
             View::Agenda => format!(
                 "{} – {}",
-                crate::l10n::date(self.focus, false),
-                crate::l10n::date(self.focus.add_days(AGENDA_RANGE_DAYS - 1), false)
+                crate::model::date_label(self.focus),
+                crate::model::date_label(self.focus.add_days(AGENDA_RANGE_DAYS - 1))
             ),
         }
     }

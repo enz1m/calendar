@@ -48,12 +48,11 @@ impl AppState {
             Overlay::QuickAdd(quick) => &quick.draft,
             _ => return false,
         };
-        self.editor_date_text.iter().any(Option::is_some)
-            || self.editor_original.as_ref().is_some_and(|(event, times)| {
-                event != &**draft
-                    || times.start != self.time_drafts.start
-                    || times.end != self.time_drafts.end
-            })
+        self.editor_original.as_ref().is_some_and(|(event, times)| {
+            event != &**draft
+                || times.start != self.time_drafts.start
+                || times.end != self.time_drafts.end
+        })
     }
 }
 
@@ -65,13 +64,11 @@ impl App {
         if !self.state.has_unsaved_event() {
             return None;
         }
-        let action = if self.state.editor_date_text.iter().all(Option::is_none) {
-            SaveChangesAction::SaveAll
-        } else {
-            SaveChangesAction::Cancel
-        };
-        let (lifecycle, focus) =
-            ModalFocusLifecycle::open_at(DIALOG, None, save_changes_action_id(DIALOG, action));
+        let (lifecycle, focus) = ModalFocusLifecycle::open_at(
+            DIALOG,
+            None,
+            save_changes_action_id(DIALOG, SaveChangesAction::SaveAll),
+        );
         self.state.unsaved = Some((close, lifecycle));
         Some(
             self.sync_overlay_focus()

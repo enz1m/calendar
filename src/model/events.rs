@@ -64,6 +64,15 @@ impl TzAnchor {
 }
 
 impl Event {
+    /// Whether the event holds anything the editor shows only under More details.
+    #[must_use]
+    pub(crate) fn has_details(&self) -> bool {
+        self.color_category.is_some()
+            || [&self.url, &self.organizer, &self.invitees, &self.notes]
+                .iter()
+                .any(|text| !text.is_empty())
+    }
+
     #[must_use]
     pub(crate) fn new(id: u64, calendar_id: impl Into<String>, date: Date) -> Self {
         Self {

@@ -283,7 +283,7 @@ pub(crate) fn view<'a>(
 
     // Modal ownership and accessibility end immediately, while a retained Settings surface may
     // paint its exit.
-    let live = overlay::overlay(app, theme);
+    let live = overlay::overlay(app);
     let showing = live.is_some();
     let (surface, placement) = match live {
         Some(el) => (Some(el), overlay::overlay_placement(app)),

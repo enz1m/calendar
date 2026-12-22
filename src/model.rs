@@ -319,8 +319,8 @@ pub(crate) fn weekday_full(day: Weekday) -> String {
         .scope(|| enzui_core::localization::LocalizedCalendarLabels.weekday_name(day))
 }
 pub(crate) fn date_label(date: Date) -> String {
-    crate::l10n::date(date, false)
+    crate::l10n::date(date, enzui_core::localization::DateStyle::Medium)
 }
 pub(crate) fn full_date_label(date: Date) -> String {
-    crate::l10n::date(date, true)
+    crate::l10n::date(date, enzui_core::localization::DateStyle::Full)
 }

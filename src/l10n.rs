@@ -80,18 +80,13 @@ pub(crate) fn format(source: &str, values: &[(&str, Value<'_>)]) -> String {
     let key = KEYS.get(source).map_or(source, String::as_str);
     localizer().text_with(key, &arguments)
 }
-pub(crate) fn date(date: enzui_core::civil_date::Date, full: bool) -> String {
-    use enzui_core::localization::DateStyle;
+pub(crate) fn date(
+    date: enzui_core::civil_date::Date,
+    style: enzui_core::localization::DateStyle,
+) -> String {
     localizer()
         .locale_for(enzui_core::localization::LocaleCategory::Time)
-        .format_date(
-            date,
-            if full {
-                DateStyle::Full
-            } else {
-                DateStyle::Medium
-            },
-        )
+        .format_date(date, style)
         .unwrap_or_else(|_| date.to_string())
 }
 
@@ -106,7 +101,6 @@ pub(crate) fn number(value: u32) -> String {
     use enzui_core::calendar_semantics::CalendarLabels;
     localizer().scope(|| enzui_core::localization::LocalizedCalendarLabels.day_number(value))
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -123,7 +117,10 @@ mod tests {
         });
         localizer.scope(|| {
             let labels = enzui_core::localization::LocalizedCalendarLabels;
-            assert_eq!(labels.month_year(YearMonth::new(2026, 12).expect("valid month")), "Dezember 2026");
+            assert_eq!(
+                labels.month_year(YearMonth::new(2026, 12).expect("valid month")),
+                "Dezember 2026"
+            );
             assert_eq!(labels.weekday_short(Weekday::Sunday), "So");
             assert_eq!(labels.weekday_short(Weekday::Monday), "Mo");
             assert_eq!(labels.weekday_narrow(Weekday::Wednesday), "M");
@@ -140,7 +137,10 @@ mod tests {
         });
         localizer.scope(|| {
             let labels = enzui_core::localization::LocalizedCalendarLabels;
-            assert_eq!(labels.month_year(YearMonth::new(2026, 12).expect("valid month")), "décembre 2026");
+            assert_eq!(
+                labels.month_year(YearMonth::new(2026, 12).expect("valid month")),
+                "décembre 2026"
+            );
         });
     }
 }

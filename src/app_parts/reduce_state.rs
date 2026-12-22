@@ -1,7 +1,6 @@
 //! State-field reducer arms: everything `App::reduce` handles without `self`.
 
 use super::*;
-use crate::state::DateField;
 
 pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> {
     match message {
@@ -279,7 +278,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::EditAllDay(v) => edit(s, |e| e.all_day = v),
 
         Message::EditDate(v) => {
-            s.editor_date_text[DateField::Start.index()] = None;
             edit(s, |e| {
                 let span = e.span_days();
                 e.date = v;
@@ -289,7 +287,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditEndDate(v) => {
             if matches!(&s.overlay, Overlay::Editor(e) if v >= e.date) {
-                s.editor_date_text[DateField::End.index()] = None;
                 edit(s, |e| e.end_date = v);
             }
         }
@@ -315,9 +312,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::EditCalendar(v) => edit(s, |e| e.calendar_id = v),
 
         Message::EditRecurrence(v) => {
-            if v == model::Recurrence::None {
-                s.editor_date_text[DateField::Until.index()] = None;
-            }
             edit(s, |e| {
                 e.recurrence = v;
                 if v == model::Recurrence::None {
@@ -329,13 +323,11 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditRecurrenceUntil(v) => {
             if matches!(&s.overlay, Overlay::Editor(e) if v >= e.date) {
-                s.editor_date_text[DateField::Until.index()] = None;
                 edit(s, |e| e.recurrence_until = Some(v));
             }
         }
 
         Message::EditRecurrenceEndKind(kind) => {
-            s.editor_date_text[DateField::Until.index()] = None;
             edit(s, |e| {
                 use model::RecurrenceEndKind::{AfterCount, Never, OnDate};
                 match kind {
@@ -368,7 +360,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditColor(v) => edit(s, |e| e.color_category = v),
 
-        Message::SaveEvent if s.editor_date_text.iter().any(Option::is_some) => {}
         Message::SaveEvent => {
             s.park_editor();
             if let Overlay::Editor(e) = std::mem::take(&mut s.overlay) {
