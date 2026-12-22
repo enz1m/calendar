@@ -16,6 +16,8 @@ pub(crate) enum Message {
     #[cfg(feature = "center")]
     ApplicationWake,
     #[cfg(feature = "center")]
+    UpdateInstalled,
+    #[cfg(feature = "center")]
     BackgroundTaskRefused(String),
     Shortcut(crate::shortcuts::ShortcutCommand),
 
@@ -189,6 +191,8 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::Center(..) => "Center",
             #[cfg(feature = "center")]
             Self::ApplicationWake => "ApplicationWake",
+            #[cfg(feature = "center")]
+            Self::UpdateInstalled => "UpdateInstalled",
             #[cfg(feature = "center")]
             Self::BackgroundTaskRefused(..) => "BackgroundTaskRefused",
             Self::Shortcut(..) => "Shortcut",

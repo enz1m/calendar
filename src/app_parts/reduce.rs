@@ -152,6 +152,11 @@ impl App {
             #[cfg(feature = "center")]
             Message::ApplicationWake => return self.application_wake(),
             #[cfg(feature = "center")]
+            Message::UpdateInstalled => {
+                self.update_installed = true;
+                return Task::none();
+            }
+            #[cfg(feature = "center")]
             Message::BackgroundTaskRefused(error) => {
                 eprintln!("enzim-calendar: background task refused: {error}");
                 return Task::none();

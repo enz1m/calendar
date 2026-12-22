@@ -200,6 +200,8 @@ impl App {
             #[cfg(feature = "center")]
             agent: enzui_agent_app::AgentProcess::default(),
             #[cfg(feature = "center")]
+            update_installed: false,
+            #[cfg(feature = "center")]
             search_index: crate::search::SearchIndex::default(),
             boot_worker: default_boot_worker(),
             persist_worker: default_persist_worker(),
@@ -282,6 +284,7 @@ impl App {
             subscriptions,
             self.center_subscription(),
             self.agent_subscription(),
+            crate::update_handover::subscription(),
         ]);
         subscriptions
     }

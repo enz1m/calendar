@@ -20,10 +20,15 @@ pub(crate) const IDLE_EXIT: Duration = DEFAULT_IDLE_EXIT;
 
 // Set when the last window closes while reminders are due and no durable scheduler exists.
 static CONTINUE_WINDOWLESS: AtomicBool = AtomicBool::new(false);
+static HANDOVER_ON_CLOSE: AtomicBool = AtomicBool::new(false);
 
 /// Records whether this process should keep delivering reminders after its window closes.
 pub(crate) fn note_window_closing(app: &App) {
     CONTINUE_WINDOWLESS.store(app.keeps_reminders_resident(), Ordering::Release);
+    HANDOVER_ON_CLOSE.store(
+        app.update_installed || crate::update_handover::is_updated(),
+        Ordering::Release,
+    );
 }
 
 /// Replaces this process with a windowless reminder worker when the closed window left reminders
@@ -34,6 +39,16 @@ pub(crate) fn note_window_closing(app: &App) {
 pub(crate) fn continue_windowless(exit: std::process::ExitCode) -> std::process::ExitCode {
     if exit != std::process::ExitCode::SUCCESS || !CONTINUE_WINDOWLESS.load(Ordering::Acquire) {
         return exit;
+    }
+    if HANDOVER_ON_CLOSE.load(Ordering::Acquire) {
+        match crate::update_handover::spawn_latest(false) {
+            Ok(()) => return exit,
+            Err(error) => {
+                eprintln!(
+                    "enzim-calendar: update handover on window close failed, keeping reminders alive: {error}"
+                );
+            }
+        }
     }
     use std::os::unix::process::CommandExt;
     let Ok(executable) = std::env::current_exe() else {
@@ -64,17 +79,84 @@ pub(crate) fn run_background() -> Result<Option<App>, String> {
     };
     let tasks =
         Arc::new(TaskHost::spawn().map_err(|error| format!("task host did not start: {error}"))?);
-    let (mut app, boot) = App::new_windowless();
+    let (mut app, mut boot) = App::new_windowless();
     app.agent = AgentProcess::windowless(Some(service), Arc::clone(&tasks));
     app.serve_search();
-    match enzui_agent_app::run_background(Background::new(app), boot, &tasks, IDLE_EXIT)
+    let mut handover_disabled = false;
+    loop {
+        match enzui_agent_app::run_background(
+            Background::new(app, handover_disabled),
+            boot,
+            &tasks,
+            IDLE_EXIT,
+        )
         .map_err(|error| error.to_string())?
-    {
-        BackgroundExit::Present(Background { app, .. }) => Ok(Some(app)),
-        BackgroundExit::Idle(Background { mut app, .. })
-        | BackgroundExit::Exit(Background { mut app, .. }) => {
-            app.shutdown_center();
-            Ok(None)
+        {
+            BackgroundExit::Present(Background {
+                mut app,
+                update_installed,
+                handover_disabled,
+                ..
+            }) => {
+                if !handover_disabled
+                    && !app.calendar_busy()
+                    && (update_installed || crate::update_handover::is_updated())
+                {
+                    app.shutdown_center();
+                    app.agent.release_application();
+                    match crate::update_handover::spawn_latest(true) {
+                        Ok(()) => return Ok(None),
+                        Err(error) => {
+                            eprintln!(
+                                "enzim-calendar: GUI update handover failed, presenting current version: {error}"
+                            );
+                            if let Some(service) =
+                                enzui_agent_app::claim_background(crate::center::CENTER_APP_ID)?
+                            {
+                                app.agent =
+                                    AgentProcess::windowless(Some(service), Arc::clone(&tasks));
+                                app.serve_search();
+                            }
+                        }
+                    }
+                }
+                return Ok(Some(app));
+            }
+            BackgroundExit::Idle(Background { mut app, .. }) => {
+                app.shutdown_center();
+                return Ok(None);
+            }
+            BackgroundExit::Exit(Background {
+                app: mut returned,
+                update_installed,
+                ..
+            }) => {
+                let needs_handover = update_installed && returned.keeps_reminders_resident();
+                returned.shutdown_center();
+                returned.agent.release_application();
+                if !needs_handover {
+                    return Ok(None);
+                }
+                match crate::update_handover::spawn_latest(false) {
+                    Ok(()) => return Ok(None),
+                    Err(error) => {
+                        eprintln!(
+                            "enzim-calendar: update handover failed, keeping reminders alive: {error}"
+                        );
+                        let Some(service) =
+                            enzui_agent_app::claim_background(crate::center::CENTER_APP_ID)?
+                        else {
+                            return Ok(None);
+                        };
+                        returned.agent =
+                            AgentProcess::windowless(Some(service), Arc::clone(&tasks));
+                        returned.serve_search();
+                        app = returned;
+                        handover_disabled = true;
+                        boot = Task::none();
+                    }
+                }
+            }
         }
     }
 }
@@ -169,11 +251,18 @@ fn reminder_due_later(state: &crate::state::AppState) -> bool {
 struct Background {
     app: App,
     portal: Option<BackgroundPortal>,
+    update_installed: bool,
+    handover_disabled: bool,
 }
 
 impl Background {
-    fn new(app: App) -> Self {
-        Self { app, portal: None }
+    fn new(app: App, handover_disabled: bool) -> Self {
+        Self {
+            app,
+            portal: None,
+            update_installed: false,
+            handover_disabled,
+        }
     }
 
     // The desktop lists a resident worker as a background app and starts it at login.
@@ -206,6 +295,10 @@ impl BackgroundApp for Background {
     type Message = Message;
 
     fn update(&mut self, message: Message) -> Task<Message> {
+        if matches!(message, Message::UpdateInstalled) {
+            self.update_installed = true;
+            return Task::none();
+        }
         let task = self.app.update(message);
         if !matches!(self.app.state.overlay, Overlay::Booting { .. }) {
             self.request_residency();
@@ -218,6 +311,11 @@ impl BackgroundApp for Background {
             self.app.center_subscription(),
             self.app.agent_subscription(),
             self.app.reminder_subscription(),
+            if self.handover_disabled {
+                Subscription::none()
+            } else {
+                crate::update_handover::subscription()
+            },
         ])
     }
 
@@ -227,7 +325,12 @@ impl BackgroundApp for Background {
         if app.center.is_none() && app.calendar_busy() {
             return Disposition::Working;
         }
-        match enzui_agent_app::disposition(app.center.as_ref(), &app.agent, app.calendar_busy()) {
+        let base =
+            enzui_agent_app::disposition(app.center.as_ref(), &app.agent, app.calendar_busy());
+        if self.update_installed && matches!(base, Disposition::Idle | Disposition::Exit) {
+            return Disposition::Exit;
+        }
+        match base {
             Disposition::Idle | Disposition::Exit if app.keeps_reminders_resident() => {
                 Disposition::Working
             }

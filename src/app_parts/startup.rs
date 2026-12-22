@@ -238,7 +238,10 @@ pub(super) fn zone_tick() -> Subscription<Message> {
 pub(super) fn boot_accepts(message: &Message) -> bool {
     // Activation queued before subscriptions start must be admitted during boot.
     #[cfg(feature = "center")]
-    if matches!(message, Message::Center(_) | Message::ApplicationWake) {
+    if matches!(
+        message,
+        Message::Center(_) | Message::ApplicationWake | Message::UpdateInstalled
+    ) {
         return true;
     }
     matches!(

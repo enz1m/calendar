@@ -11,6 +11,8 @@ mod package;
 
 #[cfg(feature = "center")]
 mod background;
+#[cfg(feature = "center")]
+mod update_handover;
 mod boot;
 #[cfg(feature = "center")]
 mod center;
@@ -259,6 +261,8 @@ struct App {
     center_requested: bool,
     #[cfg(feature = "center")]
     agent: enzui_agent_app::AgentProcess<Message>,
+    #[cfg(feature = "center")]
+    update_installed: bool,
     #[cfg(feature = "center")]
     search_index: search::SearchIndex,
 }
