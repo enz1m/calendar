@@ -13,7 +13,7 @@ use enzui_widgets::enz_text::{TextSize, TextTone, enz_text};
 use enzui_widgets::form::{enz_form, form_break, form_field, form_multi_field, form_row};
 use enzui_widgets::list_row_surface::enz_list_row_surface;
 use enzui_widgets::modal_host::SurfacePlacement;
-use enzui_widgets::modal_surface::{CLOSE_CONTROL_SIZE, close_inset, enz_modal_surface};
+use enzui_widgets::modal_surface::{close_control_size, close_inset, enz_modal_surface};
 use enzui_widgets::preferences_row::enz_preferences_row;
 use enzui_widgets::row_card::{enz_row_card, enz_row_page, enz_row_section};
 use enzui_widgets::scroll_view::enz_scroll_view;
@@ -203,7 +203,7 @@ fn dialog_surface<'a>(
     let head = enzui_widgets::title_bar::enz_title_bar()
         .title(crate::l10n::tr(title.into()))
         .title_heading(HeadingLevel::Page)
-        .height(CLOSE_CONTROL_SIZE)
+        .height(close_control_size())
         .padding_x(0.0)
         .tone(if background.is_some() {
             enzui_widgets::surface::SurfaceTone::Surface
@@ -215,7 +215,7 @@ fn dialog_surface<'a>(
     let head = container(head).padding(iced::Padding {
         right: chrome_right
             + if dismiss.is_some() {
-                CLOSE_CONTROL_SIZE + inset
+                close_control_size() + inset
             } else {
                 0.0
             },
