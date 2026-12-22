@@ -363,3 +363,5 @@ calendar-missed-reminders-more = { $count ->
     }
 calendar-persist-discard-close = Negeren en sluiten
 calendar-persist-reminder-close-failed = Achtergrondherinneringen konden niet worden gepland vóór het sluiten. Probeer het opnieuw om ze vóór het afsluiten te plannen.
+calendar-unsaved-title = Deze afspraak opslaan?
+calendar-unsaved-message = Als je het niet opslaat, gaat je invoer verloren.

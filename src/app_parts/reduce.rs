@@ -303,7 +303,9 @@ impl App {
                         if enzui_core::confirm::ConfirmDecision::from_cause(cause).is_confirmed() {
                             return self.update(Message::DeleteEvent(id));
                         }
-                        s.overlay = Overlay::None;
+                        if !s.resume_editor() {
+                            s.overlay = Overlay::None;
+                        }
                     }
                     ConfirmDialogEvent::FocusNext | ConfirmDialogEvent::FocusPrevious => {
                         if let Some(op) = event.focus_operation::<Message>(true) {

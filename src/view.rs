@@ -15,6 +15,7 @@ pub(crate) const OVERLAY_SCOPE_KEY: &str = "calendar-overlay";
 use enzui_widgets::nav_split::NavSplitState;
 use enzui_widgets::notice_stack::{EnzNotice, enz_notice_stack};
 use enzui_widgets::positioned_overlay::enz_positioned_overlay_with_cause;
+use enzui_widgets::save_changes_dialog::SaveChangesEvent;
 use enzui_widgets::text_field::TextFieldSize;
 use enzui_widgets::title_bar::enz_title_bar;
 use enzui_widgets::toast::ToastTone;
@@ -321,6 +322,18 @@ pub(crate) fn view<'a>(
                 crate::calendar_dialogs::CalendarDialog::CalendarRemoval => "Remove calendar",
             }))
         },
+    );
+
+    let shell = enzui_widgets::modal_host::host_when_shown(
+        shell,
+        app.unsaved.as_ref(),
+        |(_, focus), page| {
+            crate::unsaved::dialog()
+                .into_modal_host(page)
+                .scoped_to(focus)
+                .into_element()
+        },
+        |event| Message::UnsavedEvent(SaveChangesEvent::from_host(event)),
     );
 
     // Storage notices and toasts share the bottom-right corner, above any modal, so a failed-save

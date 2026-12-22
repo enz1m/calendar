@@ -419,6 +419,9 @@ impl App {
             if matches!(self.state.overlay, Overlay::Booting { .. }) {
                 self.pending_boot_generation = self.pending_boot_generation.wrapping_add(1);
             }
+            if let Some(task) = self.ask_unsaved_event(Some(window)) {
+                return task;
+            }
             return self.begin_close_drain(window);
         }
         if let Message::WindowClosed(window) = message {
@@ -483,11 +486,20 @@ impl App {
             }
             other => other,
         };
-        let task = self.reduce(message);
+        if Self::leaves_event(&message)
+            && let Some(task) = self.ask_unsaved_event(None)
+        {
+            return task;
+        }
+        let task = match message {
+            Message::UnsavedEvent(event) => self.answer_unsaved_event(event),
+            message => self.reduce(message),
+        };
+        let settled = self.settle_unsaved_event();
         // Logical modal ownership ends before retained Settings exit paint.
         let focus_task = self.sync_overlay_focus();
         self.state.sync_settings_presentation();
-        let task = Task::batch([task, focus_task]);
+        let task = Task::batch([task, focus_task, settled]);
         match self.schedule_persistence() {
             Some(persistence) if self.state.close_state.is_draining() => {
                 let close = self.fold_background_save_into_drain();

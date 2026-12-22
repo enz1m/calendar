@@ -37,6 +37,7 @@ mod shortcuts;
 mod state;
 mod sysclock;
 mod time_entry;
+mod unsaved;
 mod view;
 
 #[cfg(test)]

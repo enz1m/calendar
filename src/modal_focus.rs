@@ -55,6 +55,9 @@ impl App {
 }
 
 fn clear_overlay(state: &mut AppState) {
+    if state.resume_editor() {
+        return;
+    }
     state.overlay = Overlay::None;
     state.settings_invoker = None;
     state.editing_occurrence = None;

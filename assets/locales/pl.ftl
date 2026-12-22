@@ -395,3 +395,5 @@ calendar-missed-reminders-more = { $count ->
     }
 calendar-persist-discard-close = Odrzuć i zamknij
 calendar-persist-reminder-close-failed = Nie udało się zaplanować przypomnień w tle przed zamknięciem. Spróbuj ponownie, aby zaplanować je przed wyjściem.
+calendar-unsaved-title = Zapisać to wydarzenie?
+calendar-unsaved-message = Jeśli go nie zapiszesz, wpisane dane zostaną utracone.

@@ -375,3 +375,5 @@ calendar-missed-reminders-more = { $count ->
     }
 calendar-persist-discard-close = त्यागें और बंद करें
 calendar-persist-reminder-close-failed = बंद करने से पहले बैकग्राउंड रिमाइंडर शेड्यूल नहीं किए जा सके। बाहर निकलने से पहले उन्हें शेड्यूल करने के लिए पुनः प्रयास करें।
+calendar-unsaved-title = यह इवेंट सहेजें?
+calendar-unsaved-message = अगर आप इसे नहीं सहेजते, तो आपका लिखा हुआ खो जाएगा।

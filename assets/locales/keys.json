@@ -300,5 +300,7 @@
   "Dismiss all": "calendar-dismiss-all-97fac9",
   "Yesterday": "calendar-yesterday-6d6b1f",
   "Discard and close": "calendar-persist-discard-close",
-  "Background reminders could not be scheduled before closing. Retry to schedule them before quitting.": "calendar-persist-reminder-close-failed"
+  "Background reminders could not be scheduled before closing. Retry to schedule them before quitting.": "calendar-persist-reminder-close-failed",
+  "Save this event?": "calendar-unsaved-title",
+  "If you don’t save it, what you typed is lost.": "calendar-unsaved-message"
 }

@@ -375,3 +375,5 @@ calendar-missed-reminders-more = { $count ->
     }
 calendar-persist-discard-close = Buang dan tutup
 calendar-persist-reminder-close-failed = Pengingat latar belakang tidak dapat dijadwalkan sebelum menutup. Coba lagi untuk menjadwalkannya sebelum keluar.
+calendar-unsaved-title = Simpan acara ini?
+calendar-unsaved-message = Jika tidak disimpan, yang Anda ketik akan hilang.

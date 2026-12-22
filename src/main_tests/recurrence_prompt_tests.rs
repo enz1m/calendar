@@ -52,6 +52,9 @@ fn recurring_edits_preserve_earlier_occurrences() {
         app.step(Message::EditTitle("Revised standup".into()));
         app.step(Message::SaveEvent);
         assert_eq!(app.state.event(1).unwrap().title, "Standup");
+        app.step(Message::CloseOverlay);
+        assert!(matches!(&app.state.overlay, Overlay::Editor(e) if e.title == "Revised standup"));
+        app.step(Message::SaveEvent);
         app.step(choice);
         let original = app.state.event(1).unwrap();
         assert!(original.occurs_on(date));

@@ -369,3 +369,5 @@ calendar-missed-reminders-more = { $count ->
     }
 calendar-persist-discard-close = Descartar y cerrar
 calendar-persist-reminder-close-failed = No se pudieron programar los recordatorios en segundo plano antes de cerrar. Vuelve a intentarlo para programarlos antes de salir.
+calendar-unsaved-title = ¿Guardar este evento?
+calendar-unsaved-message = Si no lo guardas, se perderá lo que has escrito.

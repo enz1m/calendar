@@ -375,3 +375,5 @@ calendar-missed-reminders-more = { $count ->
     }
 calendar-persist-discard-close = বাতিল করুন এবং বন্ধ করুন
 calendar-persist-reminder-close-failed = বন্ধ করার আগে ব্যাকগ্রাউন্ড রিমাইন্ডার নির্ধারণ করা যায়নি। প্রস্থান করার আগে এগুলো নির্ধারণ করতে আবার চেষ্টা করুন।
+calendar-unsaved-title = এই ইভেন্টটি সংরক্ষণ করবেন?
+calendar-unsaved-message = সংরক্ষণ না করলে আপনি যা লিখেছেন তা হারিয়ে যাবে।

@@ -160,7 +160,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
             if let Overlay::QuickAdd(q) = std::mem::take(&mut s.overlay) {
                 s.editing_occurrence = None;
                 s.pending_recurrence_edit = None;
+                let original = s.editor_original.take();
                 s.set_overlay(Overlay::Editor(q.draft));
+                s.editor_original = original;
             }
         }
 
@@ -260,7 +262,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 let mut draft = *draft;
                 draft.recurrence_raw = None;
                 s.overlay = Overlay::Editor(Box::new(draft));
-                return Task::done(Message::SaveEvent);
+                return reduce_state(s, Message::SaveEvent);
             }
         }
 
@@ -368,6 +370,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::SaveEvent if s.editor_date_text.iter().any(Option::is_some) => {}
         Message::SaveEvent => {
+            s.park_editor();
             if let Overlay::Editor(e) = std::mem::take(&mut s.overlay) {
                 let e = *e;
                 let title = if e.title.trim().is_empty() {
@@ -428,6 +431,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 return Task::none();
             };
             s.menu.close();
+            s.park_editor();
             s.overlay = Overlay::DeleteConfirm(Box::new(crate::state::PendingDelete {
                 event_id: id,
                 title,

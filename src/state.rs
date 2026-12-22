@@ -83,6 +83,15 @@ pub(crate) struct AppState {
     pub selected: Option<u64>,
     pub editing_occurrence: Option<Date>,
     pub pending_recurrence_edit: Option<Event>,
+    /// The form as it opened, to tell whether anything was changed.
+    pub editor_original: Option<(Event, crate::time_entry::TimeDrafts)>,
+    pub parked_editor: Option<(Box<Event>, Option<Date>)>,
+    /// The open save question, with the window that waits for the answer to close.
+    pub unsaved: Option<(
+        Option<iced::window::Id>,
+        enzui_widgets::modal_host::ModalFocusLifecycle,
+    )>,
+    pub close_after_save: Option<iced::window::Id>,
     pub hidden_categories: Vec<String>,
     pub search_query: String,
     pub toasts: ToastHost,
@@ -381,6 +390,10 @@ impl AppState {
             selected: None,
             editing_occurrence: None,
             pending_recurrence_edit: None,
+            editor_original: None,
+            parked_editor: None,
+            unsaved: None,
+            close_after_save: None,
             hidden_categories,
             search_query: String::new(),
             toasts: ToastHost::new()
@@ -562,9 +575,11 @@ impl AppState {
         match &overlay {
             Overlay::Editor(event) => {
                 self.time_drafts = crate::time_entry::TimeDrafts::seeded(event, &fmt);
+                self.editor_original = Some(((**event).clone(), self.time_drafts.clone()));
             }
             Overlay::QuickAdd(quick) => {
                 self.time_drafts = crate::time_entry::TimeDrafts::seeded(&quick.draft, &fmt);
+                self.editor_original = Some(((*quick.draft).clone(), self.time_drafts.clone()));
             }
             _ => {}
         }
