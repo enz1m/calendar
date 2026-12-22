@@ -6,6 +6,7 @@
 - The view and calendar choosers are as tall as the search field beside them.
 - An event chosen in the desktop’s Search also opens right after Calendar was updated.
 - Settings has its pages in a sidebar, and working hours have a row for the start and the end.
+- A reminder the desktop could not show is tried again, and waits for you in Calendar if that fails too.
 
 ## 0.1.29 — 2026-12-22
 

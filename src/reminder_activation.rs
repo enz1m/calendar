@@ -439,8 +439,10 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
         {
             continue;
         }
-        let instant = utc_minute_to_system_time(snoozed.until_utc)
-            .ok_or_else(unrepresentable_reminder_time)?;
+        let Some(due) = after_refusal(&state.reminders, snoozed.key, snoozed.until_utc) else {
+            continue;
+        };
+        let instant = utc_minute_to_system_time(due).ok_or_else(unrepresentable_reminder_time)?;
         keep_earliest(
             &mut best,
             DesiredReminder {
@@ -478,7 +480,9 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
             if wall > floor && !state.reminders.has_fired(key) {
                 let utc =
                     occurrence_utc_minute(event, on).ok_or_else(unrepresentable_reminder_time)?;
-                if utc >= utc_cutoff {
+                if utc >= utc_cutoff
+                    && let Some(utc) = after_refusal(&state.reminders, key, utc)
+                {
                     let instant =
                         utc_minute_to_system_time(utc).ok_or_else(unrepresentable_reminder_time)?;
                     keep_earliest(&mut best, DesiredReminder { key, instant });
@@ -491,6 +495,15 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
         }
     }
     Ok(best)
+}
+
+/// When to raise a reminder due at `utc`: later if the desktop refused it, and never once it
+/// refused every attempt.
+fn after_refusal(log: &crate::reminders::ReminderLog, key: ReminderKey, utc: i64) -> Option<i64> {
+    match log.retry_utc(key) {
+        Some(retry) => retry.map(|retry| retry.max(utc)),
+        None => Some(utc),
+    }
 }
 
 fn unrepresentable_reminder_time() -> Failure {

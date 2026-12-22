@@ -107,6 +107,10 @@ impl App {
         state.window_width = live_window_width;
         state.window_height = live_window_height;
         self.state = state;
+        #[cfg(feature = "center")]
+        {
+            self.state.reminders.desktop_only = self.agent.is_windowless();
+        }
         self.persist = persist;
         let (claimed, invocation_seen, activation_failure) =
             self.notifier.install_durable(reminder_activation);

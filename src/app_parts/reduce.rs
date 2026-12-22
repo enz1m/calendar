@@ -12,6 +12,9 @@ impl App {
                 None => self.dispatch_reminder_activation(),
             };
         }
+        if matches!(message, Message::MinuteTick(..)) && self.notifier.answer_overdue() {
+            self.settle_windowless_reminder(false);
+        }
         let s = &mut self.state;
         match message {
             Message::Theme(event) => {
@@ -404,7 +407,9 @@ impl App {
             // Notification callbacks are admitted against the durable reminder generation.
             Message::NotificationWake => {
                 use enzui_core::portal::notification::NotificationEvent;
+                let mut answer = None;
                 for event in self.notifier.drain() {
+                    answer = answer.or_else(|| self.notifier.answer(&event));
                     if let NotificationEvent::Action(invocation) = &event
                         && let Some(action) = notify::missed_action(invocation)
                     {
@@ -449,6 +454,9 @@ impl App {
                 }
                 if let Some(disclosure) = self.notifier.queue_pressure() {
                     s.publish_toast(disclosure.message().to_owned(), ToastTone::Warning);
+                }
+                if let Some(accepted) = answer {
+                    self.settle_windowless_reminder(accepted);
                 }
             }
             other => return reducer::reduce_state(s, other),

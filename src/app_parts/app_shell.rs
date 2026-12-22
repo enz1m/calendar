@@ -456,7 +456,6 @@ impl App {
                 let follow = if saved {
                     Task::batch([
                         self.dispatch_reminder_activation(),
-                        self.release_windowless_reminder(),
                         self.await_desktop_settings(),
                     ])
                 } else {
@@ -503,6 +502,8 @@ impl App {
             message => self.reduce(message),
         };
         let settled = self.settle_unsaved_event();
+        #[cfg(feature = "center")]
+        let settled = Task::batch([settled, self.offer_windowless_reminder()]);
         // Logical modal ownership ends before retained Settings exit paint.
         let focus_task = self.sync_overlay_focus();
         self.state.sync_settings_presentation();

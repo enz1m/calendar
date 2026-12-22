@@ -264,8 +264,11 @@ impl App {
                 ) {
                     self.state.persist_notice = None;
                 }
-                // Publish desktop notifications only after their fired identity is durable.
-                self.announce_reminder_notification();
+                // A window's reminder is announced only after its fired mark is durable. Without a
+                // window the desktop's answer comes first.
+                if !self.state.reminders.desktop_only {
+                    self.announce_reminder_notification();
+                }
                 true
             }
             persistence::PersistenceCompletion::Superseded => false,
@@ -389,25 +392,56 @@ impl App {
             return Task::none();
         }
         self.announce_reminder_notification();
-        self.release_windowless_reminder()
+        if self.state.reminders.desktop_only && !self.notifier.awaits_answer() {
+            self.settle_windowless_reminder(false);
+        }
+        self.schedule_persistence().unwrap_or_else(Task::none)
     }
 
-    // A windowless process has no reminder dialog to hold; the delivered notification replaces
-    // it so later reminders are not blocked behind it.
-    pub(super) fn release_windowless_reminder(&mut self) -> Task<Message> {
-        #[cfg(feature = "center")]
-        if self.agent.is_windowless()
-            && !self.announce_after_settings
-            && matches!(
-                self.state.overlay,
-                state::Overlay::ReminderAlert { .. } | state::Overlay::MissedReminders(_)
-            )
+    /// Offers the raised reminder to the desktop when no window shows it. The next one follows
+    /// once the desktop has answered.
+    #[cfg(feature = "center")]
+    pub(super) fn offer_windowless_reminder(&mut self) -> Task<Message> {
+        while self.state.reminders.desktop_only
+            && !self.notifier.awaits_answer()
+            && !crate::reminders::raised(&self.state.overlay).is_empty()
         {
-            self.state.overlay = state::Overlay::None;
-            crate::reminders::check_alerts(&mut self.state);
-            return self.schedule_persistence().unwrap_or_else(Task::none);
+            let waiting = self.announce_after_settings;
+            self.announce_reminder_notification();
+            if self.announce_after_settings {
+                return if waiting {
+                    Task::none()
+                } else {
+                    self.await_desktop_settings()
+                };
+            }
+            if !self.notifier.awaits_answer() {
+                self.settle_windowless_reminder(false);
+            }
         }
         Task::none()
+    }
+
+    pub(super) fn settle_windowless_reminder(&mut self, accepted: bool) {
+        if !self.state.reminders.desktop_only {
+            return;
+        }
+        let keys = crate::reminders::raised(&self.state.overlay);
+        if keys.is_empty() {
+            return;
+        }
+        if accepted {
+            crate::reminders::mark_shown(&mut self.state);
+        } else {
+            self.notifier.retract(&keys);
+            let now = crate::reminders::abs_minute(self.state.today, self.state.now_minute);
+            let now_utc = crate::sysclock::utc_minute_now();
+            for key in keys {
+                self.state.reminders.refuse(key, now, now_utc);
+            }
+        }
+        self.state.overlay = state::Overlay::None;
+        crate::reminders::check_alerts(&mut self.state);
     }
 
     pub(super) fn retry_persistence(&mut self) -> Task<Message> {

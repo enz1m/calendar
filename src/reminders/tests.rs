@@ -36,3 +36,33 @@ fn deleting_a_snoozed_occurrence_cancels_its_reminder() {
     assert_eq!(app.state.overlay, Overlay::None);
     assert!(app.state.event(1).unwrap().occurs_on(date.add_days(7)));
 }
+
+#[test]
+fn a_reminder_the_desktop_refuses_stays_due_until_it_is_shown() {
+    let state = &mut app().state;
+    let date = state.today;
+    let key = ReminderKey {
+        event_id: 1,
+        on: date,
+    };
+    state.reminders.desktop_only = true;
+    state.now_minute = 585;
+    assert!(check_alerts(state));
+    assert!(!state.reminders.has_fired(key));
+
+    let now_utc = crate::sysclock::utc_minute_now();
+    for wait in [1, 2, 4, 8] {
+        state.reminders.refuse(key, abs_minute(date, 585), now_utc);
+        assert_eq!(state.reminders.retry_utc(key), Some(Some(now_utc + wait)));
+    }
+    state.reminders.refuse(key, abs_minute(date, 585), now_utc);
+    assert_eq!(state.reminders.retry_utc(key), Some(None));
+    state.overlay = Overlay::None;
+    state.now_minute = 660;
+    assert!(!check_alerts(state));
+
+    state.reminders.desktop_only = false;
+    assert!(check_alerts(state));
+    assert_eq!(raised(&state.overlay), [key]);
+    assert!(state.reminders.has_fired(key));
+}

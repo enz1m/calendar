@@ -170,7 +170,12 @@ pub(crate) fn run_background() -> Result<Option<App>, String> {
 impl App {
     pub(crate) fn present_task(&mut self) -> Task<Message> {
         let (_launch, deferred) = self.agent.begin_presenting();
-        Task::batch([deferred, self.open_pending_search()])
+        // The window shows the reminders the desktop has not accepted.
+        self.state.reminders.desktop_only = false;
+        reminders::mark_shown(&mut self.state);
+        reminders::check_alerts(&mut self.state);
+        let save = self.schedule_persistence().unwrap_or_else(Task::none);
+        Task::batch([deferred, save, self.open_pending_search()])
     }
 
     // A search choice waits for the window and the loaded events. An update can hand it to the
@@ -235,7 +240,9 @@ impl App {
     }
 
     fn calendar_busy(&self) -> bool {
-        matches!(self.state.overlay, Overlay::Booting { .. }) || self.pending_save.is_some()
+        matches!(self.state.overlay, Overlay::Booting { .. })
+            || self.pending_save.is_some()
+            || (self.state.reminders.desktop_only && self.notifier.awaits_answer())
     }
 
     /// Whether reminders depend on this process staying alive: some reminder is still due and

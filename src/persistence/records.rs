@@ -513,7 +513,7 @@ fn rec_to_reminders(r: &RemindersRec) -> ReminderLog {
             .as_deref()
             .and_then(date_from_iso)
             .map(|d| reminders::abs_minute(d, r.last_checked_minute)),
-        reconciliation_debt: Vec::new(),
+        ..ReminderLog::default()
     };
     // Unresolvable legacy snooze times remain durable reconciliation debt instead of guessed
     // instants.

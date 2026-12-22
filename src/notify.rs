@@ -1,12 +1,14 @@
 //! Desktop notification payloads, action routing, and delivery disclosures for reminders.
 
+use std::time::{Duration, Instant};
+
 use enzui_core::app_data::AppId;
 use enzui_core::civil_date::Date;
 use enzui_core::portal::notification::{
     DesktopNotification, DesktopNotificationClient, NotificationAction, NotificationActionId,
     NotificationActionInvocation, NotificationBackendStats, NotificationButton, NotificationError,
     NotificationEvent, NotificationId, NotificationOperationOutcome, NotificationPriority,
-    NotificationWake, UnsupportedNotificationFeature,
+    NotificationReceiptKind, NotificationWake, UnsupportedNotificationFeature,
 };
 use enzui_widgets::file_chooser::DbusBackend;
 use iced::{Subscription, Task};
@@ -21,6 +23,8 @@ pub(crate) const ACTION_DISMISS: &str = "dismiss";
 
 const ID_PREFIX: &str = "reminder";
 const MISSED_PREFIX: &str = "missed";
+/// Without an answer from the desktop for this long, a notification counts as refused.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(45);
 /// Rows listed in the grouped notification body; the rest are counted.
 const MISSED_ROWS: usize = 5;
 
@@ -263,6 +267,8 @@ pub(crate) struct Notifier {
     announced_unavailable: bool,
     active: Option<ReminderKey>,
     active_missed: Option<NotificationId>,
+    // The notification the desktop has not answered yet.
+    unanswered: Option<(NotificationId, Instant)>,
     durable: crate::reminder_activation::Owner,
 }
 
@@ -276,6 +282,7 @@ impl Notifier {
             announced_unavailable: false,
             active: None,
             active_missed: None,
+            unanswered: None,
             durable: crate::reminder_activation::Owner::new(),
         }
     }
@@ -370,6 +377,7 @@ impl Notifier {
             .and_then(|error| send_disclosure(&error));
         if disclosure.is_none() {
             self.active = Some(key);
+            self.unanswered = Some((reminder_notification_id(key), Instant::now()));
         }
         disclosure
     }
@@ -394,9 +402,49 @@ impl Notifier {
             .err()
             .and_then(|error| send_disclosure(&error));
         if disclosure.is_none() {
+            self.unanswered = Some((id.clone(), Instant::now()));
             self.active_missed = Some(id);
         }
         disclosure
+    }
+
+    pub(crate) fn awaits_answer(&self) -> bool {
+        self.unanswered.is_some()
+    }
+
+    /// Whether the desktop accepted the posted reminder, once it has answered.
+    pub(crate) fn answer(&mut self, event: &NotificationEvent) -> Option<bool> {
+        let NotificationEvent::Operation { receipt, outcome } = event else {
+            return None;
+        };
+        let (id, _) = self.unanswered.as_ref()?;
+        if receipt.notification_id != *id
+            || receipt.kind == NotificationReceiptKind::Withdraw
+            || *outcome == NotificationOperationOutcome::Superseded
+        {
+            return None;
+        }
+        self.unanswered = None;
+        Some(matches!(
+            outcome,
+            NotificationOperationOutcome::Sent | NotificationOperationOutcome::Replaced
+        ))
+    }
+
+    /// Whether the desktop took too long to answer.
+    pub(crate) fn answer_overdue(&mut self) -> bool {
+        self.unanswered
+            .take_if(|(_, posted)| posted.elapsed() >= ANSWER_TIMEOUT)
+            .is_some()
+    }
+
+    /// Lets refused reminders be posted again.
+    pub(crate) fn retract(&mut self, keys: &[ReminderKey]) {
+        self.withdraw_missed();
+        for key in keys {
+            self.withdraw(*key);
+        }
+        self.unanswered = None;
     }
 
     pub(crate) fn withdraw_missed(&mut self) {
