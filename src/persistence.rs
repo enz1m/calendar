@@ -28,8 +28,7 @@ pub(crate) const FORMAT_VERSION: u32 = 2;
 pub(crate) const CLOSE_DEADLINE_SUMMARY: &str =
     "Closing is taking longer than expected. Retry to finish saving before quitting.";
 
-pub(crate) const REMINDER_CLOSE_FAILED_SUMMARY: &str =
-    "Background reminders could not be scheduled before closing. Retry to schedule them before quitting.";
+pub(crate) const REMINDER_CLOSE_FAILED_SUMMARY: &str = "Background reminders could not be scheduled before closing. Retry to schedule them before quitting.";
 
 pub(crate) const PUBLISH_NOT_DURABLE_SUMMARY: &str = "Your last change was published, but the file's durability could not be confirmed. Retry to \
      write it again.";

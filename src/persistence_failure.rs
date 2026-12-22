@@ -327,7 +327,9 @@ fn deadline_veto_with_held_worker_replaces_existing_notice_and_discard_closes() 
     app.shell_window.bind(requested);
 
     // Seed a non-PersistenceFailed notice to confirm Deadline replaces it.
-    app.state.persist_notice = Some(PersistNotice::StartedFresh(path.with_file_name("kept.json")));
+    app.state.persist_notice = Some(PersistNotice::StartedFresh(
+        path.with_file_name("kept.json"),
+    ));
 
     let boot_owner = std::sync::Arc::new(
         enzui_core::blocking_task::BlockingTaskOwner::new(

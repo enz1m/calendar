@@ -2,8 +2,6 @@ use super::*;
 
 pub(crate) type SharedAuthority = Arc<Mutex<StateAuthority>>;
 
-
-
 pub(crate) fn is_replaced_custody_loss(
     operation: enzui_core::user_file::SaveOperation,
     has_identity: bool,

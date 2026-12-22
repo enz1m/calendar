@@ -74,7 +74,6 @@ pub(crate) fn dismiss_overlay(state: &mut AppState) -> Task<Message> {
     })
 }
 
-
 #[cfg(test)]
 mod editor_dismiss_tests {
     use super::*;

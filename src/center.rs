@@ -188,7 +188,14 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
                 "end_minute": {"type": "integer"},
                 "location": {"type": "string"}
             }),
-            &["event_id", "title", "date", "start_minute", "end_minute", "location"],
+            &[
+                "event_id",
+                "title",
+                "date",
+                "start_minute",
+                "end_minute",
+                "location",
+            ],
         ),
         FunctionRisk::Mutating,
         scopes.clone(),
@@ -730,7 +737,10 @@ impl App {
                 "date": date,
             }))
         } else {
-            Err(CenterFailure::new("unavailable", "the event was not deleted"))
+            Err(CenterFailure::new(
+                "unavailable",
+                "the event was not deleted",
+            ))
         };
         (task, outcome)
     }
@@ -963,7 +973,10 @@ mod tests {
             .1
             .expect("midnight updated");
         assert_eq!(mid_res["end_minute"], 1440);
-        assert_eq!(app.state.event(multi_id).expect("exists").end_date, moved_day);
+        assert_eq!(
+            app.state.event(multi_id).expect("exists").end_date,
+            moved_day
+        );
 
         // 3. Recurring series: title+date delete removes only that occurrence, not the series
         let rec_id = app.state.next_id;

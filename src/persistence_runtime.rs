@@ -651,7 +651,6 @@ impl App {
         Some(self.finish_close(window))
     }
 
-
     pub(super) fn discard_unsaved_and_close(&mut self) -> Task<Message> {
         let CloseState::Vetoed { window, reason, .. } = self.state.close_state.clone() else {
             return Task::none();
