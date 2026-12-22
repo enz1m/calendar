@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.29 — 2026-12-22
+
+- Press Enter to save a new event. Clicking outside the form keeps your draft.
+- Dates follow the language of the app.
+- The full-screen view has a solid background, and the all-day label is translated.
+- Closing an event you have changed asks whether to save it.
+
 ## 0.1.28 — 2026-12-21
 
 - Allow closing the window after a save failure and detect replaced state files.
