@@ -14,13 +14,11 @@ use enzui_widgets::form::{enz_form, form_break, form_field, form_multi_field, fo
 use enzui_widgets::list_row_surface::enz_list_row_surface;
 use enzui_widgets::modal_host::SurfacePlacement;
 use enzui_widgets::modal_surface::{CLOSE_CONTROL_SIZE, close_inset, enz_modal_surface};
-use enzui_widgets::preferences_group::enz_preferences_group;
 use enzui_widgets::preferences_row::enz_preferences_row;
+use enzui_widgets::row_card::{enz_row_card, enz_row_page, enz_row_section};
 use enzui_widgets::scroll_view::enz_scroll_view;
 use enzui_widgets::search_field::enz_search_field;
-use enzui_widgets::settings_dialog::{
-    DialogSize, EnzSettingsPresentation, SettingsPage, enz_settings_dialog,
-};
+use enzui_widgets::settings_dialog::{EnzSettingsPresentation, SettingsPage, enz_settings_dialog};
 use enzui_widgets::shortcuts_dialog::enz_shortcuts_dialog;
 use enzui_widgets::stepper::enz_stepper;
 use enzui_widgets::text_field::{TextFieldSize, enz_text_field};
@@ -29,8 +27,6 @@ use enzui_widgets::toggle::enz_toggle;
 use enzui_widgets::tooltip::enz_tooltip;
 use iced::widget::{Space, column, container, row};
 use iced::{Alignment, Border, Element, Length};
-
-const FORM_LABEL_COL_W_PX: f32 = 90.0;
 
 const SEARCH_VIEWPORT_H_PX: f32 = 260.0;
 

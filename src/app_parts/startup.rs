@@ -313,7 +313,6 @@ pub(super) fn apply_startup_overrides(state: &mut AppState) {
             }
             "settings-calendars" | "calendars" => {
                 state.settings_tab = state::SettingsTab::Calendars;
-                state.settings_page_open = true;
                 state.overlay = state::Overlay::Settings;
             }
             "dayevents" | "day-events" => {

@@ -209,7 +209,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::OpenSettings(invoker) => {
             s.settings_tab = crate::state::SettingsTab::General;
-            s.settings_page_open = false;
             s.settings_menu_open = None;
             s.calendar_editor = None;
             s.settings_invoker = Some(invoker);
@@ -225,11 +224,8 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::SelectSettingsPage(id) => {
             if let Some(tab) = crate::state::SettingsTab::from_id(&id) {
                 s.settings_tab = tab;
-                s.settings_page_open = true;
             }
         }
-
-        Message::SettingsStackedBack => s.settings_page_open = false,
 
         Message::Calendar(action) => return crate::calendars::reduce(s, action),
         Message::AddCalendar => {

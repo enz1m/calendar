@@ -117,9 +117,6 @@ pub(crate) struct AppState {
     pub editor_details: bool,
     pub titlebar_overflow_open: bool,
     pub settings_tab: SettingsTab,
-    /// A page is open over the page list in the narrow-window (stacked)
-    /// settings navigation; Back returns to the list.
-    pub settings_page_open: bool,
     pub settings_menu_open: Option<SettingsMenu>,
     pub calendar_editor: Option<crate::calendars::Editor>,
     pub calendar_dialogs:
@@ -419,7 +416,6 @@ impl AppState {
             editor_details: false,
             titlebar_overflow_open: false,
             settings_tab: SettingsTab::default(),
-            settings_page_open: false,
             settings_menu_open: None,
             calendar_editor: None,
             calendar_dialogs: enzui_widgets::modal_host::DialogStack::new(),

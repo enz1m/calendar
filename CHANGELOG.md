@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Settings has its pages in a sidebar, and working hours have a row for the start and the end.
+
 ## 0.1.29 — 2026-12-22
 
 - Press Enter to save a new event. Clicking outside the form keeps your draft.

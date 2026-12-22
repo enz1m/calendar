@@ -1,7 +1,6 @@
 //! Settings dialog and the calendars page.
 
 use super::*;
-use iced::widget::column;
 
 pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
     let s = &app.settings;
@@ -20,6 +19,7 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
             })
             .collect();
         enz_preferences_row(crate::l10n::tr("Week Start"))
+            .icon("calendar-range")
             .value_menu(
                 crate::model::weekday_full(enzui_core::civil_date::Weekday::ALL[idx]),
                 app.settings_menu_open == Some(crate::state::SettingsMenu::WeekStart),
@@ -38,6 +38,7 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
             .map(|(i, label)| (crate::l10n::tr(label), Message::SetTimeFormat(i)))
             .collect();
         enz_preferences_row(crate::l10n::tr("Time Format"))
+            .icon("clock")
             .value_menu(
                 crate::l10n::tr(TIME_FORMAT_LABELS[idx]),
                 app.settings_menu_open == Some(crate::state::SettingsMenu::TimeFormat),
@@ -48,86 +49,91 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
             .into_element()
     };
 
-    let hours = enz_preferences_group({
+    let hours = {
         let end = s.work_end_minute;
         let start = s.work_start_minute;
         let fmt = app.time_format();
         let (start_fmt, end_fmt) = (fmt.clone(), fmt.clone());
-        row![
-            enz_stepper(start, move |v| Message::SetWorkHours(v, end))
-                .aria_label(crate::l10n::tr("Working hours start"))
-                .id(iced::advanced::widget::Id::new("calendar-work-start"))
-                .min(0)
-                .max(23 * 60)
-                .step(60)
-                .value_text(crate::time_entry::work_hour_text(start, &fmt))
-                .parse_value_text(move |text| {
-                    crate::time_entry::parse_work_hour(text, &start_fmt, false)
-                }),
-            enz_text(crate::l10n::tr("to"))
-                .size(TextSize::Caption)
-                .tone(TextTone::Muted),
-            enz_stepper(end, move |v| Message::SetWorkHours(start, v))
-                .aria_label(crate::l10n::tr("Working hours end"))
-                .id(iced::advanced::widget::Id::new("calendar-work-end"))
-                .min(60)
-                .max(24 * 60)
-                .step(60)
-                .value_text(crate::time_entry::work_hour_text(end, &fmt))
-                .parse_value_text(move |text| {
-                    crate::time_entry::parse_work_hour(text, &end_fmt, true)
-                }),
-        ]
-        .mirrored(crate::l10n::rtl())
-        .spacing(SpaceToken::Xs.px())
-        .align_y(Alignment::Center)
-    })
-    .title(&crate::l10n::tr("Working Hours"));
+        enz_row_card([
+            (
+                0,
+                enz_preferences_row(crate::l10n::tr("Working hours start"))
+                    .icon("sunrise")
+                    .control(
+                        enz_stepper(start, move |v| Message::SetWorkHours(v, end))
+                            .aria_label(crate::l10n::tr("Working hours start"))
+                            .id(iced::advanced::widget::Id::new("calendar-work-start"))
+                            .min(0)
+                            .max(23 * 60)
+                            .step(60)
+                            .value_text(crate::time_entry::work_hour_text(start, &fmt))
+                            .parse_value_text(move |text| {
+                                crate::time_entry::parse_work_hour(text, &start_fmt, false)
+                            }),
+                    )
+                    .into_element(),
+            ),
+            (
+                1,
+                enz_preferences_row(crate::l10n::tr("Working hours end"))
+                    .icon("sunset")
+                    .control(
+                        enz_stepper(end, move |v| Message::SetWorkHours(start, v))
+                            .aria_label(crate::l10n::tr("Working hours end"))
+                            .id(iced::advanced::widget::Id::new("calendar-work-end"))
+                            .min(60)
+                            .max(24 * 60)
+                            .step(60)
+                            .value_text(crate::time_entry::work_hour_text(end, &fmt))
+                            .parse_value_text(move |text| {
+                                crate::time_entry::parse_work_hour(text, &end_fmt, true)
+                            }),
+                    )
+                    .into_element(),
+            ),
+        ])
+    };
 
-    let tz_toggle = enz_preferences_row(crate::l10n::tr("Secondary timezone"))
+    let mut zone_rows = vec![(
+        0,
+        enz_preferences_row(crate::l10n::tr("Secondary timezone"))
+            .icon("globe")
         .subtitle(crate::l10n::tr(
             "The main ruler always reads in your local (system) timezone; this adds a second one.",
         ))
         .switch(s.show_secondary_tz, Message::SetShowSecondaryTz)
-        .into_element();
-    let tz: Element<'_, Message> = if s.show_secondary_tz {
-        column![
-            tz_toggle,
-            row![
-                container(
-                    enz_text(crate::l10n::tr("Timezone"))
-                        .size(TextSize::Caption)
-                        .tone(TextTone::Muted),
+        .into_element(),
+    )];
+    if s.show_secondary_tz {
+        zone_rows.push((
+            1,
+            enz_preferences_row(crate::l10n::tr("Timezone"))
+                .icon("clock")
+                .control(
+                    enz_stepper(s.secondary_tz_offset_minutes, Message::SetSecondaryTzOffset)
+                        .aria_label(crate::l10n::tr("Secondary timezone offset"))
+                        .id(iced::advanced::widget::Id::new("calendar-secondary-offset"))
+                        .min(-12 * 60)
+                        .max(14 * 60)
+                        .step(60)
+                        .value_text(crate::model::secondary_tz_label(
+                            s.secondary_tz_offset_minutes,
+                        )),
                 )
-                .width(Length::Fixed(FORM_LABEL_COL_W_PX)),
-                enz_stepper(s.secondary_tz_offset_minutes, Message::SetSecondaryTzOffset)
-                    .aria_label(crate::l10n::tr("Secondary timezone offset"))
-                    .id(iced::advanced::widget::Id::new("calendar-secondary-offset"))
-                    .min(-12 * 60)
-                    .max(14 * 60)
-                    .step(60)
-                    .value_text(crate::model::secondary_tz_label(
-                        s.secondary_tz_offset_minutes,
-                    )),
-            ]
-            .mirrored(crate::l10n::rtl())
-            .spacing(SpaceToken::Xs.px())
-            .align_y(Alignment::Center),
-        ]
-        .spacing(SpaceToken::Sm.px())
-        .into()
-    } else {
-        tz_toggle
-    };
+                .into_element(),
+        ));
+    }
 
     let week_numbers = enz_preferences_row(crate::l10n::tr("Week numbers"))
+        .icon("hash")
         .subtitle(crate::l10n::tr(
             "Show ISO week numbers in the Month grid and beside the Week and Day headings.",
         ))
         .switch(s.show_week_numbers, Message::SetShowWeekNumbers)
         .into_element();
 
-    let reminders = enz_preferences_group(
+    let reminders = section(
+        crate::l10n::tr("Reminders"),
         enz_text(crate::l10n::tr(if enzui_core::portal::sandbox::is_sandboxed(
             &enzui_core::portal::sandbox::SandboxEvidence::from_host(),
         ) {
@@ -138,30 +144,34 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
              You can snooze or dismiss reminders in the app or desktop notifications."
         }))
         .size(TextSize::Caption)
-        .tone(TextTone::Muted),
-    )
-    .title(&crate::l10n::tr("Reminders"));
+        .tone(TextTone::Muted)
+        .into_element(),
+    );
 
-    let body: Element<'_, Message> = column![hours, week, time_format, week_numbers, tz, reminders]
-        .spacing(SpaceToken::Md.px())
-        .into();
+    let body = enz_row_page([
+        enz_row_card([(0, week), (1, time_format), (2, week_numbers)]),
+        section(crate::l10n::tr("Working Hours"), hours),
+        enz_row_card(zone_rows),
+        reminders,
+    ]);
 
     let builder = enz_settings_dialog::<Message>(true, app.window_size())
         .title(crate::l10n::tr(SETTINGS_TITLE))
-        .size(DialogSize::Compact)
-        .presentation(EnzSettingsPresentation::Adaptive)
+        .page_sidebar()
         .page(
             SettingsPage::new(
                 SettingsTab::General.id(),
                 crate::l10n::tr(SettingsTab::General.title()),
-            ),
+            )
+            .icon("settings"),
             body,
         )
         .page(
             SettingsPage::new(
                 SettingsTab::Calendars.id(),
                 crate::l10n::tr(SettingsTab::Calendars.title()),
-            ),
+            )
+            .icon("calendar-days"),
             calendars_page(app),
         )
         .page_lazy(enzui_widgets::about_dialog::about_page(), || {
@@ -169,70 +179,78 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
         })
         .selected(app.settings_tab.id())
         .on_select(Message::SelectSettingsPage)
-        .stacked_navigation(app.settings_page_open, Message::SettingsStackedBack)
         .page_id_prefix(SETTINGS_ID_PREFIX);
 
     builder.into_presented_surface(Some(Box::new(|| Message::CloseOverlay)))
 }
 
+fn section<'a>(title: String, content: Element<'a, Message>) -> Element<'a, Message> {
+    enz_row_section(content).title(title).into_element()
+}
+
 fn calendars_page(app: &AppState) -> Element<'_, Message> {
-    let mut list = column![].spacing(SpaceToken::Xxs.px());
-    for c in &app.calendars {
+    let rows = app.calendars.iter().enumerate().map(|(index, c)| {
         let id = c.id.clone();
-        let edit_id = id.clone();
-        list = list.push(
-            enz_preferences_row(c.name.as_str())
-                .subtitle(c.section.as_str())
-                .suffix(
-                    enz_button(
-                        crate::l10n::tr("Edit"),
-                        Message::Calendar(crate::calendars::Action::Edit(edit_id)),
-                    )
-                    .kind(ButtonKind::Quiet)
-                    .id(iced::advanced::widget::Id::from(format!(
-                        "calendar-edit-{}",
-                        c.id
-                    )))
-                    .size(ButtonSize::Sm),
+        let row = enz_preferences_row(c.name.as_str())
+            .subtitle(c.section.as_str())
+            .icon("calendar")
+            .switch(c.visible, move |_| Message::ToggleCalendar(id.clone()))
+            .suffix(
+                enz_button(
+                    crate::l10n::tr("Edit"),
+                    Message::Calendar(crate::calendars::Action::Edit(c.id.clone())),
                 )
-                .switch(c.visible, move |_| Message::ToggleCalendar(id.clone()))
-                .into_element(),
-        );
-    }
-    let calendars = enz_preferences_group(list)
-        .title(&crate::l10n::tr("Your calendars"))
-        .description(&crate::l10n::tr(
+                .kind(ButtonKind::Quiet)
+                .id(iced::advanced::widget::Id::from(format!(
+                    "calendar-edit-{}",
+                    c.id
+                )))
+                .size(ButtonSize::Sm),
+            )
+            .into_element();
+        (index, row)
+    });
+    let calendars = enz_row_section(enz_row_card(rows))
+        .note(crate::l10n::tr(
             "Turn a calendar off to hide its events everywhere.",
         ))
         .into_element();
 
-    let actions = enz_preferences_group(
-        column![
+    let actions = enz_row_card([
+        (
+            0,
             enz_preferences_row(crate::l10n::tr("Add calendar"))
+                .icon("calendar-plus")
                 .subtitle(crate::l10n::tr(
-                    "Create an empty calendar to file events under."
+                    "Create an empty calendar to file events under.",
                 ))
                 .action(crate::l10n::tr("Add"), Message::AddCalendar)
                 .into_element(),
+        ),
+        (
+            1,
             enz_preferences_row(crate::l10n::tr("Import events"))
+                .icon("download")
                 .subtitle(crate::l10n::tr(
-                    "Read events from an .ics file into your calendars."
+                    "Read events from an .ics file into your calendars.",
                 ))
                 .action(crate::l10n::tr("Import\u{2026}"), Message::ImportEvents)
                 .into_element(),
+        ),
+        (
+            2,
             enz_preferences_row(crate::l10n::tr("Export events"))
+                .icon("upload")
                 .subtitle(crate::l10n::tr(
-                    "Save your visible calendars' events to an .ics file."
+                    "Save your visible calendars' events to an .ics file.",
                 ))
                 .action(crate::l10n::tr("Export\u{2026}"), Message::ExportEvents)
                 .into_element(),
-        ]
-        .spacing(SpaceToken::Xxs.px()),
-    )
-    .title(&crate::l10n::tr("Add, import and export"))
-    .into_element();
+        ),
+    ]);
 
-    column![actions, calendars]
-        .spacing(SpaceToken::Md.px())
-        .into()
+    enz_row_page([
+        calendars,
+        section(crate::l10n::tr("Add, import and export"), actions),
+    ])
 }
