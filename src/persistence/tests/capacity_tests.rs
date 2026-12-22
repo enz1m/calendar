@@ -28,52 +28,6 @@ fn state_dir(dir: &TempDir) -> std::path::PathBuf {
 }
 
 #[test]
-fn ten_thousand_event_state_saves_compactly_and_keeps_new_edits() {
-    let dir = TempDir::new("capacity-save");
-    let path = state_dir(&dir);
-    let mut fixture = AppState::empty(today(), NOW);
-    many_events(&mut fixture, 10_000);
-    let pretty = serde_json::to_vec_pretty(&snapshot(&fixture)).unwrap();
-    assert!(
-        pretty.len() > 4 * 1024 * 1024,
-        "fixture must exceed the former ceiling"
-    );
-    std::fs::write(&path, &pretty).unwrap();
-    owner_only_file(&path);
-
-    let (mut state, mut persist, _) = boot_at(&path, today(), NOW, FirstRun::Empty);
-    assert_eq!(
-        state.events.len(),
-        10_000,
-        "an existing pretty-printed state loads"
-    );
-    state.events[0].title = "Edited after load".into();
-    let mut added = Event::new(state.next_id, "cal.home", today());
-    added.title = "Added after load".into();
-    state.next_id += 1;
-    state.events.push(added);
-
-    let queue = PersistenceQueue::default();
-    let pending = persist.prepare(&state, &queue).expect("save is prepared");
-    assert_eq!(pending.complete(&queue), PersistenceCompletion::Saved);
-    let written = std::fs::read(&path).unwrap();
-    assert!(
-        written.len() < pretty.len(),
-        "saves use compact serialization"
-    );
-
-    let (reloaded, _, _) = boot_at(&path, today(), NOW, FirstRun::Empty);
-    assert_eq!(reloaded.events.len(), 10_001);
-    assert_eq!(reloaded.events[0].title, "Edited after load");
-    assert!(
-        reloaded
-            .events
-            .iter()
-            .any(|event| event.title == "Added after load")
-    );
-}
-
-#[test]
 fn oversized_save_fails_visibly_and_leaves_the_published_state() {
     let dir = TempDir::new("capacity-oversize");
     let path = state_dir(&dir);

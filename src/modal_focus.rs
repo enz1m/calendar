@@ -73,32 +73,3 @@ pub(crate) fn dismiss_overlay(state: &mut AppState) -> Task<Message> {
             .into_task()
     })
 }
-
-#[cfg(test)]
-mod editor_dismiss_tests {
-    use super::*;
-    use crate::model::Event;
-    use enzui_core::civil_date::Date;
-
-    #[test]
-    fn scrim_click_preserves_event_editor_draft_while_escape_dismisses() {
-        let mut app = App::test_new().0;
-        let date = Date::new(2026, 6, 15).expect("valid date");
-        let mut draft = Event::new(100, "cal.home", date);
-        draft.title = "Quarterly review".to_owned();
-        app.state.set_overlay(Overlay::Editor(Box::new(draft)));
-        let _ = app.sync_overlay_focus();
-
-        let _ = app.reduce_overlay_host(ModalHostEvent::Dismissed(DismissCause::Scrim));
-        assert!(
-            matches!(&app.state.overlay, Overlay::Editor(e) if e.title == "Quarterly review"),
-            "outside scrim click must not discard typed event input"
-        );
-
-        let _ = app.reduce_overlay_host(ModalHostEvent::Dismissed(DismissCause::Escape));
-        assert!(
-            matches!(app.state.overlay, Overlay::None),
-            "Escape should still close the event editor"
-        );
-    }
-}

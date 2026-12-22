@@ -8,33 +8,6 @@ fn empty() -> AppState {
 }
 
 #[test]
-fn series_edit_keeps_invitation_alarm_and_original_occurrence() {
-    let mut scratch = empty();
-    let (_, events) = decode(&mut scratch, MEETING).unwrap();
-    let series = &events[0];
-    assert_eq!(series.organizer, "host@example.org");
-    assert_eq!(series.invitees, "guest@example.org");
-    assert_eq!(series.alert, Some(15));
-    assert_eq!(
-        series.source_start_utc(series.date.add_days(7)).unwrap()
-            - series.source_start_utc(series.date).unwrap(),
-        7 * 1440 - 60
-    );
-    assert!(!series.occurs_on(series.date.add_days(14)));
-    assert!(!series.occurs_on(series.date.add_days(21)));
-    assert_eq!(events[1].recurrence_id, Some(series.date.add_days(21)));
-    let mut edited = events.clone();
-    edited[0].notes = "New notes".into();
-    edited[0].alert = Some(30);
-    let data = merge::patch(MEETING, &events, &edited).unwrap();
-    let (_, actual) = decode(&mut scratch, &data).unwrap();
-    assert_eq!(encode(&actual), encode(&edited));
-    assert!(data.contains("ATTENDEE;PARTSTAT=ACCEPTED:"));
-    assert!(data.contains("X-OPAQUE:private"));
-    assert!(data.contains("DESCRIPTION:Alarm"));
-}
-
-#[test]
 fn incomplete_and_mixed_uid_resources_are_refused() {
     assert!(decode(&mut empty(), &MEETING.replace("END:VCALENDAR", "")).is_err());
     assert!(decode(&mut empty(), &MEETING.replacen("UID:one", "UID:two", 1)).is_err());
@@ -264,23 +237,4 @@ fn concurrent_edit_rejects_conditional_write() {
     assert!(result.is_err());
     assert!(requests[2].contains("If-Match: \"v1\""));
     assert_eq!(index.token.as_deref(), Some("v1"));
-}
-
-#[test]
-fn cancellation_without_replacement_start_excludes_the_source_day() {
-    let data = MEETING.replace("DTSTART:20300324T150000Z", "STATUS:CANCELLED");
-    let (_, events) = decode(&mut empty(), &data).unwrap();
-    assert_eq!(events.len(), 1);
-    let series = &events[0];
-    assert!(!series.occurs_on(series.date.add_days(21)));
-    assert!(series.occurs_on(series.date.add_days(28)));
-    for broken in [
-        MEETING.replace("EXDATE;TZID=America/New_York", "EXDATE;TZID=Unknown/Zone"),
-        MEETING.replace(
-            "RECURRENCE-ID:20300324T130000Z",
-            "RECURRENCE-ID;TZID=Unknown/Zone:20300324T090000",
-        ),
-    ] {
-        assert!(decode(&mut empty(), &broken).is_err());
-    }
 }

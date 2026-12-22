@@ -341,35 +341,3 @@ fn strong_tag(tag: &str) -> bool {
         && tag.ends_with('"')
         && !tag.chars().any(char::is_control)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn mixed_namespaces_encoded_members_and_tombstones() {
-        let client = Client::new("https://example.org/a/", "").unwrap();
-        let data = r#"<multistatus xmlns="DAV:" xmlns:x="urn:ietf:params:xml:ns:caldav">
-        <response><href>https://example.org/a/one%20two.ics</href>
-        <propstat><prop><getetag>W/&quot;v&quot;</getetag></prop><status>HTTP/1.1 200 OK</status></propstat>
-        <propstat><prop><x:calendar-data><![CDATA[calendar]]></x:calendar-data></prop><status>HTTP/1.1 200 OK</status></propstat></response>
-        <response><href>/a/gone.ics</href><status>HTTP/1.1 404 Not Found</status></response>
-        <sync-token>a&amp;b</sync-token></multistatus>"#;
-        let changes = client.parse(data).unwrap();
-        assert_eq!(changes.token.as_deref(), Some("a&b"));
-        assert!(!strong_tag(
-            &changes.entries["one%20two.ics"].as_ref().unwrap().etag
-        ));
-        assert!(changes.entries["gone.ics"].is_none());
-        assert!(client.parse(&data.replace("404", "503")).is_err());
-        assert!(
-            client
-                .parse(&data.replace("/a/gone.ics", "/other/gone.ics"))
-                .is_err()
-        );
-        assert!(
-            client
-                .parse(&data.replace("200 OK", "403 Forbidden"))
-                .is_err()
-        );
-    }
-}

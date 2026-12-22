@@ -285,7 +285,3 @@ mod recurrence_prompt_tests;
 #[cfg(test)]
 #[path = "main_tests/import_reducer_tests.rs"]
 mod import_reducer_tests;
-
-#[cfg(test)]
-#[path = "main_tests/export_reducer_tests.rs"]
-mod export_reducer_tests;

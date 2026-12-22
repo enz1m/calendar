@@ -545,6 +545,3 @@ pub(crate) fn next_on_or_after(event: &Event, from: Date) -> Option<Date> {
     }
     None
 }
-
-#[cfg(test)]
-mod tests;

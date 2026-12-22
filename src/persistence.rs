@@ -100,8 +100,6 @@ mod load;
 mod persist;
 #[path = "persistence/queue.rs"]
 mod queue;
-#[cfg(test)]
-pub(crate) use queue::is_replaced_custody_loss;
 #[path = "persistence/records.rs"]
 mod records;
 
