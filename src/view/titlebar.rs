@@ -17,6 +17,7 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
             .aria_label(crate::l10n::tr("Calendar view"))
             .id(iced::advanced::widget::Id::new("calendar-view-selector"))
             .size(TextFieldSize::Sm)
+            .titlebar()
             .radius(enzui_theme::text_defaults::shape_radius(|_| {
                 enzui_theme::RadiusStep::Full
             }))
@@ -37,6 +38,7 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
         )
         .aria_label(crate::l10n::tr("Calendar view"))
         .size(TextFieldSize::Sm)
+        .titlebar()
         .into()
     };
 
