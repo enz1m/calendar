@@ -203,6 +203,8 @@ impl App {
             update_installed: false,
             #[cfg(feature = "center")]
             search_index: crate::search::SearchIndex::default(),
+            #[cfg(feature = "center")]
+            pending_search: None,
             boot_worker: default_boot_worker(),
             persist_worker: default_persist_worker(),
             announce_after_settings: false,
@@ -366,6 +368,8 @@ impl App {
             .sync_expiry(&mut self.state.toast_expiry, std::time::Instant::now());
         #[cfg(feature = "center")]
         self.search_index.refresh(&self.state);
+        #[cfg(feature = "center")]
+        let task = Task::batch([task, self.open_pending_search()]);
         task
     }
 

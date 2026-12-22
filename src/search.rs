@@ -148,6 +148,39 @@ fn search(entries: &[Entry], query: &SearchQuery) -> Vec<SearchResult> {
         .collect()
 }
 
+const OPEN_RESULT: &str = "open-result=";
+const OPEN_SEARCH: &str = "open-search=";
+
+/// Names a choice in the desktop's Search for another process: as the action of a launch, or
+/// after `--` as its argument.
+pub(crate) fn action_name(request: &SearchRequest) -> String {
+    match request {
+        SearchRequest::Open { id, .. } => format!("{OPEN_RESULT}{id}"),
+        SearchRequest::Search { query } => format!("{OPEN_SEARCH}{query}"),
+    }
+}
+
+pub(crate) fn from_action_name(name: &str) -> Option<SearchRequest> {
+    if let Some(id) = name.strip_prefix(OPEN_RESULT) {
+        parse_result_id(id)?;
+        return Some(SearchRequest::Open {
+            id: id.to_owned(),
+            query: String::new(),
+        });
+    }
+    name.strip_prefix(OPEN_SEARCH)
+        .map(|query| SearchRequest::Search {
+            query: query.to_owned(),
+        })
+}
+
+/// What an older version of Calendar was asked to show before it started this one.
+pub(crate) fn requested_at_launch() -> Option<SearchRequest> {
+    std::env::args()
+        .skip(1)
+        .find_map(|argument| from_action_name(argument.strip_prefix("--")?))
+}
+
 pub(crate) fn messages_for(state: &AppState, request: &SearchRequest) -> Vec<Message> {
     match request {
         SearchRequest::Open { id, .. } => parse_result_id(id)

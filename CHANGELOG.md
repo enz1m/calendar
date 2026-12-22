@@ -4,6 +4,7 @@
 
 - The desktop’s Search shows your events, also when Calendar is closed and you choose to search inside it.
 - The view and calendar choosers are as tall as the search field beside them.
+- An event chosen in the desktop’s Search also opens right after Calendar was updated.
 - Settings has its pages in a sidebar, and working hours have a row for the start and the end.
 
 ## 0.1.29 — 2026-12-22

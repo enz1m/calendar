@@ -41,7 +41,7 @@ pub(crate) fn continue_windowless(exit: std::process::ExitCode) -> std::process:
         return exit;
     }
     if HANDOVER_ON_CLOSE.load(Ordering::Acquire) {
-        match crate::update_handover::spawn_latest(false) {
+        match crate::update_handover::spawn_latest_background() {
             Ok(()) => return exit,
             Err(error) => {
                 eprintln!(
@@ -70,7 +70,13 @@ pub(crate) fn export_manifest() -> std::process::ExitCode {
 }
 
 pub(crate) fn claim_for_gui() -> Result<DesktopClaim, enzui_agent_app::ApplicationServiceError> {
-    enzui_agent_app::claim_desktop(crate::center::CENTER_APP_ID, ApplicationIntent::Activate)
+    let intent =
+        crate::search::requested_at_launch().map_or(ApplicationIntent::Activate, |search| {
+            ApplicationIntent::ActivateAction {
+                name: crate::search::action_name(&search),
+            }
+        });
+    enzui_agent_app::claim_desktop(crate::center::CENTER_APP_ID, intent)
 }
 
 pub(crate) fn run_background() -> Result<Option<App>, String> {
@@ -104,7 +110,7 @@ pub(crate) fn run_background() -> Result<Option<App>, String> {
                 {
                     app.shutdown_center();
                     app.agent.release_application();
-                    match crate::update_handover::spawn_latest(true) {
+                    match crate::update_handover::spawn_latest_window(app.pending_search.as_ref()) {
                         Ok(()) => return Ok(None),
                         Err(error) => {
                             eprintln!(
@@ -137,7 +143,7 @@ pub(crate) fn run_background() -> Result<Option<App>, String> {
                 if !needs_handover {
                     return Ok(None);
                 }
-                match crate::update_handover::spawn_latest(false) {
+                match crate::update_handover::spawn_latest_background() {
                     Ok(()) => return Ok(None),
                     Err(error) => {
                         eprintln!(
@@ -164,7 +170,20 @@ pub(crate) fn run_background() -> Result<Option<App>, String> {
 impl App {
     pub(crate) fn present_task(&mut self) -> Task<Message> {
         let (_launch, deferred) = self.agent.begin_presenting();
-        deferred
+        Task::batch([deferred, self.open_pending_search()])
+    }
+
+    // A search choice waits for the window and the loaded events. An update can hand it to the
+    // new version before that.
+    pub(crate) fn open_pending_search(&mut self) -> Task<Message> {
+        if self.agent.is_windowless() || matches!(self.state.overlay, Overlay::Booting { .. }) {
+            return Task::none();
+        }
+        let Some(request) = self.pending_search.take() else {
+            return Task::none();
+        };
+        let messages = crate::search::messages_for(&self.state, &request);
+        Task::batch(messages.into_iter().map(|message| self.update(message)))
     }
 
     pub(crate) fn application_wake(&mut self) -> Task<Message> {
@@ -174,14 +193,17 @@ impl App {
         if !launched && searches.is_empty() {
             return Task::none();
         }
-        let messages: Vec<_> = searches
-            .iter()
-            .flat_map(|activation| crate::search::messages_for(&self.state, &activation.request))
-            .collect();
-        let mut tasks: Vec<Task<Message>> = messages
-            .into_iter()
-            .map(|message| self.update(message))
-            .collect();
+        let handed_over = calls.iter().filter_map(|call| match &call.intent {
+            ApplicationIntent::ActivateAction { name } => crate::search::from_action_name(name),
+            _ => None,
+        });
+        if let Some(request) = handed_over
+            .chain(searches.iter().map(|activation| activation.request.clone()))
+            .last()
+        {
+            self.pending_search = Some(request);
+        }
+        let mut tasks = vec![self.open_pending_search()];
         let contexts = calls
             .into_iter()
             .map(|call| call.context)

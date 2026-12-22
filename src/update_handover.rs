@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use enzui_agent_app::SearchRequest;
 use iced::Subscription;
 use iced::futures::{SinkExt, Stream};
 use zbus::zvariant::{OwnedFd, Value};
@@ -97,17 +98,26 @@ fn watch_updates() -> impl Stream<Item = Message> {
     )
 }
 
-/// Starts the newly installed version in background mode (for resident
-/// reminders) or GUI mode (when handing over a desktop launch).
-pub(crate) fn spawn_latest(present_gui: bool) -> Result<(), String> {
+/// Starts the newly installed version without a window, for resident reminders.
+pub(crate) fn spawn_latest_background() -> Result<(), String> {
+    spawn_latest(&[enzui_agent::center::background::BACKGROUND_FLAG.to_owned()])
+}
+
+/// Starts the newly installed version for a desktop launch, with the search choice it was for.
+pub(crate) fn spawn_latest_window(search: Option<&SearchRequest>) -> Result<(), String> {
+    let search = search.map(|request| format!("--{}", crate::search::action_name(request)));
+    spawn_latest(search.as_slice())
+}
+
+fn spawn_latest(arguments: &[String]) -> Result<(), String> {
     if is_flatpak() {
-        spawn_latest_flatpak(present_gui)
+        spawn_latest_flatpak(arguments)
     } else {
-        exec_latest_native(present_gui)
+        exec_latest_native(arguments)
     }
 }
 
-fn spawn_latest_flatpak(present_gui: bool) -> Result<(), String> {
+fn spawn_latest_flatpak(arguments: &[String]) -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -117,12 +127,10 @@ fn spawn_latest_flatpak(present_gui: bool) -> Result<(), String> {
             .await
             .map_err(|error| format!("session bus unavailable: {error}"))?;
         let cwd: Vec<u8> = b"/\0".to_vec();
-        let mut argv: Vec<Vec<u8>> = vec![format!("{}\0", env!("CARGO_BIN_NAME")).into_bytes()];
-        if !present_gui {
-            argv.push(
-                format!("{}\0", enzui_agent::center::background::BACKGROUND_FLAG).into_bytes(),
-            );
-        }
+        let argv: Vec<Vec<u8>> = std::iter::once(env!("CARGO_BIN_NAME"))
+            .chain(arguments.iter().map(String::as_str))
+            .map(|argument| format!("{argument}\0").into_bytes())
+            .collect();
         let fds: HashMap<u32, OwnedFd> = HashMap::new();
         let envs: HashMap<String, String> = HashMap::new();
         let options: HashMap<&str, Value<'_>> = HashMap::new();
@@ -148,7 +156,7 @@ fn spawn_latest_flatpak(present_gui: bool) -> Result<(), String> {
 }
 
 #[cfg(unix)]
-fn exec_latest_native(present_gui: bool) -> Result<(), String> {
+fn exec_latest_native(arguments: &[String]) -> Result<(), String> {
     use std::os::unix::process::CommandExt;
     let executable = std::env::current_exe()
         .map_err(|error| format!("could not resolve executable path: {error}"))?;
@@ -156,16 +164,12 @@ fn exec_latest_native(present_gui: bool) -> Result<(), String> {
         .to_str()
         .and_then(|s| s.strip_suffix(" (deleted)"))
         .map_or(executable.as_path(), Path::new);
-    let mut cmd = std::process::Command::new(path);
-    if !present_gui {
-        cmd.arg(enzui_agent::center::background::BACKGROUND_FLAG);
-    }
-    let error = cmd.exec();
+    let error = std::process::Command::new(path).args(arguments).exec();
     Err(format!("could not exec updated binary: {error}"))
 }
 
 #[cfg(not(unix))]
-fn exec_latest_native(_present_gui: bool) -> Result<(), String> {
+fn exec_latest_native(_arguments: &[String]) -> Result<(), String> {
     Err("native handover unsupported on this platform".into())
 }
 
