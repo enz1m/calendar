@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=dev.enzim.Calendar
+Exec=/app/bin/enzim-calendar --agent-background

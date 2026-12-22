@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The desktop’s Search shows your events, also when Calendar is closed and you choose to search inside it.
 - Settings has its pages in a sidebar, and working hours have a row for the start and the end.
 
 ## 0.1.29 — 2026-12-22

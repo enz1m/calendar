@@ -30,6 +30,8 @@
         "/app/bin/enzim-calendar --export-agent-manifest > /app/share/enzui/agent-apps/dev.enzim.Calendar.json",
         "install -Dm644 assets/dev.enzim.Calendar.desktop /app/share/applications/dev.enzim.Calendar.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Calendar.metainfo.xml /app/share/metainfo/dev.enzim.Calendar.metainfo.xml",
+        "install -Dm644 assets/dev.enzim.Calendar.search-provider.ini /app/share/enzui/search-providers/dev.enzim.Calendar.ini",
+        "install -Dm644 assets/dev.enzim.Calendar.service /app/share/dbus-1/services/dev.enzim.Calendar.service",
         "install -Dm644 assets/dev.enzim.Calendar.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Calendar.svg",
         "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Calendar/LICENSE"
       ],
