@@ -213,9 +213,19 @@ impl Event {
         if self.all_day {
             crate::l10n::tr("All day")
         } else {
+            let half = |minute: MinuteOfDay| minute.get() / (12 * 60);
+            // "2:00 – 5:15 PM": the period stands once when both times share it.
+            let start = if half(self.start_minute) == half(self.end_minute) {
+                let bare = enzui_core::time_of_day::DayPeriodLabels::new("", "");
+                &fmt.clone()
+                    .with_day_period_labels(bare)
+                    .with_period_space(false)
+            } else {
+                fmt
+            };
             format!(
                 "{} – {}",
-                self.start_minute.format(fmt),
+                self.start_minute.format(start),
                 self.end_minute.format(fmt)
             )
         }
