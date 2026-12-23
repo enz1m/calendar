@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.30 — 2026-12-23
+
+- Set the start and end of an event, date and time, in one place.
+- Calendar asks before an unsaved event is replaced by another one.
+- Hours outside the working day are tinted, and event times are shorter.
+- A reminder stays due until it has really been shown.
+- Search on the desktop also finds your events.
+- Settings has a sidebar with its pages.
+- Everything in the app grows with the text size you choose in Settings.
+- Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining.
+- The new texts are available in all supported languages.
+
 ## Unreleased
 
 - The desktop’s Search shows your events, also when Calendar is closed and you choose to search inside it.

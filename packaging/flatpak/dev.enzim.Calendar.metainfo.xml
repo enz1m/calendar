@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.30" date="2026-12-23">
+      <description><p>Set the start and end of an event, date and time, in one place. Calendar asks before an unsaved event is replaced by another one. Hours outside the working day are tinted, and event times are shorter. A reminder stays due until it has really been shown. Search on the desktop also finds your events. Settings has a sidebar with its pages. Everything in the app grows with the text size you choose in Settings. Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining. The new texts are available in all supported languages.</p></description>
+    </release>
     <release version="0.1.29" date="2026-12-22">
       <description><p>Press Enter to save a new event. Clicking outside the form keeps your draft. Dates follow the language of the app. The full-screen view has a solid background, and the all-day label is translated. Closing an event you have changed asks whether to save it.</p></description>
     </release>
