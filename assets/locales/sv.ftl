@@ -302,18 +302,18 @@ calendar-omitted-warnings = { $count } { $count ->
     [one] varning utelämnad
    *[other] varningar utelämnade
     }
-calendar-blue-164776 = blå
-calendar-red-b1f51a = röd
-calendar-orange-1b4c91 = orange
-calendar-yellow-c685a2 = gul
-calendar-green-ba4788 = grön
-calendar-teal-265539 = blågrön
-calendar-cyan-3057b5 = cyan
-calendar-purple-8e0a1b = lila
-calendar-magenta-c7941b = magenta
-calendar-pink-a67a41 = rosa
-calendar-gray-0e92d6 = grå
-calendar-brown-5eb67f = brun
+calendar-blue-164776 = Blå
+calendar-red-b1f51a = Röd
+calendar-orange-1b4c91 = Orange
+calendar-yellow-c685a2 = Gul
+calendar-green-ba4788 = Grön
+calendar-teal-265539 = Blågrön
+calendar-cyan-3057b5 = Cyan
+calendar-purple-8e0a1b = Lila
+calendar-magenta-c7941b = Magenta
+calendar-pink-a67a41 = Rosa
+calendar-gray-0e92d6 = Grå
+calendar-brown-5eb67f = Brun
 calendar-import-events-from-an-ics-file-64a267 = Importera händelser från en .ics-fil
 calendar-export-events-to-an-ics-file-52180c = Exportera händelser till en .ics-fil
 calendar-icalendar-files-0305ee = iCalendar-filer

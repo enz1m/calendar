@@ -302,18 +302,18 @@ calendar-omitted-warnings = { $count ->
     [one] { $count } figyelmeztetés kihagyva
    *[other] { $count } figyelmeztetés kihagyva
     }
-calendar-blue-164776 = kék
-calendar-red-b1f51a = piros
-calendar-orange-1b4c91 = narancs
-calendar-yellow-c685a2 = sárga
-calendar-green-ba4788 = zöld
-calendar-teal-265539 = türkiz
-calendar-cyan-3057b5 = cián
-calendar-purple-8e0a1b = lila
-calendar-magenta-c7941b = bíbor
-calendar-pink-a67a41 = rózsaszín
-calendar-gray-0e92d6 = szürke
-calendar-brown-5eb67f = barna
+calendar-blue-164776 = Kék
+calendar-red-b1f51a = Piros
+calendar-orange-1b4c91 = Narancs
+calendar-yellow-c685a2 = Sárga
+calendar-green-ba4788 = Zöld
+calendar-teal-265539 = Türkiz
+calendar-cyan-3057b5 = Cián
+calendar-purple-8e0a1b = Lila
+calendar-magenta-c7941b = Bíbor
+calendar-pink-a67a41 = Rózsaszín
+calendar-gray-0e92d6 = Szürke
+calendar-brown-5eb67f = Barna
 calendar-import-events-from-an-ics-file-64a267 = Események importálása .ics-fájlból
 calendar-export-events-to-an-ics-file-52180c = Események exportálása .ics-fájlba
 calendar-icalendar-files-0305ee = iCalendar-fájlok

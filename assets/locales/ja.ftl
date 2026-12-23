@@ -304,18 +304,18 @@ calendar-omitted-warnings = { $count ->
     [one]警告が省略されました
    *[other]警告は省略されました
     }
-calendar-blue-164776 = blue
-calendar-red-b1f51a = red
-calendar-orange-1b4c91 = orange
-calendar-yellow-c685a2 = yellow
-calendar-green-ba4788 = green
-calendar-teal-265539 = teal
-calendar-cyan-3057b5 = cyan
-calendar-purple-8e0a1b = purple
-calendar-magenta-c7941b = magenta
-calendar-pink-a67a41 = pink
-calendar-gray-0e92d6 = gray
-calendar-brown-5eb67f = brown
+calendar-blue-164776 = 青
+calendar-red-b1f51a = 赤
+calendar-orange-1b4c91 = オレンジ
+calendar-yellow-c685a2 = 黄
+calendar-green-ba4788 = 緑
+calendar-teal-265539 = 青緑
+calendar-cyan-3057b5 = シアン
+calendar-purple-8e0a1b = 紫
+calendar-magenta-c7941b = マゼンタ
+calendar-pink-a67a41 = ピンク
+calendar-gray-0e92d6 = グレー
+calendar-brown-5eb67f = 茶
 calendar-import-events-from-an-ics-file-64a267 = .ics ファイルからイベントをインポートする
 calendar-export-events-to-an-ics-file-52180c = イベントを .ics ファイルにエクスポートする
 calendar-icalendar-files-0305ee = iCalendar ファイル

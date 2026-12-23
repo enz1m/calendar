@@ -304,18 +304,18 @@ calendar-omitted-warnings = { $count }{ $count ->
     [one]peringatan dihilangkan
    *[other]peringatan dihilangkan
     }
-calendar-blue-164776 = blue
-calendar-red-b1f51a = red
-calendar-orange-1b4c91 = orange
-calendar-yellow-c685a2 = yellow
-calendar-green-ba4788 = green
-calendar-teal-265539 = teal
-calendar-cyan-3057b5 = cyan
-calendar-purple-8e0a1b = purple
-calendar-magenta-c7941b = magenta
-calendar-pink-a67a41 = pink
-calendar-gray-0e92d6 = gray
-calendar-brown-5eb67f = brown
+calendar-blue-164776 = Biru
+calendar-red-b1f51a = Merah
+calendar-orange-1b4c91 = Oranye
+calendar-yellow-c685a2 = Kuning
+calendar-green-ba4788 = Hijau
+calendar-teal-265539 = Hijau kebiruan
+calendar-cyan-3057b5 = Sian
+calendar-purple-8e0a1b = Ungu
+calendar-magenta-c7941b = Magenta
+calendar-pink-a67a41 = Merah muda
+calendar-gray-0e92d6 = Abu-abu
+calendar-brown-5eb67f = Cokelat
 calendar-import-events-from-an-ics-file-64a267 = Impor acara dari file .ics
 calendar-export-events-to-an-ics-file-52180c = Ekspor acara ke file .ics
 calendar-icalendar-files-0305ee = iCalendar file

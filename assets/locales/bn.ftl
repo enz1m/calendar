@@ -304,18 +304,18 @@ calendar-omitted-warnings = { $count }{ $count ->
     [one]সতর্কতা বাদ দেওয়া হয়েছে
    *[other]সতর্কবার্তা বাদ দেওয়া হয়েছে
     }
-calendar-blue-164776 = blue
-calendar-red-b1f51a = red
-calendar-orange-1b4c91 = orange
-calendar-yellow-c685a2 = yellow
-calendar-green-ba4788 = green
-calendar-teal-265539 = teal
-calendar-cyan-3057b5 = cyan
-calendar-purple-8e0a1b = purple
-calendar-magenta-c7941b = magenta
-calendar-pink-a67a41 = pink
-calendar-gray-0e92d6 = gray
-calendar-brown-5eb67f = brown
+calendar-blue-164776 = নীল
+calendar-red-b1f51a = লাল
+calendar-orange-1b4c91 = কমলা
+calendar-yellow-c685a2 = হলুদ
+calendar-green-ba4788 = সবুজ
+calendar-teal-265539 = নীলচে সবুজ
+calendar-cyan-3057b5 = সায়ান
+calendar-purple-8e0a1b = বেগুনি
+calendar-magenta-c7941b = ম্যাজেন্টা
+calendar-pink-a67a41 = গোলাপি
+calendar-gray-0e92d6 = ধূসর
+calendar-brown-5eb67f = বাদামি
 calendar-import-events-from-an-ics-file-64a267 = একটি .ics ফাইল থেকে ইভেন্টগুলি আমদানি করুন৷
 calendar-export-events-to-an-ics-file-52180c = একটি .ics ফাইল ইভেন্ট রপ্তানি
 calendar-icalendar-files-0305ee = iCalendar ফাইল

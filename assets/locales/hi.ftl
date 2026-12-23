@@ -304,18 +304,18 @@ calendar-omitted-warnings = { $count }{ $count ->
     [one]चेतावनी छोड़ी गई
    *[other]चेतावनियाँ हटा दी गईं
     }
-calendar-blue-164776 = blue
-calendar-red-b1f51a = red
-calendar-orange-1b4c91 = orange
-calendar-yellow-c685a2 = yellow
-calendar-green-ba4788 = green
-calendar-teal-265539 = teal
-calendar-cyan-3057b5 = cyan
-calendar-purple-8e0a1b = purple
-calendar-magenta-c7941b = magenta
-calendar-pink-a67a41 = pink
-calendar-gray-0e92d6 = gray
-calendar-brown-5eb67f = brown
+calendar-blue-164776 = नीला
+calendar-red-b1f51a = लाल
+calendar-orange-1b4c91 = नारंगी
+calendar-yellow-c685a2 = पीला
+calendar-green-ba4788 = हरा
+calendar-teal-265539 = नीला-हरा
+calendar-cyan-3057b5 = सियान
+calendar-purple-8e0a1b = बैंगनी
+calendar-magenta-c7941b = मैजेंटा
+calendar-pink-a67a41 = गुलाबी
+calendar-gray-0e92d6 = स्लेटी
+calendar-brown-5eb67f = भूरा
 calendar-import-events-from-an-ics-file-64a267 = किसी .ics फ़ाइल से ईवेंट आयात करें
 calendar-export-events-to-an-ics-file-52180c = ईवेंट को .ics फ़ाइल में निर्यात करें
 calendar-icalendar-files-0305ee = iCalendar फ़ाइलें

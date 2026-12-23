@@ -302,18 +302,18 @@ calendar-omitted-warnings = { $count } { $count ->
     [one] waarschuwing weggelaten
    *[other] waarschuwingen weggelaten
     }
-calendar-blue-164776 = blauw
-calendar-red-b1f51a = rood
-calendar-orange-1b4c91 = oranje
-calendar-yellow-c685a2 = geel
-calendar-green-ba4788 = groen
-calendar-teal-265539 = blauwgroen
-calendar-cyan-3057b5 = cyaan
-calendar-purple-8e0a1b = paars
-calendar-magenta-c7941b = magenta
-calendar-pink-a67a41 = roze
-calendar-gray-0e92d6 = grijs
-calendar-brown-5eb67f = bruin
+calendar-blue-164776 = Blauw
+calendar-red-b1f51a = Rood
+calendar-orange-1b4c91 = Oranje
+calendar-yellow-c685a2 = Geel
+calendar-green-ba4788 = Groen
+calendar-teal-265539 = Blauwgroen
+calendar-cyan-3057b5 = Cyaan
+calendar-purple-8e0a1b = Paars
+calendar-magenta-c7941b = Magenta
+calendar-pink-a67a41 = Roze
+calendar-gray-0e92d6 = Grijs
+calendar-brown-5eb67f = Bruin
 calendar-import-events-from-an-ics-file-64a267 = Afspraken uit een .ics-bestand importeren
 calendar-export-events-to-an-ics-file-52180c = Afspraken naar een .ics-bestand exporteren
 calendar-icalendar-files-0305ee = iCalendar-bestanden

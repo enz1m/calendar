@@ -304,18 +304,18 @@ calendar-omitted-warnings = { $count }{ $count ->
     [one]предупреждение опущено
    *[other]предупреждения опущены
     }
-calendar-blue-164776 = blue
-calendar-red-b1f51a = red
-calendar-orange-1b4c91 = orange
-calendar-yellow-c685a2 = yellow
-calendar-green-ba4788 = green
-calendar-teal-265539 = teal
-calendar-cyan-3057b5 = cyan
-calendar-purple-8e0a1b = purple
-calendar-magenta-c7941b = magenta
-calendar-pink-a67a41 = pink
-calendar-gray-0e92d6 = gray
-calendar-brown-5eb67f = brown
+calendar-blue-164776 = Синий
+calendar-red-b1f51a = Красный
+calendar-orange-1b4c91 = Оранжевый
+calendar-yellow-c685a2 = Жёлтый
+calendar-green-ba4788 = Зелёный
+calendar-teal-265539 = Сине-зелёный
+calendar-cyan-3057b5 = Голубой
+calendar-purple-8e0a1b = Фиолетовый
+calendar-magenta-c7941b = Пурпурный
+calendar-pink-a67a41 = Розовый
+calendar-gray-0e92d6 = Серый
+calendar-brown-5eb67f = Коричневый
 calendar-import-events-from-an-ics-file-64a267 = Импортируйте события из файла .ics.
 calendar-export-events-to-an-ics-file-52180c = Экспорт событий в файл .ics
 calendar-icalendar-files-0305ee = iCalendar файлы

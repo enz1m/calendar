@@ -324,18 +324,18 @@ calendar-omitted-warnings = { $count ->
     [many] pominięto { $count } ostrzeżeń
    *[other] pominięto { $count } ostrzeżenia
     }
-calendar-blue-164776 = niebieski
-calendar-red-b1f51a = czerwony
-calendar-orange-1b4c91 = pomarańczowy
-calendar-yellow-c685a2 = żółty
-calendar-green-ba4788 = zielony
-calendar-teal-265539 = morski
-calendar-cyan-3057b5 = błękitny
-calendar-purple-8e0a1b = fioletowy
-calendar-magenta-c7941b = purpurowy
-calendar-pink-a67a41 = różowy
-calendar-gray-0e92d6 = szary
-calendar-brown-5eb67f = brązowy
+calendar-blue-164776 = Niebieski
+calendar-red-b1f51a = Czerwony
+calendar-orange-1b4c91 = Pomarańczowy
+calendar-yellow-c685a2 = Żółty
+calendar-green-ba4788 = Zielony
+calendar-teal-265539 = Morski
+calendar-cyan-3057b5 = Błękitny
+calendar-purple-8e0a1b = Fioletowy
+calendar-magenta-c7941b = Purpurowy
+calendar-pink-a67a41 = Różowy
+calendar-gray-0e92d6 = Szary
+calendar-brown-5eb67f = Brązowy
 calendar-import-events-from-an-ics-file-64a267 = Importuj wydarzenia z pliku .ics
 calendar-export-events-to-an-ics-file-52180c = Eksportuj wydarzenia do pliku .ics
 calendar-icalendar-files-0305ee = Pliki iCalendar
