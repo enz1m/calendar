@@ -331,6 +331,25 @@ impl App {
     }
 
     fn apply_center_call(&mut self, request: CenterCall) -> (Task<Message>, CenterOutcome) {
+        // These changes go through the same form and dialogs that the person has open.
+        if matches!(
+            request,
+            CenterCall::CreateEvent(_) | CenterCall::UpdateEvent(_) | CenterCall::DeleteEvent(_)
+        ) && matches!(
+            self.state.overlay,
+            Overlay::Editor(_)
+                | Overlay::QuickAdd(_)
+                | Overlay::RetireRecurrenceConfirm(_)
+                | Overlay::RecurrencePrompt(_)
+        ) {
+            return (
+                Task::none(),
+                Err(CenterFailure::new(
+                    "busy",
+                    "an event editor or confirmation dialog is currently open in Calendar",
+                )),
+            );
+        }
         match request {
             CenterCall::ListEvents { from, to } => {
                 (Task::none(), self.list_center_events(&from, &to))
@@ -512,21 +531,6 @@ impl App {
     }
 
     fn update_center_event(&mut self, args: UpdateArgs) -> (Task<Message>, CenterOutcome) {
-        if matches!(
-            self.state.overlay,
-            Overlay::Editor(_)
-                | Overlay::QuickAdd(_)
-                | Overlay::RetireRecurrenceConfirm(_)
-                | Overlay::RecurrencePrompt(_)
-        ) {
-            return (
-                Task::none(),
-                Err(CenterFailure::new(
-                    "busy",
-                    "an event editor or confirmation dialog is currently open in Calendar",
-                )),
-            );
-        }
         if args.title.is_none()
             && args.date.is_none()
             && args.start.is_none()

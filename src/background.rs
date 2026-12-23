@@ -187,8 +187,7 @@ impl App {
         let Some(request) = self.pending_search.take() else {
             return Task::none();
         };
-        let messages = crate::search::messages_for(&self.state, &request);
-        Task::batch(messages.into_iter().map(|message| self.update(message)))
+        self.update(Message::OpenSearchChoice(request))
     }
 
     pub(crate) fn application_wake(&mut self) -> Task<Message> {

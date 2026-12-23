@@ -8,6 +8,7 @@
 - Settings has its pages in a sidebar, and working hours have a row for the start and the end.
 - A reminder the desktop could not show is tried again, and waits for you in Calendar if that fails too.
 - An event’s time names AM or PM once when both ends share it, the hours outside your working day match the page, and days with events have a round dot in the small month.
+- Opening an event from the desktop’s Search or a reminder while you are still writing another one asks whether to save it first.
 
 ## 0.1.29 — 2026-12-22
 

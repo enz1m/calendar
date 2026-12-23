@@ -393,6 +393,12 @@ impl App {
                     reminders::check_alerts(s);
                 }
             }
+            #[cfg(feature = "center")]
+            Message::OpenSearchChoice(request) => {
+                let messages = crate::search::messages_for(s, &request);
+                return Task::batch(messages.into_iter().map(|message| self.update(message)));
+            }
+            Message::OpenReminder(key) => open_reminder_event(s, key),
             Message::OpenMissedReminder(key) => {
                 self.notifier.withdraw_missed();
                 open_reminder_event(s, key);
@@ -408,6 +414,7 @@ impl App {
             Message::NotificationWake => {
                 use enzui_core::portal::notification::NotificationEvent;
                 let mut answer = None;
+                let mut opened = None;
                 for event in self.notifier.drain() {
                     answer = answer.or_else(|| self.notifier.answer(&event));
                     if let NotificationEvent::Action(invocation) = &event
@@ -435,7 +442,7 @@ impl App {
                                 #[cfg(feature = "center")]
                                 self.agent
                                     .request_present(enzui_agent_app::ApplicationIntent::Activate);
-                                open_reminder_event(s, key);
+                                opened = Some(key);
                             }
                             notify::ReminderAction::Snooze => {
                                 reminders::snooze(s, key);
@@ -457,6 +464,9 @@ impl App {
                 }
                 if let Some(accepted) = answer {
                     self.settle_windowless_reminder(accepted);
+                }
+                if let Some(key) = opened {
+                    return self.update_inner(Message::OpenReminder(key));
                 }
             }
             other => return reducer::reduce_state(s, other),

@@ -179,6 +179,11 @@ pub(crate) enum Message {
     ZoneObserved(u64),
     SnoozeReminder,
     DismissReminder,
+    /// Opens the event of a reminder notification.
+    OpenReminder(crate::reminders::ReminderKey),
+    /// Shows what was chosen in the desktop's Search or by the Assistant.
+    #[cfg(feature = "center")]
+    OpenSearchChoice(enzui_agent_app::SearchRequest),
     OpenMissedReminder(crate::reminders::ReminderKey),
     DismissMissedReminders,
 }
@@ -309,6 +314,9 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::ZoneObserved(..) => "ZoneObserved",
             Self::SnoozeReminder => "SnoozeReminder",
             Self::DismissReminder => "DismissReminder",
+            Self::OpenReminder(..) => "OpenReminder",
+            #[cfg(feature = "center")]
+            Self::OpenSearchChoice(..) => "OpenSearchChoice",
             Self::OpenMissedReminder(..) => "OpenMissedReminder",
             Self::DismissMissedReminders => "DismissMissedReminders",
         }

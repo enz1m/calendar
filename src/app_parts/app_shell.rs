@@ -426,7 +426,7 @@ impl App {
             if matches!(self.state.overlay, Overlay::Booting { .. }) {
                 self.pending_boot_generation = self.pending_boot_generation.wrapping_add(1);
             }
-            if let Some(task) = self.ask_unsaved_event(Some(window)) {
+            if let Some(task) = self.ask_unsaved_event(Some(message.clone())) {
                 return task;
             }
             return self.begin_close_drain(window);
@@ -492,8 +492,9 @@ impl App {
             }
             other => other,
         };
-        if Self::leaves_event(&message)
-            && let Some(task) = self.ask_unsaved_event(None)
+        let replaces = Self::replaces_event(&message);
+        if (replaces || Self::leaves_event(&message))
+            && let Some(task) = self.ask_unsaved_event(replaces.then(|| message.clone()))
         {
             return task;
         }

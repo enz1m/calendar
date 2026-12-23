@@ -86,12 +86,12 @@ pub(crate) struct AppState {
     /// The form as it opened, to tell whether anything was changed.
     pub editor_original: Option<(Event, crate::time_entry::TimeDrafts)>,
     pub parked_editor: Option<(Box<Event>, Option<Date>)>,
-    /// The open save question, with the window that waits for the answer to close.
+    /// The open save question, with what follows once the form is saved or dropped.
     pub unsaved: Option<(
-        Option<iced::window::Id>,
+        Option<crate::Message>,
         enzui_widgets::modal_host::ModalFocusLifecycle,
     )>,
-    pub close_after_save: Option<iced::window::Id>,
+    pub after_save: Option<crate::Message>,
     pub hidden_categories: Vec<String>,
     pub search_query: String,
     pub toasts: ToastHost,
@@ -390,7 +390,7 @@ impl AppState {
             editor_original: None,
             parked_editor: None,
             unsaved: None,
-            close_after_save: None,
+            after_save: None,
             hidden_categories,
             search_query: String::new(),
             toasts: ToastHost::new()

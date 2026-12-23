@@ -7,7 +7,6 @@ use enzui_widgets::save_changes_dialog::{
     save_changes_action_id,
 };
 use iced::Task;
-use iced::window;
 
 use crate::state::{AppState, Overlay};
 use crate::{App, Message, dismiss_overlay};
@@ -57,8 +56,9 @@ impl AppState {
 }
 
 impl App {
-    pub(crate) fn ask_unsaved_event(&mut self, close: Option<window::Id>) -> Option<Task<Message>> {
-        if close.is_some() {
+    /// Asks about a changed form; `next` follows once it is saved or dropped.
+    pub(crate) fn ask_unsaved_event(&mut self, next: Option<Message>) -> Option<Task<Message>> {
+        if next.is_some() {
             self.state.resume_editor();
         }
         if !self.state.has_unsaved_event() {
@@ -69,7 +69,7 @@ impl App {
             None,
             save_changes_action_id(DIALOG, SaveChangesAction::SaveAll),
         );
-        self.state.unsaved = Some((close, lifecycle));
+        self.state.unsaved = Some((next, lifecycle));
         Some(
             self.sync_overlay_focus()
                 .chain(iced::advanced::widget::operate(focus)),
@@ -87,21 +87,30 @@ impl App {
         }
     }
 
+    /// Whether the message shows something else in place of the form.
+    pub(crate) fn replaces_event(message: &Message) -> bool {
+        #[cfg(feature = "center")]
+        if matches!(message, Message::OpenSearchChoice(_)) {
+            return true;
+        }
+        matches!(message, Message::OpenReminder(_))
+    }
+
     pub(crate) fn answer_unsaved_event(&mut self, event: SaveChangesEvent) -> Task<Message> {
-        let Some((close, lifecycle)) = self.state.unsaved.take() else {
+        let Some((next, lifecycle)) = self.state.unsaved.take() else {
             return Task::none();
         };
         let step = match event {
             SaveChangesEvent::Action(SaveChangesAction::Cancel) => return Task::none(),
             SaveChangesEvent::Action(SaveChangesAction::Discard) => {
                 let task = dismiss_overlay(&mut self.state);
-                return match close {
-                    Some(window) => Task::batch([task, self.begin_close_drain(window)]),
+                return match next {
+                    Some(next) => Task::batch([task, self.update_inner(next)]),
                     None => task,
                 };
             }
             SaveChangesEvent::Action(SaveChangesAction::SaveAll) => {
-                self.state.close_after_save = close;
+                self.state.after_save = next;
                 return self.update_inner(if matches!(self.state.overlay, Overlay::QuickAdd(_)) {
                     Message::QuickAddSave
                 } else {
@@ -112,18 +121,18 @@ impl App {
             SaveChangesEvent::FocusPrevious => ModalHostEvent::FocusPrevious,
         };
         let task = lifecycle.reduce(step).into_task();
-        self.state.unsaved = Some((close, lifecycle));
+        self.state.unsaved = Some((next, lifecycle));
         task
     }
 
-    /// Drops kept form state once it is no longer needed, and closes the window after the save
-    /// that was asked for on closing.
+    /// Drops kept form state once it is no longer needed, and goes on with what waited for the
+    /// save.
     pub(crate) fn settle_unsaved_event(&mut self) -> Task<Message> {
         let state = &mut self.state;
         match state.overlay {
             Overlay::Editor(_) | Overlay::QuickAdd(_) => {
                 state.parked_editor = None;
-                state.close_after_save = None;
+                state.after_save = None;
             }
             Overlay::RecurrencePrompt(_)
             | Overlay::RetireRecurrenceConfirm(_)
@@ -131,8 +140,8 @@ impl App {
             _ => {
                 state.parked_editor = None;
                 state.unsaved = None;
-                if let Some(window) = state.close_after_save.take() {
-                    return Task::done(Message::CloseWindow(window));
+                if let Some(next) = state.after_save.take() {
+                    return Task::done(next);
                 }
             }
         }
@@ -143,31 +152,35 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use iced::window;
 
     #[test]
-    fn a_typed_event_survives_escape_and_window_close() {
+    fn a_typed_event_survives_escape_window_close_and_another_event() {
         let mut app = App::test_new().0;
-        let window = window::Id::unique();
+        let other = crate::reminders::ReminderKey {
+            event_id: app.state.events[0].id,
+            on: app.state.events[0].date,
+        };
         let escape = || Message::OverlayEvent(ModalHostEvent::Dismissed(DismissCause::Escape));
+        let answer = |action| Message::UnsavedEvent(SaveChangesEvent::Action(action));
         app.step(Message::NewEvent);
         app.step(escape());
         assert!(app.state.unsaved.is_none() && app.state.overlay == Overlay::None);
 
         app.step(Message::NewEvent);
         app.step(Message::EditTitle("Dentist".into()));
-        for (message, close) in [
-            (escape(), None),
-            (Message::CloseWindow(window), Some(window)),
+        for message in [
+            escape(),
+            Message::CloseWindow(window::Id::unique()),
+            Message::OpenReminder(other),
         ] {
             app.step(message);
-            assert_eq!(
-                app.state.unsaved.as_ref().map(|(close, _)| *close),
-                Some(close)
-            );
-            assert!(app.state.close_state.is_idle());
-            let cancel = SaveChangesEvent::Action(SaveChangesAction::Cancel);
-            app.step(Message::UnsavedEvent(cancel));
+            assert!(app.state.unsaved.is_some() && app.state.close_state.is_idle());
+            app.step(answer(SaveChangesAction::Cancel));
             assert!(matches!(&app.state.overlay, Overlay::Editor(e) if e.title == "Dentist"));
         }
+        app.step(Message::OpenReminder(other));
+        app.step(answer(SaveChangesAction::Discard));
+        assert!(matches!(&app.state.overlay, Overlay::Editor(e) if e.id == other.event_id));
     }
 }
