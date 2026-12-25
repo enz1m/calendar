@@ -26,6 +26,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.31" date="2026-12-26">
+      <description><p>Reminders also appear while something else is open in Calendar. Deleting or restoring a repeating event includes the dates you moved. Calendar opens on a connected phone while reminders run in the background.</p></description>
+    </release>
     <release version="0.1.30" date="2026-12-23">
       <description><p>Set the start and end of an event, date and time, in one place. Calendar asks before an unsaved event is replaced by another one. Hours outside the working day are tinted, and event times are shorter. A reminder stays due until it has really been shown. Search on the desktop also finds your events. Settings has a sidebar with its pages. Everything in the app grows with the text size you choose in Settings. Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining. The new texts are available in all supported languages.</p></description>
     </release>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.31 — 2026-12-26
+
+- Reminders also appear while something else is open in Calendar.
+- Deleting or restoring a repeating event includes the dates you moved.
+- Calendar opens on a connected phone while reminders run in the background.
+
 ## 0.1.30 — 2026-12-23
 
 - Set the start and end of an event, date and time, in one place.
