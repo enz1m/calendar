@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
+use enzui_core::activation::hand_over::private_screen;
 use enzui_core::portal::background::{BackgroundPortal, BackgroundRequest};
 
 use enzui_agent::center::background::Disposition;
@@ -40,6 +41,13 @@ pub(crate) fn continue_windowless(exit: std::process::ExitCode) -> std::process:
     if exit != std::process::ExitCode::SUCCESS || !CONTINUE_WINDOWLESS.load(Ordering::Acquire) {
         return exit;
     }
+    if private_screen() {
+        // A worker started from here would keep this screen and open its window there.
+        if let Err(error) = start_worker_on_desktop() {
+            eprintln!("enzim-calendar: reminders stop until Calendar starts again: {error}");
+        }
+        return exit;
+    }
     if HANDOVER_ON_CLOSE.load(Ordering::Acquire) {
         match crate::update_handover::spawn_latest_background() {
             Ok(()) => return exit,
@@ -59,6 +67,39 @@ pub(crate) fn continue_windowless(exit: std::process::ExitCode) -> std::process:
         .exec();
     eprintln!("enzim-calendar: could not continue reminders without a window: {error}");
     exit
+}
+
+/// The session bus starts Calendar's service in the desktop's environment.
+fn start_worker_on_desktop() -> Result<(), String> {
+    const ALREADY_RUNNING: u32 = 2;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| error.to_string())?;
+    runtime.block_on(async {
+        let bus = zbus::Connection::session()
+            .await
+            .map_err(|error| error.to_string())?;
+        // The name of the closed window can take a moment to become free.
+        for _ in 0..50 {
+            let reply: u32 = bus
+                .call_method(
+                    Some("org.freedesktop.DBus"),
+                    "/org/freedesktop/DBus",
+                    Some("org.freedesktop.DBus"),
+                    "StartServiceByName",
+                    &(crate::center::CENTER_APP_ID, 0_u32),
+                )
+                .await
+                .and_then(|reply| reply.body().deserialize())
+                .map_err(|error| error.to_string())?;
+            if reply != ALREADY_RUNNING {
+                return Ok(());
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        Err("another process still has Calendar's name".into())
+    })
 }
 
 pub(crate) fn launch_mode() -> Result<LaunchMode, String> {
@@ -364,6 +405,16 @@ impl BackgroundApp for Background {
             }
             disposition => disposition,
         }
+    }
+
+    // Due reminders keep the worker resident, but any instance can deliver them.
+    fn can_leave(&self) -> bool {
+        let app = &self.app;
+        !app.calendar_busy()
+            && matches!(
+                enzui_agent_app::disposition(app.center.as_ref(), &app.agent, false),
+                Disposition::Idle | Disposition::Exit
+            )
     }
 
     fn wake_at(&self) -> Option<Instant> {
