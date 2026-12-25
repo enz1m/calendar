@@ -6,20 +6,16 @@ Manage local events, schedules and reminders. Built with [enzUI](https://github.
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/basic-light.png"><img src="docs/screenshots/basic-light.png" width="200" alt="Calendar — Month · light"></a><br><sub>Month · light</sub></td>
-    <td align="center"><a href="docs/screenshots/basic-dark.png"><img src="docs/screenshots/basic-dark.png" width="200" alt="Calendar — Week · dark"></a><br><sub>Week · dark</sub></td>
-    <td align="center"><a href="docs/screenshots/lavender.png"><img src="docs/screenshots/lavender.png" width="200" alt="Calendar — Day events"></a><br><sub>Day events</sub></td>
-    <td align="center"><a href="docs/screenshots/sage.png"><img src="docs/screenshots/sage.png" width="200" alt="Calendar — Agenda"></a><br><sub>Agenda</sub></td>
+    <td align="center"><a href="docs/screenshots/window-light.png"><img src="docs/screenshots/window-light.png" width="390" alt="Calendar showing a week, light"></a><br><sub>Light</sub></td>
+    <td align="center"><a href="docs/screenshots/window-dark.png"><img src="docs/screenshots/window-dark.png" width="390" alt="Calendar showing a week, dark"></a><br><sub>Dark</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/screenshots/ember.png"><img src="docs/screenshots/ember.png" width="200" alt="Calendar — Year"></a><br><sub>Year</sub></td>
-    <td align="center"><a href="docs/screenshots/lagoon.png"><img src="docs/screenshots/lagoon.png" width="200" alt="Calendar — Repeating event"></a><br><sub>Repeating event</sub></td>
-    <td align="center"><a href="docs/screenshots/precision.png"><img src="docs/screenshots/precision.png" width="200" alt="Calendar — Preferences"></a><br><sub>Preferences</sub></td>
-    <td align="center"><a href="docs/screenshots/comfort.png"><img src="docs/screenshots/comfort.png" width="200" alt="Calendar — Day"></a><br><sub>Day</sub></td>
+    <td align="center"><a href="docs/screenshots/desktop-folds.webp"><img src="docs/screenshots/desktop-folds.webp" width="390" alt="Calendar beside Messages"></a><br><sub>Calendar beside Messages</sub></td>
+    <td align="center"><a href="docs/screenshots/desktop-terracotta.webp"><img src="docs/screenshots/desktop-terracotta.webp" width="390" alt="Calendar beside Messages, terracotta colours"></a><br><sub>Calendar beside Messages, terracotta colours</sub></td>
   </tr>
 </table>
 
-Click a screenshot to enlarge. Images use isolated example data and shared enzUI themes.
+Click a screenshot to enlarge. The screenshots show example data.
 
 ## Features
 
