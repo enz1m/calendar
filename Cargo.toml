@@ -23,15 +23,15 @@ center = ["dep:enzui-agent", "dep:enzui-agent-app", "dep:tokio", "dep:zbus"]
 tempfile = "3"
 iced = { default-features = false, features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "tokio"], git = "https://github.com/enz1m/enzim-iced.git", rev = "33228146c7c765be4fe168e30e74e7189adb517c" }
 iced_renderer = { default-features = false, git = "https://github.com/enz1m/enzim-iced.git", rev = "33228146c7c765be4fe168e30e74e7189adb517c" }
-enzui-core = { features = ["accesskit", "activation-native-iced"], git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
-enzui-parent-lease = { git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
-enzui-wayland = { git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
-enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
-enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
-enzui-widgets = { features = ["portal-dbus", "application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
-enzui-agent = { features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
+enzui-core = { features = ["accesskit", "activation-native-iced"], git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-parent-lease = { git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-wayland = { git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-widgets = { features = ["portal-dbus", "application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-agent = { features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
 # Desktop ownership and windowless activation share the same application state.
-enzui-agent-app = { optional = true, git = "https://github.com/enz1m/enzui.git", rev = "0c8e44adbc53787bd9dd334dd09cf5cec01820db" }
+enzui-agent-app = { optional = true, git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
 tokio = { version = "1", optional = true, default-features = false, features = ["rt", "time"] }
 zbus = { version = "=5.19.0", optional = true, default-features = false, features = ["tokio"] }
 roxmltree = "0.21"
