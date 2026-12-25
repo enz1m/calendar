@@ -415,8 +415,10 @@ impl App {
                 use enzui_core::portal::notification::NotificationEvent;
                 let mut answer = None;
                 let mut opened = None;
+                let mut behind = Vec::new();
                 for event in self.notifier.drain() {
                     answer = answer.or_else(|| self.notifier.answer(&event));
+                    behind.extend(self.notifier.answer_behind(&event));
                     if let NotificationEvent::Action(invocation) = &event
                         && let Some(action) = notify::missed_action(invocation)
                     {
@@ -425,8 +427,11 @@ impl App {
                             self.agent
                                 .request_present(enzui_agent_app::ApplicationIntent::Activate);
                         } else {
-                            self.notifier.withdraw_missed();
-                            if matches!(s.overlay, Overlay::MissedReminders(_)) {
+                            let id = &invocation.notification_id;
+                            self.notifier.withdraw_group(id);
+                            if matches!(&s.overlay, Overlay::MissedReminders(missed)
+                                if notify::missed_notification_id(missed) == *id)
+                            {
                                 s.overlay = Overlay::None;
                                 reminders::check_alerts(s);
                             }
@@ -462,12 +467,20 @@ impl App {
                 if let Some(disclosure) = self.notifier.queue_pressure() {
                     s.publish_toast(disclosure.message().to_owned(), ToastTone::Warning);
                 }
+                for (keys, accepted) in behind {
+                    self.settle_behind_overlay(keys, accepted);
+                }
                 if let Some(accepted) = answer {
                     self.settle_windowless_reminder(accepted);
                 }
                 if let Some(key) = opened {
                     return self.update_inner(Message::OpenReminder(key));
                 }
+            }
+            tick @ Message::MinuteTick(..) => {
+                let task = reducer::reduce_state(s, tick);
+                self.announce_behind_overlay();
+                return task;
             }
             other => return reducer::reduce_state(s, other),
         }
@@ -484,7 +497,20 @@ fn editor_date_message(field: state::DateField, date: Date) -> Message {
 }
 
 /// Opens a reminder's event in the editor, from a notification or the missed-reminders notice.
+/// An event being written, or a question about one, stays open instead.
 fn open_reminder_event(s: &mut crate::state::AppState, key: reminders::ReminderKey) {
+    if matches!(
+        s.overlay,
+        Overlay::Editor(_)
+            | Overlay::QuickAdd(_)
+            | Overlay::DeleteConfirm(_)
+            | Overlay::RecurrencePrompt(_)
+            | Overlay::RetireRecurrenceConfirm(_)
+            | Overlay::ImportDestination(_)
+            | Overlay::Importing { .. }
+    ) {
+        return;
+    }
     s.menu.close();
     s.editing_occurrence = None;
     s.pending_recurrence_edit = None;

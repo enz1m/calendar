@@ -269,6 +269,8 @@ pub(crate) struct Notifier {
     active_missed: Option<NotificationId>,
     // The notification the desktop has not answered yet.
     unanswered: Option<(NotificationId, Instant)>,
+    // Unanswered notifications for reminders the window cannot show yet.
+    behind: Vec<(NotificationId, Vec<ReminderKey>, Instant)>,
     durable: crate::reminder_activation::Owner,
 }
 
@@ -283,6 +285,7 @@ impl Notifier {
             active: None,
             active_missed: None,
             unanswered: None,
+            behind: Vec::new(),
             durable: crate::reminder_activation::Owner::new(),
         }
     }
@@ -408,6 +411,63 @@ impl Notifier {
         disclosure
     }
 
+    /// Posts reminders the window cannot show yet. Returns false when the desktop took nothing.
+    pub(crate) fn post_behind(
+        &mut self,
+        keys: Vec<ReminderKey>,
+        notification: DesktopNotification,
+        id: NotificationId,
+    ) -> bool {
+        let Some(client) = self.client_mut() else {
+            return false;
+        };
+        if let Err(error) = client.send(notification)
+            && send_disclosure(&error).is_some()
+        {
+            return false;
+        }
+        self.behind.push((id, keys, Instant::now()));
+        true
+    }
+
+    pub(crate) fn is_posted_behind(&self, key: ReminderKey) -> bool {
+        self.behind.iter().any(|(_, keys, _)| keys.contains(&key))
+    }
+
+    /// The reminders posted behind something open that this event answers, and whether the
+    /// desktop accepted them.
+    pub(crate) fn answer_behind(
+        &mut self,
+        event: &NotificationEvent,
+    ) -> Option<(Vec<ReminderKey>, bool)> {
+        let NotificationEvent::Operation { receipt, outcome } = event else {
+            return None;
+        };
+        if receipt.kind == NotificationReceiptKind::Withdraw
+            || *outcome == NotificationOperationOutcome::Superseded
+        {
+            return None;
+        }
+        let index = self
+            .behind
+            .iter()
+            .position(|(id, ..)| *id == receipt.notification_id)?;
+        let (_, keys, _) = self.behind.remove(index);
+        let accepted = matches!(
+            outcome,
+            NotificationOperationOutcome::Sent | NotificationOperationOutcome::Replaced
+        );
+        Some((keys, accepted))
+    }
+
+    /// The reminders posted behind something open that the desktop took too long to answer.
+    pub(crate) fn overdue_behind(&mut self) -> Vec<ReminderKey> {
+        self.behind
+            .extract_if(.., |(_, _, posted)| posted.elapsed() >= ANSWER_TIMEOUT)
+            .flat_map(|(_, keys, _)| keys)
+            .collect()
+    }
+
     pub(crate) fn awaits_answer(&self) -> bool {
         self.unanswered.is_some()
     }
@@ -452,6 +512,16 @@ impl Notifier {
             && let Some(client) = self.client.as_mut()
         {
             let _ = client.withdraw(&id);
+        }
+    }
+
+    /// Withdraws one grouped notification, which need not be the notice open in the window.
+    pub(crate) fn withdraw_group(&mut self, id: &NotificationId) {
+        if self.active_missed.as_ref() == Some(id) {
+            self.active_missed = None;
+        }
+        if let Some(client) = self.client.as_mut() {
+            let _ = client.withdraw(id);
         }
     }
 

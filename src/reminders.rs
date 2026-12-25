@@ -168,6 +168,18 @@ pub(crate) struct MissedReminder {
     pub all_day: bool,
 }
 
+impl From<&Due> for MissedReminder {
+    fn from(due: &Due) -> Self {
+        Self {
+            key: due.key,
+            title: due.title.clone(),
+            display_date: due.display_date,
+            start_minute: due.start_minute,
+            all_day: due.all_day,
+        }
+    }
+}
+
 impl MissedReminder {
     /// When the reminder was for, formatted when shown so it follows the current clock setting.
     #[must_use]
@@ -417,16 +429,7 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         .filter(|due| due.at <= now - LATE_MINUTES)
         .collect();
     if late.len() >= 2 {
-        let missed: Vec<MissedReminder> = late
-            .into_iter()
-            .map(|due| MissedReminder {
-                key: due.key,
-                title: due.title.clone(),
-                display_date: due.display_date,
-                start_minute: due.start_minute,
-                all_day: due.all_day,
-            })
-            .collect();
+        let missed: Vec<MissedReminder> = late.into_iter().map(MissedReminder::from).collect();
         state.overlay = Overlay::MissedReminders(missed);
         if !state.reminders.desktop_only {
             mark_shown(state);
@@ -453,6 +456,21 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         mark_shown(state);
     }
     true
+}
+
+/// The due reminders that something open in the window keeps from being shown there.
+pub(crate) fn due_behind_overlay(state: &AppState) -> Vec<Due> {
+    if state.reminders.desktop_only
+        || matches!(state.overlay, Overlay::None | Overlay::Booting { .. })
+    {
+        return Vec::new();
+    }
+    let now = abs_minute(state.today, state.now_minute);
+    let now_utc = crate::sysclock::utc_minute_now();
+    let visible = state.events.iter().filter(|event| state.is_visible(event));
+    let mut due = plan(visible, now, now_utc, &state.reminders).fire;
+    due.retain(|due| !state.reminders.waits_after_refusal(due.key, now_utc));
+    due
 }
 
 /// The reminders in the open alert or missed-reminders notice.
@@ -511,13 +529,21 @@ pub(crate) fn snooze(state: &mut AppState, key: ReminderKey) {
     // Snooze records a UTC instant so changing the system zone cannot reinterpret its deadline.
     let until_utc = crate::sysclock::utc_minute_now() + SNOOZE_MINUTES;
     state.reminders.snooze(key, until_utc);
-    state.overlay = Overlay::None;
+    close_alert(state, key);
 }
 
 pub(crate) fn dismiss(state: &mut AppState, key: ReminderKey) {
     state.reminders.clear_snooze(key);
     state.reminders.mark_fired(key);
-    state.overlay = Overlay::None;
+    close_alert(state, key);
+}
+
+/// Closes the alert of this reminder. A notification button can answer one while something else
+/// is open.
+fn close_alert(state: &mut AppState, key: ReminderKey) {
+    if matches!(state.overlay, Overlay::ReminderAlert { .. }) && raised(&state.overlay) == [key] {
+        state.overlay = Overlay::None;
+    }
 }
 
 #[cfg(test)]

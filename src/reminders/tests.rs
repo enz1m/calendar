@@ -66,3 +66,41 @@ fn a_reminder_the_desktop_refuses_stays_due_until_it_is_shown() {
     assert_eq!(raised(&state.overlay), [key]);
     assert!(state.reminders.has_fired(key));
 }
+
+#[test]
+fn an_open_dialog_keeps_neither_reminders_nor_its_own_contents_from_the_person() {
+    let mut app = app();
+    let date = app.state.today;
+    let key = ReminderKey {
+        event_id: 1,
+        on: date,
+    };
+    let editor = Overlay::Editor(Box::new(Event::new(2, "cal.home", date)));
+    app.state.overlay = editor.clone();
+    app.state.now_minute = 585;
+    assert!(!check_alerts(&mut app.state));
+    let due: Vec<_> = due_behind_overlay(&app.state)
+        .iter()
+        .map(|due| due.key)
+        .collect();
+    assert_eq!(due, [key]);
+
+    // Refused, it still waits for the window; accepted, it is done.
+    app.settle_behind_overlay(vec![key], false);
+    assert!(due_behind_overlay(&app.state).is_empty());
+    app.state.overlay = Overlay::None;
+    assert!(check_alerts(&mut app.state));
+    assert_eq!(raised(&app.state.overlay), [key]);
+    app.state.reminders = ReminderLog {
+        last_checked: Some(abs_minute(date, 580)),
+        ..ReminderLog::default()
+    };
+    app.state.overlay = editor.clone();
+    app.settle_behind_overlay(vec![key], true);
+    assert!(due_behind_overlay(&app.state).is_empty());
+
+    app.step(Message::OpenReminder(key));
+    snooze(&mut app.state, key);
+    dismiss(&mut app.state, key);
+    assert_eq!(app.state.overlay, editor);
+}

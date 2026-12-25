@@ -377,6 +377,73 @@ impl App {
         }
     }
 
+    /// Hands due reminders to the desktop while something open in the window hides them. One counts
+    /// as shown only once the desktop accepted it, so a refused one still appears in the window.
+    pub(super) fn announce_behind_overlay(&mut self) {
+        let overdue = self.notifier.overdue_behind();
+        self.settle_behind_overlay(overdue, false);
+        if !enzui_core::desktop_settings::is_ready() {
+            return;
+        }
+        let mut due = crate::reminders::due_behind_overlay(&self.state);
+        due.retain(|due| !self.notifier.is_posted_behind(due.key));
+        let now = crate::reminders::abs_minute(self.state.today, self.state.now_minute);
+        let format = self.state.time_format();
+        let (late, on_time): (Vec<_>, Vec<_>) = due
+            .into_iter()
+            .partition(|due| due.at <= now - crate::reminders::LATE_MINUTES);
+        let (grouped, single) = if late.len() >= 2 {
+            (late, on_time)
+        } else {
+            (Vec::new(), late.into_iter().chain(on_time).collect())
+        };
+        let mut posts = Vec::new();
+        if !grouped.is_empty() {
+            let missed: Vec<_> = grouped
+                .iter()
+                .map(crate::reminders::MissedReminder::from)
+                .collect();
+            posts.push((
+                missed.iter().map(|item| item.key).collect(),
+                crate::notify::missed_notification(&missed, self.state.today, &format),
+                crate::notify::missed_notification_id(&missed),
+            ));
+        }
+        for due in &single {
+            let when = crate::reminders::ReminderWhen::from(due).text(&format);
+            posts.push((
+                vec![due.key],
+                crate::notify::reminder_notification(due.key, &due.title, &when),
+                crate::notify::reminder_notification_id(due.key),
+            ));
+        }
+        for (keys, notification, id) in posts {
+            let posted = self
+                .notifier
+                .post_behind(Vec::clone(&keys), notification, id);
+            if !posted {
+                self.settle_behind_overlay(keys, false);
+            }
+        }
+    }
+
+    pub(super) fn settle_behind_overlay(
+        &mut self,
+        keys: Vec<crate::reminders::ReminderKey>,
+        accepted: bool,
+    ) {
+        let now = crate::reminders::abs_minute(self.state.today, self.state.now_minute);
+        let now_utc = crate::sysclock::utc_minute_now();
+        let log = &mut self.state.reminders;
+        for key in keys {
+            if accepted {
+                log.shown(key);
+            } else if !log.has_fired(key) || log.snoozed_until(key).is_some() {
+                log.refuse(key, now, now_utc);
+            }
+        }
+    }
+
     pub(super) fn await_desktop_settings(&self) -> Task<Message> {
         if self.announce_after_settings {
             Task::perform(enzui_core::desktop_settings::ready(), |()| {
