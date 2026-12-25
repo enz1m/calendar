@@ -14,7 +14,7 @@ const MAX_DELETE_UNDO_HISTORY: usize = 32;
 
 #[derive(Debug, Clone)]
 pub(crate) enum DeleteUndoAction {
-    RemovedEvent(Box<Event>),
+    RemovedEvents(Vec<Event>),
     RemovedOccurrence {
         event_id: u64,
         occurrence: Date,
@@ -179,6 +179,35 @@ impl AppState {
         let _ = self.toasts.take_dropped();
     }
 
+    pub(crate) fn delete_event_with_undo(&mut self, id: u64, message: &str) {
+        let Some(parent) = self.event(id) else { return };
+        let series = parent
+            .recurrence_id
+            .is_none()
+            .then(|| parent.uid.clone())
+            .flatten();
+        let calendar = parent.calendar_id.clone();
+        let removed: Vec<_> = self
+            .events
+            .extract_if(.., |event| {
+                event.id == id
+                    || (series.is_some()
+                        && event.uid == series
+                        && event.calendar_id == calendar
+                        && event.recurrence_id.is_some())
+            })
+            .collect();
+        let previous_selected = self.selected;
+        if removed.iter().any(|e| Some(e.id) == self.selected) {
+            self.selected = None;
+        }
+        self.record_delete_undo(
+            DeleteUndoAction::RemovedEvents(removed),
+            previous_selected,
+            message,
+        );
+    }
+
     pub(crate) fn record_delete_undo(
         &mut self,
         action: DeleteUndoAction,
@@ -219,12 +248,18 @@ impl AppState {
             self.toasts.dismiss(id);
         }
         let restored_id = match entry.action {
-            DeleteUndoAction::RemovedEvent(previous) => {
-                let calendar_present = self
-                    .calendars
-                    .iter()
-                    .any(|cal| cal.id == previous.calendar_id);
-                let id_occupied = self.events.iter().any(|e| e.id == previous.id);
+            DeleteUndoAction::RemovedEvents(previous) => {
+                let first = &previous[0];
+                let calendar_present = self.calendars.iter().any(|cal| cal.id == first.calendar_id);
+                let id_occupied = previous.iter().any(|old| {
+                    self.events.iter().any(|e| {
+                        e.id == old.id
+                            || (old.uid.is_some()
+                                && old.uid == e.uid
+                                && old.calendar_id == e.calendar_id
+                                && old.recurrence_id == e.recurrence_id)
+                    })
+                });
                 if !calendar_present || id_occupied {
                     self.publish_toast(
                         "Couldn’t undo deletion — the event has changed.",
@@ -232,8 +267,8 @@ impl AppState {
                     );
                     return false;
                 }
-                let id = previous.id;
-                self.events.push(*previous);
+                let id = first.id;
+                self.events.extend(previous);
                 id
             }
             DeleteUndoAction::RemovedOccurrence {

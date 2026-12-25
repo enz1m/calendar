@@ -238,3 +238,19 @@ fn concurrent_edit_rejects_conditional_write() {
     assert!(requests[2].contains("If-Match: \"v1\""));
     assert_eq!(index.token.as_deref(), Some("v1"));
 }
+
+#[test]
+fn deleting_a_series_includes_moved_occurrences_and_undo_restores_them() {
+    let mut state = empty();
+    state.calendars.push(calendar(ID, "Work"));
+    let (_, original) = decode(&mut state, MEETING).unwrap();
+    state.events = original.clone();
+    state.delete_event_with_undo(original[0].id, "All occurrences deleted");
+    assert!(state.events.is_empty());
+    assert!(state.undo_last_delete(None));
+    assert_eq!(state.events, original);
+    state.delete_event_with_undo(original[1].id, "Event deleted");
+    let body = merge::patch(MEETING, &original, &state.events).unwrap();
+    let (_, restored) = decode(&mut empty(), &body).unwrap();
+    assert_eq!(encode(&restored).unwrap(), encode(&state.events).unwrap());
+}

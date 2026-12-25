@@ -428,21 +428,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::DeleteEvent(id) => {
             let day = s.focus;
             let removed_pos = s.events_on(day).iter().position(|e| e.id == id);
-            let previous = s.event(id).cloned();
-            let previous_selected = s.selected;
-            s.events.retain(|e| e.id != id);
+            s.delete_event_with_undo(id, "Event deleted");
             s.overlay = Overlay::None;
             s.menu.close();
-            if s.selected == Some(id) {
-                s.selected = None;
-            }
-            if let Some(prev) = previous {
-                s.record_delete_undo(
-                    crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
-                    previous_selected,
-                    "Event deleted",
-                );
-            }
             if let Some(target) = removed_pos.and_then(|pos| event_focus_after_removal(s, day, pos))
             {
                 return restore_event_focus_task(target);
@@ -492,17 +480,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                     let previous_selected = s.selected;
                     let base_ge = s.event(p.event_id).is_some_and(|e| e.date >= p.occurrence);
                     if base_ge {
-                        s.events.retain(|e| e.id != p.event_id);
-                        if s.selected == Some(p.event_id) {
-                            s.selected = None;
-                        }
-                        if let Some(prev) = previous {
-                            s.record_delete_undo(
-                                crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
-                                previous_selected,
-                                "Following occurrences deleted",
-                            );
-                        }
+                        s.delete_event_with_undo(p.event_id, "Following occurrences deleted");
                     } else if let Some(prev) = previous {
                         let truncated_until = p.occurrence.add_days(-1);
                         if let Some(e) = s.event_mut(p.event_id) {
@@ -529,20 +507,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                         apply_edit_to_all_occurrences(s, &p, draft);
                     }
                 } else {
-                    let id = p.event_id;
-                    let previous = s.event(id).cloned();
-                    let previous_selected = s.selected;
-                    s.events.retain(|e| e.id != id);
-                    if s.selected == Some(id) {
-                        s.selected = None;
-                    }
-                    if let Some(prev) = previous {
-                        s.record_delete_undo(
-                            crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
-                            previous_selected,
-                            "All occurrences deleted",
-                        );
-                    }
+                    s.delete_event_with_undo(p.event_id, "All occurrences deleted");
                 }
             }
         }
