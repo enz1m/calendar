@@ -17,7 +17,12 @@
   <url type="bugtracker">https://github.com/enz1m/calendar/issues</url>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/enz1m/calendar/64422e3fa341226fadf8e56ee47ff777c75a9a2f/docs/screenshots/basic-dark.png</image>
+      <caption>Calendar showing a week</caption>
+      <image>https://raw.githubusercontent.com/enz1m/calendar/7c7acbcafcedbec6137332cf20ce2f34a2e013e4/docs/screenshots/window-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Calendar in dark mode</caption>
+      <image>https://raw.githubusercontent.com/enz1m/calendar/7c7acbcafcedbec6137332cf20ce2f34a2e013e4/docs/screenshots/window-dark.png</image>
     </screenshot>
   </screenshots>
   <releases>
