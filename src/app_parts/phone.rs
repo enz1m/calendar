@@ -20,14 +20,12 @@ impl App {
         if self.state.titlebar_overflow_open {
             return self.update(Message::CloseTitlebarOverflow);
         }
-        // in Settings: the calendar editor (its removal confirm, its dropdown) closes
-        // first, then a settings dropdown, then a page goes back to the page list
+        // in Settings: the calendar editor (its removal confirm first) closes,
+        // then a settings dropdown
         if self.state.overlay == Overlay::Settings {
             if let Some(draft) = &self.state.calendar_editor {
                 use crate::calendars::Action;
-                let action = if draft.destination_open {
-                    Action::CloseDestination
-                } else if draft.removing {
+                let action = if draft.removing {
                     Action::Back
                 } else {
                     Action::Cancel
@@ -36,9 +34,6 @@ impl App {
             }
             if self.state.settings_menu_open.is_some() {
                 return self.update(Message::CloseSettingsMenus);
-            }
-            if self.state.settings_page_open {
-                return self.update(Message::SettingsStackedBack);
             }
         }
         if self.state.overlay_focus.is_some() {

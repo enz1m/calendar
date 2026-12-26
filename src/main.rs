@@ -2,6 +2,7 @@
 
 #![deny(unconditional_recursion)]
 
+mod about;
 mod caldav;
 mod calendar_dialogs;
 mod calendars;
@@ -37,6 +38,9 @@ mod shortcuts;
 mod state;
 mod sysclock;
 mod time_entry;
+mod unsaved;
+#[cfg(feature = "center")]
+mod update_handover;
 mod view;
 
 #[cfg(test)]
@@ -169,6 +173,7 @@ fn run_gui(presented: Option<App>) -> std::process::ExitCode {
             let mut app = app;
             app.agent = enzui_agent_app::AgentProcess::desktop(service.borrow_mut().take());
             app.serve_search();
+            app.pending_search = search::requested_at_launch();
             app
         };
         (app, task)
@@ -263,7 +268,11 @@ struct App {
     #[cfg(feature = "center")]
     agent: enzui_agent_app::AgentProcess<Message>,
     #[cfg(feature = "center")]
+    update_installed: bool,
+    #[cfg(feature = "center")]
     search_index: search::SearchIndex,
+    #[cfg(feature = "center")]
+    pending_search: Option<enzui_agent_app::SearchRequest>,
 }
 
 pub(crate) const CLOSE_DRAIN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(10);
@@ -284,7 +293,3 @@ mod recurrence_prompt_tests;
 #[cfg(test)]
 #[path = "main_tests/import_reducer_tests.rs"]
 mod import_reducer_tests;
-
-#[cfg(test)]
-#[path = "main_tests/export_reducer_tests.rs"]
-mod export_reducer_tests;

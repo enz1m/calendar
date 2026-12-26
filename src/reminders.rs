@@ -16,6 +16,9 @@ pub(crate) const LATE_MINUTES: i64 = 2;
 
 pub(crate) const LOG_RETENTION_DAYS: i32 = 30;
 
+/// How often a reminder is offered to a desktop that refuses its notification.
+const DESKTOP_ATTEMPTS: u8 = 5;
+
 #[must_use]
 pub(crate) fn abs_minute(date: Date, minute: i32) -> i64 {
     i64::from(date.to_days()) * MINUTES_PER_DAY + i64::from(minute)
@@ -33,6 +36,14 @@ pub(crate) struct Snoozed {
     pub until_utc: i64,
 }
 
+/// A reminder the desktop did not accept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Refused {
+    key: ReminderKey,
+    attempts: u8,
+    retry_utc: i64,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ReminderLog {
     pub fired: Vec<ReminderKey>,
@@ -40,12 +51,52 @@ pub(crate) struct ReminderLog {
     pub last_checked: Option<i64>,
     pub last_checked_utc: Option<i64>,
     pub reconciliation_debt: Vec<Snoozed>,
+    /// No window shows reminders: one has fired only once the desktop accepted its notification.
+    /// Not saved, like `refused`.
+    pub desktop_only: bool,
+    pub refused: Vec<Refused>,
 }
 
 impl ReminderLog {
     #[must_use]
     pub(crate) fn has_fired(&self, key: ReminderKey) -> bool {
         self.fired.contains(&key)
+    }
+
+    /// The desktop accepted the reminder, or a window showed it.
+    pub(crate) fn shown(&mut self, key: ReminderKey) {
+        self.mark_fired(key);
+        self.clear_snooze(key);
+        self.refused.retain(|refused| refused.key != key);
+    }
+
+    /// The desktop refused the reminder. It stays due, and is offered again after a wait that
+    /// doubles each time.
+    pub(crate) fn refuse(&mut self, key: ReminderKey, now: i64, now_utc: i64) {
+        let attempts = self
+            .refused
+            .iter()
+            .find(|refused| refused.key == key)
+            .map_or(1, |refused| refused.attempts.saturating_add(1));
+        self.refused.retain(|refused| refused.key != key);
+        self.refused.push(Refused {
+            key,
+            attempts,
+            retry_utc: now_utc + (1 << attempts.min(DESKTOP_ATTEMPTS)) / 2,
+        });
+        self.last_checked.get_or_insert(now - 1);
+        self.last_checked_utc.get_or_insert(now_utc - 1);
+    }
+
+    /// When a refused reminder may be offered again: `None` once every attempt was used.
+    pub(crate) fn retry_utc(&self, key: ReminderKey) -> Option<Option<i64>> {
+        let refused = self.refused.iter().find(|refused| refused.key == key)?;
+        Some((refused.attempts < DESKTOP_ATTEMPTS).then_some(refused.retry_utc))
+    }
+
+    fn waits_after_refusal(&self, key: ReminderKey, now_utc: i64) -> bool {
+        self.retry_utc(key)
+            .is_some_and(|retry| retry.is_none_or(|retry| retry > now_utc))
     }
 
     pub(crate) fn mark_fired(&mut self, key: ReminderKey) {
@@ -115,6 +166,18 @@ pub(crate) struct MissedReminder {
     pub display_date: Date,
     pub start_minute: i32,
     pub all_day: bool,
+}
+
+impl From<&Due> for MissedReminder {
+    fn from(due: &Due) -> Self {
+        Self {
+            key: due.key,
+            title: due.title.clone(),
+            display_date: due.display_date,
+            start_minute: due.start_minute,
+            all_day: due.all_day,
+        }
+    }
 }
 
 impl MissedReminder {
@@ -326,14 +389,15 @@ pub(crate) fn apply_claimed(state: &mut AppState, key: ReminderKey) -> Claim {
         at: due_at,
         from_snooze: snoozed_until.is_some(),
     };
-    state.reminders.mark_fired(key);
-    state.reminders.clear_snooze(key);
     state.overlay = Overlay::ReminderAlert {
         event_id: key.event_id,
         on: key.on,
         title: event.title,
         when: ReminderWhen::from(&due),
     };
+    if !state.reminders.desktop_only {
+        mark_shown(state);
+    }
     Claim::Applied
 }
 
@@ -353,7 +417,13 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         .filter(|e| state.is_visible(e))
         .collect();
     let now_utc = crate::sysclock::utc_minute_now();
-    let plan = plan(visible, now, now_utc, &state.reminders);
+    let mut plan = plan(visible, now, now_utc, &state.reminders);
+    let due = plan.fire.len();
+    if state.reminders.desktop_only {
+        plan.fire
+            .retain(|due| !state.reminders.waits_after_refusal(due.key, now_utc));
+    }
+    let refused_remain = plan.fire.len() < due;
 
     // Two or more late reminders become one notice instead of a dialog each; a reminder due now
     // still alerts on its own, with Snooze.
@@ -363,30 +433,21 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
         .filter(|due| due.at <= now - LATE_MINUTES)
         .collect();
     if late.len() >= 2 {
-        let missed: Vec<MissedReminder> = late
-            .into_iter()
-            .map(|due| MissedReminder {
-                key: due.key,
-                title: due.title.clone(),
-                display_date: due.display_date,
-                start_minute: due.start_minute,
-                all_day: due.all_day,
-            })
-            .collect();
-        for item in &missed {
-            state.reminders.mark_fired(item.key);
-            state.reminders.clear_snooze(item.key);
-        }
+        let missed: Vec<MissedReminder> = late.into_iter().map(MissedReminder::from).collect();
         state.overlay = Overlay::MissedReminders(missed);
+        if !state.reminders.desktop_only {
+            mark_shown(state);
+        }
         return true;
     }
     let Some(due) = plan.fire.first().cloned() else {
-        state.reminders.last_checked = Some(now);
-        state.reminders.last_checked_utc = Some(now_utc);
+        // A later floor would drop the reminders still to be shown.
+        if !refused_remain {
+            state.reminders.last_checked = Some(now);
+            state.reminders.last_checked_utc = Some(now_utc);
+        }
         return false;
     };
-    state.reminders.mark_fired(due.key);
-    state.reminders.clear_snooze(due.key);
     state.overlay = Overlay::ReminderAlert {
         event_id: due.key.event_id,
         on: due.key.on,
@@ -395,7 +456,43 @@ pub(crate) fn check_alerts(state: &mut AppState) -> bool {
     };
     // A raised alert holds the catch-up floor until the queue drains; its durable fired mark
     // prevents repetition.
+    if !state.reminders.desktop_only {
+        mark_shown(state);
+    }
     true
+}
+
+/// The due reminders that something open in the window keeps from being shown there.
+pub(crate) fn due_behind_overlay(state: &AppState) -> Vec<Due> {
+    if state.reminders.desktop_only
+        || matches!(state.overlay, Overlay::None | Overlay::Booting { .. })
+    {
+        return Vec::new();
+    }
+    let now = abs_minute(state.today, state.now_minute);
+    let now_utc = crate::sysclock::utc_minute_now();
+    let visible = state.events.iter().filter(|event| state.is_visible(event));
+    let mut due = plan(visible, now, now_utc, &state.reminders).fire;
+    due.retain(|due| !state.reminders.waits_after_refusal(due.key, now_utc));
+    due
+}
+
+/// The reminders in the open alert or missed-reminders notice.
+pub(crate) fn raised(overlay: &Overlay) -> Vec<ReminderKey> {
+    match overlay {
+        Overlay::ReminderAlert { event_id, on, .. } => vec![ReminderKey {
+            event_id: *event_id,
+            on: *on,
+        }],
+        Overlay::MissedReminders(missed) => missed.iter().map(|item| item.key).collect(),
+        _ => Vec::new(),
+    }
+}
+
+pub(crate) fn mark_shown(state: &mut AppState) {
+    for key in raised(&state.overlay) {
+        state.reminders.shown(key);
+    }
 }
 
 #[must_use]
@@ -436,13 +533,21 @@ pub(crate) fn snooze(state: &mut AppState, key: ReminderKey) {
     // Snooze records a UTC instant so changing the system zone cannot reinterpret its deadline.
     let until_utc = crate::sysclock::utc_minute_now() + SNOOZE_MINUTES;
     state.reminders.snooze(key, until_utc);
-    state.overlay = Overlay::None;
+    close_alert(state, key);
 }
 
 pub(crate) fn dismiss(state: &mut AppState, key: ReminderKey) {
     state.reminders.clear_snooze(key);
     state.reminders.mark_fired(key);
-    state.overlay = Overlay::None;
+    close_alert(state, key);
+}
+
+/// Closes the alert of this reminder. A notification button can answer one while something else
+/// is open.
+fn close_alert(state: &mut AppState, key: ReminderKey) {
+    if matches!(state.overlay, Overlay::ReminderAlert { .. }) && raised(&state.overlay) == [key] {
+        state.overlay = Overlay::None;
+    }
 }
 
 #[cfg(test)]

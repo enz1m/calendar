@@ -17,7 +17,7 @@ pub(super) fn day_events(app: &AppState, date: Date) -> Element<'_, Message> {
             let id = e.id;
             let on = e.occurrence_date.unwrap_or(date);
             let time_label = if e.all_day {
-                "All day".to_owned()
+                crate::l10n::tr("All day")
             } else {
                 e.start_minute.format(&app.time_format())
             };

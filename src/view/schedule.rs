@@ -34,6 +34,7 @@ pub(crate) fn schedule<'a>(
         })
         .now(now)
         .compact(density.schedule_compact())
+        .all_day_label(crate::l10n::tr("All day"))
         .initial_scroll_minute(Some(initial_scroll_minute(app, &dates)))
         .label(crate::l10n::tr(match app.view {
             View::Day => "Day schedule",

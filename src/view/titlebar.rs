@@ -4,6 +4,17 @@ use super::*;
 
 pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
     let density = app.content_density();
+    let switcher_width = enzui_theme::text_scale::ui_px(if density == Density::Phone {
+        100.0
+    } else {
+        110.0
+    });
+
+    let control = enzui_widgets::window_controls::default_control_size();
+    // Search and both arrows move into the menu when there is no room for them.
+    // (A phone keeps search in the bar: its arrows are beside the period label.)
+    let phone = density == Density::Phone;
+    let tight = !phone && app.window_width < switcher_width + 7.0 * control;
 
     let switcher: Element<'_, Message> = if density.switcher_is_dropdown() {
         let options: Vec<String> = View::ALL
@@ -23,14 +34,11 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
             } else {
                 enzui_widgets::tokens::FieldVariant::default()
             })
+            .titlebar()
             .radius(enzui_theme::text_defaults::shape_radius(|_| {
                 enzui_theme::RadiusStep::Full
             }))
-            .width(Length::Fixed(if density == Density::Phone {
-                100.0
-            } else {
-                110.0
-            }))
+            .width(Length::Fixed(switcher_width))
             .into()
     } else {
         enz_view_switcher(
@@ -43,20 +51,24 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
         )
         .aria_label(crate::l10n::tr("Calendar view"))
         .size(TextFieldSize::Sm)
+        .titlebar()
         .into()
     };
 
     enz_title_bar()
         .leading(switcher)
         .push(
-            container(titlebar_search(app))
+            container((!tight).then(|| titlebar_search(app)))
                 .width(Length::Fill)
                 .align_x(Alignment::End),
         )
-        .fluid_content(
-            enzui_widgets::toolbar_icon::TitlebarAffordanceTokens::DEFAULT.effective_control_size(),
-        )
-        .actions(titlebar_actions(density == Density::Phone), Message::ToggleTitlebarOverflow)
+        // The view selector and search stay readable; buttons fold into the menu first.
+        .fluid_content(match (density.switcher_is_dropdown(), tight) {
+            (true, true) => switcher_width,
+            (true, false) => switcher_width + control + enzui_theme::spacing::SpaceToken::Md.px(),
+            (false, _) => control,
+        })
+        .actions(titlebar_actions(tight, phone), Message::ToggleTitlebarOverflow)
         .action_dismiss(Message::CloseTitlebarOverflow)
         .overflow_open(app.titlebar_overflow_open)
         .action_overflow_trigger_id(titlebar_overflow_button_id())
@@ -67,41 +79,68 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
 
 /// On a phone the period navigation (Today, ‹, ›) sits beside the period label under the bar
 /// (`period_nav`), leaving the bar room for the view picker, search and New event at touch size.
-fn titlebar_actions<'a>(phone: bool) -> Vec<TitlebarActionItem<'a, Message>> {
-    if phone {
-        return vec![TitlebarActionItem::icon(
-            "calendar.new-event",
-            "plus",
-            crate::l10n::tr("New event"),
-            Message::NewEvent,
-        )];
-    }
-    vec![
-        TitlebarActionItem::icon(
+fn titlebar_actions<'a>(tight: bool, phone: bool) -> Vec<TitlebarActionItem<'a, Message>> {
+    use enzui_core::action_overflow::{Descriptor, Presentation, VisibilityPriority};
+    const ARROWS: u32 = 2;
+    // Today and New event move into the menu before the arrows do.
+    let action = |id, icon: &'static str, label: String, message: Message, priority| {
+        let descriptor = Descriptor::new(id)
+            .with_presentation(Presentation::Compact)
+            .with_priority(VisibilityPriority(priority));
+        TitlebarActionItem::command(
+            if tight && priority == ARROWS {
+                descriptor.always_overflow()
+            } else {
+                descriptor
+            },
+            enzui_core::Action::new(id, message)
+                .with_label(label)
+                .with_icon(enzui_core::Icon::named(icon)),
+        )
+    };
+    let search = tight.then(|| {
+        TitlebarActionItem::command(
+            Descriptor::new("calendar.search").always_overflow(),
+            enzui_core::Action::new("calendar.search", Message::OpenSearch)
+                .with_label(crate::l10n::tr("Search"))
+                .with_icon(enzui_core::Icon::named("search")),
+        )
+    });
+    let mut actions = vec![
+        action(
             "calendar.today",
             "calendar-check",
             crate::l10n::tr("Today"),
             Message::JumpToday,
+            0,
         ),
-        TitlebarActionItem::icon(
+        action(
             "calendar.previous-period",
             "chevron-left",
             crate::l10n::tr("Previous period"),
             Message::ShiftPeriod(-1),
+            ARROWS,
         ),
-        TitlebarActionItem::icon(
+        action(
             "calendar.next-period",
             "chevron-right",
             crate::l10n::tr("Next period"),
             Message::ShiftPeriod(1),
+            ARROWS,
         ),
-        TitlebarActionItem::icon(
+        action(
             "calendar.new-event",
             "plus",
             crate::l10n::tr("New event"),
             Message::NewEvent,
+            1,
         ),
-    ]
+    ];
+    if phone {
+        actions.drain(..actions.len() - 1);
+    }
+    actions.splice(0..0, search);
+    actions
 }
 
 fn titlebar_search(app: &AppState) -> Element<'_, Message> {

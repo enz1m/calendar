@@ -106,9 +106,17 @@ impl Density {
     }
 }
 
+/// Wide enough for a full month name in larger text, up to a limit that leaves
+/// room for the week.
+fn sidebar_width() -> f32 {
+    enzui_theme::text_scale::effective()
+        .apply_px(220.0)
+        .clamp(220.0, 280.0)
+}
+
 pub(crate) fn shell_tokens() -> enzui_widgets::app_shell::ShellTokens {
     enzui_widgets::app_shell::ShellTokens::default()
-        .sidebar_width(220.0)
+        .sidebar_width(sidebar_width())
         .sidebar_header(enzui_widgets::app_shell::SidebarHeader::Inside)
 }
 

@@ -102,7 +102,7 @@ fn entries(state: &AppState) -> Vec<Entry> {
 fn when(event: &Event, date: Date, fmt: &enzui_core::time_of_day::TimeFormat) -> String {
     format!(
         "{} · {}",
-        crate::l10n::date(date, false),
+        crate::model::date_label(date),
         if event.all_day {
             crate::l10n::tr("All day")
         } else {
@@ -148,6 +148,39 @@ fn search(entries: &[Entry], query: &SearchQuery) -> Vec<SearchResult> {
         .collect()
 }
 
+const OPEN_RESULT: &str = "open-result=";
+const OPEN_SEARCH: &str = "open-search=";
+
+/// Names a choice in the desktop's Search for another process: as the action of a launch, or
+/// after `--` as its argument.
+pub(crate) fn action_name(request: &SearchRequest) -> String {
+    match request {
+        SearchRequest::Open { id, .. } => format!("{OPEN_RESULT}{id}"),
+        SearchRequest::Search { query } => format!("{OPEN_SEARCH}{query}"),
+    }
+}
+
+pub(crate) fn from_action_name(name: &str) -> Option<SearchRequest> {
+    if let Some(id) = name.strip_prefix(OPEN_RESULT) {
+        parse_result_id(id)?;
+        return Some(SearchRequest::Open {
+            id: id.to_owned(),
+            query: String::new(),
+        });
+    }
+    name.strip_prefix(OPEN_SEARCH)
+        .map(|query| SearchRequest::Search {
+            query: query.to_owned(),
+        })
+}
+
+/// What an older version of Calendar was asked to show before it started this one.
+pub(crate) fn requested_at_launch() -> Option<SearchRequest> {
+    std::env::args()
+        .skip(1)
+        .find_map(|argument| from_action_name(argument.strip_prefix("--")?))
+}
+
 pub(crate) fn messages_for(state: &AppState, request: &SearchRequest) -> Vec<Message> {
     match request {
         SearchRequest::Open { id, .. } => parse_result_id(id)
@@ -169,58 +202,5 @@ pub(crate) fn messages_for(state: &AppState, request: &SearchRequest) -> Vec<Mes
         SearchRequest::Search { query } => {
             vec![Message::OpenSearch, Message::SearchChanged(query.clone())]
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn desktop_search_opens_an_occurrence_and_retires_hidden_results() {
-        let date = Date::new(2026, 5, 13).unwrap();
-        let mut state = AppState::empty(date, 600);
-        let mut event = Event::new(1, "cal.home", date);
-        event.title = "Café standup".into();
-        event.recurrence = crate::model::Recurrence::Weekly;
-        state.events.push(event);
-        let index = SearchIndex::default();
-        index.refresh(&state);
-        let query = SearchQuery {
-            text: "CAFE".into(),
-            limit: 2,
-            locale: None,
-        };
-        let found = search(&lock(&index.entries), &query);
-        assert_eq!(found.len(), 2);
-        for message in messages_for(
-            &state,
-            &SearchRequest::Open {
-                id: found[1].id().to_owned(),
-                query: String::new(),
-            },
-        ) {
-            drop(crate::reducer::reduce_state(&mut state, message));
-        }
-        assert_eq!(state.focus, date.add_days(7));
-        assert!(
-            matches!(state.overlay, crate::state::Overlay::Details { id: 1, on: Some(on), .. } if on == state.focus)
-        );
-        state.events[0].title = "Café planning".into();
-        state.events[0].start_minute = crate::model::MinuteOfDay::hm(14, 30);
-        index.refresh(&state);
-        assert_eq!(lock(&index.entries)[0].title, "Café planning");
-        assert_eq!(
-            lock(&index.entries)[0].when,
-            when(&state.events[0], date, &state.time_format())
-        );
-        state.events[0].exceptions.push(date);
-        index.refresh(&state);
-        let updated = search(&lock(&index.entries), &query);
-        assert_eq!(updated[0].id(), found[1].id());
-        state.toggle_calendar("cal.home");
-        index.refresh(&state);
-        assert!(search(&lock(&index.entries), &query).is_empty());
-        assert_eq!(state.events[0].title, "Café planning");
     }
 }

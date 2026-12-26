@@ -238,7 +238,10 @@ pub(super) fn zone_tick() -> Subscription<Message> {
 pub(super) fn boot_accepts(message: &Message) -> bool {
     // Activation queued before subscriptions start must be admitted during boot.
     #[cfg(feature = "center")]
-    if matches!(message, Message::Center(_) | Message::ApplicationWake) {
+    if matches!(
+        message,
+        Message::Center(_) | Message::ApplicationWake | Message::UpdateInstalled
+    ) {
         return true;
     }
     matches!(
@@ -253,6 +256,7 @@ pub(super) fn boot_accepts(message: &Message) -> bool {
             | Message::BootFinished { .. }
             | Message::PersistenceFinished { .. }
             | Message::RetryPersistence
+            | Message::DiscardUnsavedAndClose
             | Message::ReminderActivationFinished(..)
             | Message::CloseDrainTick
             | Message::DesktopSettingsReady
@@ -319,7 +323,6 @@ pub(super) fn apply_startup_overrides(state: &mut AppState) {
             }
             "settings-calendars" | "calendars" => {
                 state.settings_tab = state::SettingsTab::Calendars;
-                state.settings_page_open = true;
                 state.overlay = state::Overlay::Settings;
             }
             "dayevents" | "day-events" => {

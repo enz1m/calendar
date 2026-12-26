@@ -14,7 +14,7 @@ const MAX_DELETE_UNDO_HISTORY: usize = 32;
 
 #[derive(Debug, Clone)]
 pub(crate) enum DeleteUndoAction {
-    RemovedEvent(Box<Event>),
+    RemovedEvents(Vec<Event>),
     RemovedOccurrence {
         event_id: u64,
         occurrence: Date,
@@ -83,6 +83,15 @@ pub(crate) struct AppState {
     pub selected: Option<u64>,
     pub editing_occurrence: Option<Date>,
     pub pending_recurrence_edit: Option<Event>,
+    /// The form as it opened, to tell whether anything was changed.
+    pub editor_original: Option<(Event, crate::time_entry::TimeDrafts)>,
+    pub parked_editor: Option<(Box<Event>, Option<Date>)>,
+    /// The open save question, with what follows once the form is saved or dropped.
+    pub unsaved: Option<(
+        Option<crate::Message>,
+        enzui_widgets::modal_host::ModalFocusLifecycle,
+    )>,
+    pub after_save: Option<crate::Message>,
     pub hidden_categories: Vec<String>,
     pub search_query: String,
     pub toasts: ToastHost,
@@ -105,12 +114,9 @@ pub(crate) struct AppState {
     pub sidebar_hidden: bool,
     pub reminders: crate::reminders::ReminderLog,
     pub editor_pickers: EditorPickers,
-    pub editor_date_text: [Option<String>; 3],
+    pub editor_details: bool,
     pub titlebar_overflow_open: bool,
     pub settings_tab: SettingsTab,
-    /// A page is open over the page list in the narrow-window (stacked)
-    /// settings navigation; Back returns to the list.
-    pub settings_page_open: bool,
     pub settings_menu_open: Option<SettingsMenu>,
     pub calendar_editor: Option<crate::calendars::Editor>,
     pub calendar_dialogs:
@@ -128,16 +134,22 @@ pub(crate) enum SettingsTab {
     #[default]
     General,
     Calendars,
+    About,
 }
 
 impl SettingsTab {
-    pub(crate) const ALL: [SettingsTab; 2] = [SettingsTab::General, SettingsTab::Calendars];
+    pub(crate) const ALL: [SettingsTab; 3] = [
+        SettingsTab::General,
+        SettingsTab::Calendars,
+        SettingsTab::About,
+    ];
 
     #[must_use]
     pub(crate) fn id(self) -> &'static str {
         match self {
             SettingsTab::General => "general",
             SettingsTab::Calendars => "calendars",
+            SettingsTab::About => "about",
         }
     }
 
@@ -146,6 +158,7 @@ impl SettingsTab {
         match self {
             SettingsTab::General => "General",
             SettingsTab::Calendars => "Calendars",
+            SettingsTab::About => "About",
         }
     }
 
@@ -164,6 +177,35 @@ impl AppState {
         );
         let _ = self.toasts.take_replaced();
         let _ = self.toasts.take_dropped();
+    }
+
+    pub(crate) fn delete_event_with_undo(&mut self, id: u64, message: &str) {
+        let Some(parent) = self.event(id) else { return };
+        let series = parent
+            .recurrence_id
+            .is_none()
+            .then(|| parent.uid.clone())
+            .flatten();
+        let calendar = parent.calendar_id.clone();
+        let removed: Vec<_> = self
+            .events
+            .extract_if(.., |event| {
+                event.id == id
+                    || (series.is_some()
+                        && event.uid == series
+                        && event.calendar_id == calendar
+                        && event.recurrence_id.is_some())
+            })
+            .collect();
+        let previous_selected = self.selected;
+        if removed.iter().any(|e| Some(e.id) == self.selected) {
+            self.selected = None;
+        }
+        self.record_delete_undo(
+            DeleteUndoAction::RemovedEvents(removed),
+            previous_selected,
+            message,
+        );
     }
 
     pub(crate) fn record_delete_undo(
@@ -206,12 +248,18 @@ impl AppState {
             self.toasts.dismiss(id);
         }
         let restored_id = match entry.action {
-            DeleteUndoAction::RemovedEvent(previous) => {
-                let calendar_present = self
-                    .calendars
-                    .iter()
-                    .any(|cal| cal.id == previous.calendar_id);
-                let id_occupied = self.events.iter().any(|e| e.id == previous.id);
+            DeleteUndoAction::RemovedEvents(previous) => {
+                let first = &previous[0];
+                let calendar_present = self.calendars.iter().any(|cal| cal.id == first.calendar_id);
+                let id_occupied = previous.iter().any(|old| {
+                    self.events.iter().any(|e| {
+                        e.id == old.id
+                            || (old.uid.is_some()
+                                && old.uid == e.uid
+                                && old.calendar_id == e.calendar_id
+                                && old.recurrence_id == e.recurrence_id)
+                    })
+                });
                 if !calendar_present || id_occupied {
                     self.publish_toast(
                         "Couldn’t undo deletion — the event has changed.",
@@ -219,8 +267,8 @@ impl AppState {
                     );
                     return false;
                 }
-                let id = previous.id;
-                self.events.push(*previous);
+                let id = first.id;
+                self.events.extend(previous);
                 id
             }
             DeleteUndoAction::RemovedOccurrence {
@@ -374,6 +422,10 @@ impl AppState {
             selected: None,
             editing_occurrence: None,
             pending_recurrence_edit: None,
+            editor_original: None,
+            parked_editor: None,
+            unsaved: None,
+            after_save: None,
             hidden_categories,
             search_query: String::new(),
             toasts: ToastHost::new()
@@ -396,10 +448,9 @@ impl AppState {
             sync_index: None,
             reminders,
             editor_pickers: EditorPickers::new(today, first_weekday),
-            editor_date_text: Default::default(),
+            editor_details: false,
             titlebar_overflow_open: false,
             settings_tab: SettingsTab::default(),
-            settings_page_open: false,
             settings_menu_open: None,
             calendar_editor: None,
             calendar_dialogs: enzui_widgets::modal_host::DialogStack::new(),
@@ -551,13 +602,16 @@ impl AppState {
 
     pub(crate) fn set_overlay(&mut self, overlay: Overlay) {
         let fmt = self.time_format();
-        self.editor_date_text = Default::default();
+        self.editor_details = matches!(&overlay, Overlay::Editor(event)
+            if self.event(event.id).is_some() || event.has_details());
         match &overlay {
             Overlay::Editor(event) => {
                 self.time_drafts = crate::time_entry::TimeDrafts::seeded(event, &fmt);
+                self.editor_original = Some(((**event).clone(), self.time_drafts.clone()));
             }
             Overlay::QuickAdd(quick) => {
                 self.time_drafts = crate::time_entry::TimeDrafts::seeded(&quick.draft, &fmt);
+                self.editor_original = Some(((*quick.draft).clone(), self.time_drafts.clone()));
             }
             _ => {}
         }
@@ -654,8 +708,8 @@ impl AppState {
             }
             View::Agenda => format!(
                 "{} – {}",
-                crate::l10n::date(self.focus, false),
-                crate::l10n::date(self.focus.add_days(AGENDA_RANGE_DAYS - 1), false)
+                crate::model::date_label(self.focus),
+                crate::model::date_label(self.focus.add_days(AGENDA_RANGE_DAYS - 1))
             ),
         }
     }

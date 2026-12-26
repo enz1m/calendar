@@ -10,19 +10,15 @@ use enzui_widgets::color_swatch::{enz_color_swatch, enz_color_swatch_none};
 use enzui_widgets::combo_box::enz_combo_box;
 use enzui_widgets::date_picker::enz_date_picker;
 use enzui_widgets::enz_text::{TextSize, TextTone, enz_text};
-use enzui_widgets::form_layout::enz_form_layout;
+use enzui_widgets::form::{enz_form, form_break, form_field, form_multi_field, form_row};
 use enzui_widgets::list_row_surface::enz_list_row_surface;
 use enzui_widgets::modal_host::SurfacePlacement;
-use enzui_widgets::modal_surface::{
-    CLOSE_CONTROL_SIZE, CLOSE_INSET, close_inset, enz_modal_surface,
-};
-use enzui_widgets::preferences_group::enz_preferences_group;
+use enzui_widgets::modal_surface::{close_control_size, close_inset, enz_modal_surface};
 use enzui_widgets::preferences_row::enz_preferences_row;
+use enzui_widgets::row_card::{enz_row_card, enz_row_page, enz_row_section};
 use enzui_widgets::scroll_view::enz_scroll_view;
 use enzui_widgets::search_field::enz_search_field;
-use enzui_widgets::settings_dialog::{
-    DialogSize, EnzSettingsPresentation, SettingsPage, enz_settings_dialog,
-};
+use enzui_widgets::settings_dialog::{EnzSettingsPresentation, SettingsPage, enz_settings_dialog};
 use enzui_widgets::shortcuts_dialog::enz_shortcuts_dialog;
 use enzui_widgets::stepper::enz_stepper;
 use enzui_widgets::text_field::{TextFieldSize, enz_text_field};
@@ -31,9 +27,6 @@ use enzui_widgets::toggle::enz_toggle;
 use enzui_widgets::tooltip::enz_tooltip;
 use iced::widget::{Space, column, container, row};
 use iced::{Alignment, Border, Element, Length};
-
-const FORM_LABEL_COL_W_PX: f32 = 90.0;
-const FORM_VALUE_COL_W_PX: f32 = 176.0;
 
 const SEARCH_VIEWPORT_H_PX: f32 = 260.0;
 
@@ -52,55 +45,6 @@ use crate::state::{
     AppState, DateField, MenuTarget, Overlay, PendingImport, PendingRecurrenceChoice,
     RecurrenceActionKind, SettingsTab,
 };
-
-fn date_picker_row<'a>(
-    app: &'a AppState,
-    label: &'static str,
-    field: DateField,
-    value: Date,
-) -> Element<'a, Message> {
-    let state = app.editor_pickers.get(field);
-    let caption = container(
-        enz_text(crate::l10n::tr(label))
-            .size(TextSize::Caption)
-            .tone(TextTone::Muted),
-    )
-    .width(Length::Fixed(FORM_LABEL_COL_W_PX));
-    let picker = enz_date_picker(Some(value), state, move |ev| {
-        Message::EditorDatePicker(field, ev)
-    })
-    // The picker retains its accessible name while the surrounding row supplies its visual caption.
-    .label(crate::l10n::tr(label))
-    .label_visible(false)
-    .value_text("")
-    .today(Some(app.today))
-    .id(state.trigger_id())
-    .width(Length::Fixed(40.0));
-
-    let draft = &app.editor_date_text[field.index()];
-    let input = enzui_widgets::text_field::enz_text_field_owned(
-        "",
-        "YYYY-MM-DD",
-        draft.clone().unwrap_or_else(|| value.to_string()),
-        move |input| Message::EditDateText(field, input),
-    )
-    .aria_label(crate::l10n::tr(label));
-    let input = if draft.is_some() {
-        input.error(crate::l10n::tr("Enter a valid date in YYYY-MM-DD format."))
-    } else {
-        input
-    };
-    let input: Element<'_, Message> = input.into();
-    row![
-        caption,
-        container(input).width(Length::Fixed(FORM_VALUE_COL_W_PX)),
-        picker
-    ]
-    .mirrored(crate::l10n::rtl())
-    .spacing(SpaceToken::Xs.px())
-    .align_y(Alignment::Center)
-    .into()
-}
 
 pub(crate) const WEEK_START_LABELS: &[&str] = &[
     "Monday",
@@ -187,26 +131,16 @@ pub(crate) fn calendar_dialog(
     let Some(draft) = &app.calendar_editor else {
         return iced::widget::Space::new().into();
     };
-    let removing = key == CalendarDialog::CalendarRemoval;
-    enz_modal_surface(calendar_settings::editor(app, draft, removing))
-        .width(Length::Fixed(520.0))
-        .on_dismiss(move || {
-            Message::Calendar(if removing {
-                crate::calendars::Action::Back
-            } else {
-                crate::calendars::Action::Cancel
-            })
-        })
-        .into()
+    match key {
+        CalendarDialog::CalendarEditor => calendar_settings::editor(app, draft),
+        CalendarDialog::CalendarRemoval => calendar_settings::removal(app, draft),
+    }
 }
 
-pub(crate) fn overlay<'a>(
-    app: &'a AppState,
-    theme: &enzui_theme::EnzTheme,
-) -> Option<Element<'a, Message>> {
+pub(crate) fn overlay<'a>(app: &'a AppState) -> Option<Element<'a, Message>> {
     match &app.overlay {
         Overlay::None => None,
-        Overlay::Editor(e) => Some(editor(app, e, theme)),
+        Overlay::Editor(e) => Some(editor(app, e)),
         Overlay::Search => Some(search(app)),
         Overlay::Shortcuts => Some(shortcuts()),
         Overlay::Settings => Some(settings(app)),
@@ -269,7 +203,7 @@ fn dialog_surface<'a>(
     let head = enzui_widgets::title_bar::enz_title_bar()
         .title(crate::l10n::tr(title.into()))
         .title_heading(HeadingLevel::Page)
-        .height(CLOSE_CONTROL_SIZE)
+        .height(close_control_size())
         .padding_x(0.0)
         .tone(if background.is_some() {
             enzui_widgets::surface::SurfaceTone::Surface
@@ -281,7 +215,7 @@ fn dialog_surface<'a>(
     let head = container(head).padding(iced::Padding {
         right: chrome_right
             + if dismiss.is_some() {
-                CLOSE_CONTROL_SIZE + inset
+                close_control_size() + inset
             } else {
                 0.0
             },
@@ -629,6 +563,10 @@ pub(crate) const POPOVER_W_PX: f32 = 260.0;
 
 pub(crate) fn editor_recurrence_count_id() -> iced::advanced::widget::Id {
     iced::advanced::widget::Id::new("calendar-recurrence-count")
+}
+
+pub(crate) fn editor_url_id() -> iced::advanced::widget::Id {
+    iced::advanced::widget::Id::new("calendar.editor.url")
 }
 
 #[must_use]

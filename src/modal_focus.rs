@@ -37,6 +37,11 @@ impl App {
     }
 
     pub(crate) fn reduce_overlay_host(&mut self, event: ModalHostEvent) -> Task<Message> {
+        if matches!(event, ModalHostEvent::Dismissed(DismissCause::Scrim))
+            && matches!(self.state.overlay, Overlay::Editor(_))
+        {
+            return Task::none();
+        }
         let Some((_, lifecycle)) = self.state.overlay_focus.as_ref() else {
             return Task::none();
         };
@@ -50,6 +55,9 @@ impl App {
 }
 
 fn clear_overlay(state: &mut AppState) {
+    if state.resume_editor() {
+        return;
+    }
     state.overlay = Overlay::None;
     state.settings_invoker = None;
     state.editing_occurrence = None;

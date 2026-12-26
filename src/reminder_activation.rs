@@ -425,11 +425,15 @@ fn parse_claimed_key(arguments: &[String]) -> Option<ReminderKey> {
     })
 }
 
+/// How many occurrences without a representable time are passed over in one event.
+const MAX_SKIPPED_OCCURRENCES: usize = 8;
+
 pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failure> {
     let now = abs_minute(state.today, state.now_minute);
     let now_utc = crate::sysclock::utc_minute_now();
     let utc_cutoff = now_utc.saturating_sub(MISSED_WINDOW_MINUTES);
     let mut best: Option<DesiredReminder> = None;
+    let mut unrepresentable = false;
     for snoozed in &state.reminders.snoozed {
         // A snooze whose occurrence no longer exists cannot own the scheduled reminder job.
         if snoozed.until_utc < utc_cutoff
@@ -439,8 +443,13 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
         {
             continue;
         }
-        let instant = utc_minute_to_system_time(snoozed.until_utc)
-            .ok_or_else(unrepresentable_reminder_time)?;
+        let Some(due) = after_refusal(&state.reminders, snoozed.key, snoozed.until_utc) else {
+            continue;
+        };
+        let Some(instant) = utc_minute_to_system_time(due) else {
+            unrepresentable = true;
+            continue;
+        };
         keep_earliest(
             &mut best,
             DesiredReminder {
@@ -463,34 +472,61 @@ pub(crate) fn desired(state: &AppState) -> Result<Option<DesiredReminder>, Failu
             continue;
         };
         let mut occurrence = event.next_occurrence(enzui_core::civil_date::Date::from_days(day));
+        // An occurrence without a representable time gives way to the next one. A bound keeps an
+        // endless series of them from being searched forever.
+        let mut skipped = 0;
         while let Some(on) = occurrence {
+            occurrence = event
+                .next_occurrence(on.add_days(1))
+                .filter(|next| *next > on);
             let key = ReminderKey {
                 event_id: event.id,
                 on,
             };
+            if state.reminders.has_fired(key) {
+                continue;
+            }
+            let utc = occurrence_utc_minute(event, on);
             let wall = if zone_range != 0 {
-                let utc =
-                    occurrence_utc_minute(event, on).ok_or_else(unrepresentable_reminder_time)?;
-                utc + now - now_utc
+                utc.map(|utc| utc + now - now_utc)
             } else {
-                abs_minute(on, event.start_minute.get()) - lead
+                Some(abs_minute(on, event.start_minute.get()) - lead)
             };
-            if wall > floor && !state.reminders.has_fired(key) {
-                let utc =
-                    occurrence_utc_minute(event, on).ok_or_else(unrepresentable_reminder_time)?;
-                if utc >= utc_cutoff {
-                    let instant =
-                        utc_minute_to_system_time(utc).ok_or_else(unrepresentable_reminder_time)?;
-                    keep_earliest(&mut best, DesiredReminder { key, instant });
+            if wall.is_some_and(|wall| wall <= floor) {
+                continue;
+            }
+            let Some(utc) = utc else {
+                unrepresentable = true;
+                skipped += 1;
+                if skipped == MAX_SKIPPED_OCCURRENCES {
                     break;
                 }
+                continue;
+            };
+            if utc >= utc_cutoff
+                && let Some(utc) = after_refusal(&state.reminders, key, utc)
+            {
+                match utc_minute_to_system_time(utc) {
+                    Some(instant) => keep_earliest(&mut best, DesiredReminder { key, instant }),
+                    None => unrepresentable = true,
+                }
+                break;
             }
-            occurrence = event
-                .next_occurrence(on.add_days(1))
-                .filter(|next| *next > on);
         }
     }
+    if best.is_none() && unrepresentable {
+        return Err(unrepresentable_reminder_time());
+    }
     Ok(best)
+}
+
+/// When to raise a reminder due at `utc`: later if the desktop refused it, and never once it
+/// refused every attempt.
+fn after_refusal(log: &crate::reminders::ReminderLog, key: ReminderKey, utc: i64) -> Option<i64> {
+    match log.retry_utc(key) {
+        Some(retry) => retry.map(|retry| retry.max(utc)),
+        None => Some(utc),
+    }
 }
 
 fn unrepresentable_reminder_time() -> Failure {

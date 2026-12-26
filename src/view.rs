@@ -16,6 +16,7 @@ pub(crate) const OVERLAY_SCOPE_KEY: &str = "calendar-overlay";
 use enzui_widgets::nav_split::NavSplitState;
 use enzui_widgets::notice_stack::{EnzNotice, enz_notice_stack};
 use enzui_widgets::positioned_overlay::enz_positioned_overlay_with_cause;
+use enzui_widgets::save_changes_dialog::SaveChangesEvent;
 use enzui_widgets::text_field::TextFieldSize;
 use enzui_widgets::title_bar::enz_title_bar;
 use enzui_widgets::toast::ToastTone;
@@ -61,7 +62,8 @@ fn sidebar_titlebar<'a>() -> Element<'a, Message> {
                 "settings",
                 Message::OpenSettings(SettingsInvoker::InlineGear),
             )
-            .label(crate::l10n::tr("Settings"))
+            .aria_label(crate::l10n::tr("Settings"))
+            .tooltip("")
             .id(overlay::settings_button_id()),
         )
         .id("calendar-app-sidebar-header")
@@ -126,12 +128,25 @@ fn persist_notice(app: &AppState) -> Option<EnzNotice<Message>> {
             ToastTone::Error,
         )
         .action(crate::l10n::tr(START_FRESH_ACTION), Message::RetireUnreadableState),
-        PersistNotice::PersistenceFailed(summary) => card(
-            crate::l10n::tr("Changes are not saved"),
-            crate::l10n::tr(summary),
-            ToastTone::Error,
-        )
-        .action(crate::l10n::tr(PERSISTENCE_RETRY_ACTION), Message::RetryPersistence),
+        PersistNotice::PersistenceFailed(summary) => {
+            let notice = card(
+                crate::l10n::tr("Changes are not saved"),
+                crate::l10n::tr(summary),
+                ToastTone::Error,
+            )
+            .action(
+                crate::l10n::tr(PERSISTENCE_RETRY_ACTION),
+                Message::RetryPersistence,
+            );
+            if app.close_state.is_vetoed() {
+                notice.secondary_action(
+                    crate::l10n::tr(DISCARD_AND_CLOSE_ACTION),
+                    Message::DiscardUnsavedAndClose,
+                )
+            } else {
+                notice
+            }
+        }
         PersistNotice::StartedFresh(kept) => card(
             crate::l10n::tr("Saving is on again"),
             crate::l10n::format("Your newer calendar file was kept as {}. Changes in this calendar are saved normally from now on.", &[("arg0", (kept.to_string_lossy()).to_string().into())]),
@@ -153,12 +168,22 @@ fn persist_notice(app: &AppState) -> Option<EnzNotice<Message>> {
             crate::l10n::format("{summary} Saving is off for this session.", &[("summary", crate::l10n::tr(summary).into())]),
             ToastTone::Error,
         ),
-        PersistNotice::CustodyLost => card(
-            crate::l10n::tr("Custody of your calendar file was lost"),
-            crate::l10n::tr("Another writer replaced the file, so automatic saves are off. Please quit and \
-             reopen the app to bind a fresh authority to the file that is there now."),
-            ToastTone::Error,
-        ),
+        PersistNotice::CustodyLost => {
+            let notice = card(
+                crate::l10n::tr("Custody of your calendar file was lost"),
+                crate::l10n::tr("Another writer replaced the file, so automatic saves are off. Please quit and \
+                 reopen the app to bind a fresh authority to the file that is there now."),
+                ToastTone::Error,
+            );
+            if app.close_state.is_vetoed() {
+                notice.action(
+                    crate::l10n::tr(DISCARD_AND_CLOSE_ACTION),
+                    Message::DiscardUnsavedAndClose,
+                )
+            } else {
+                notice
+            }
+        }
         // Data-root refusal disables saving and discloses no path or errno.
         PersistNotice::PersistenceRootUnavailable(refusal) => card(
             crate::l10n::tr("Changes are not saved"),
@@ -174,6 +199,7 @@ const PERSIST_NOTICE_ID: &str = "calendar-persist-notice";
 pub(crate) const START_FRESH_ACTION: &str = "Start fresh (your file is kept)";
 pub(crate) const RETIRE_STATE_ACTION: &str = "Retire file and start fresh";
 pub(crate) const PERSISTENCE_RETRY_ACTION: &str = "Retry";
+pub(crate) const DISCARD_AND_CLOSE_ACTION: &str = "Discard and close";
 
 // Variable-width period labels stay outside the toolbar to avoid moving its controls.
 fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message> {
@@ -208,23 +234,32 @@ fn content_area<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message>
             0.0,
             enzui_widgets::title_bar::DEFAULT_TITLEBAR_PADDING_X,
         ]));
-    iced::widget::column![]
-        .push(header)
-        .push({
-            let pane: Element<'_, Message> = container(main_pane(app, theme))
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .into();
-            if app.content_density() == Density::Phone {
-                phone::period_swipe(pane)
-            } else {
-                pane
-            }
-        })
-        .spacing(SpaceToken::Sm.px())
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+    let background = theme.palette.background;
+    container(
+        iced::widget::column![]
+            .push(header)
+            .push({
+                let pane: Element<'_, Message> = container(main_pane(app, theme))
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .into();
+                if app.content_density() == Density::Phone {
+                    phone::period_swipe(pane)
+                } else {
+                    pane
+                }
+            })
+            .spacing(SpaceToken::Sm.px())
+            .width(Length::Fill)
+            .height(Length::Fill),
+    )
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .style(move |_| container::Style {
+        background: Some(iced::Background::Color(background)),
+        ..Default::default()
+    })
+    .into()
 }
 
 pub(crate) fn view<'a>(
@@ -261,7 +296,7 @@ pub(crate) fn view<'a>(
 
     // Modal ownership and accessibility end immediately, while a retained Settings surface may
     // paint its exit.
-    let live = overlay::overlay(app, theme);
+    let live = overlay::overlay(app);
     let showing = live.is_some();
     let (surface, placement) = match live {
         Some(el) => (Some(el), overlay::overlay_placement(app)),
@@ -300,6 +335,18 @@ pub(crate) fn view<'a>(
                 crate::calendar_dialogs::CalendarDialog::CalendarRemoval => "Remove calendar",
             }))
         },
+    );
+
+    let shell = enzui_widgets::modal_host::host_when_shown(
+        shell,
+        app.unsaved.as_ref(),
+        |(_, focus), page| {
+            crate::unsaved::dialog()
+                .into_modal_host(page)
+                .scoped_to(focus)
+                .into_element()
+        },
+        |event| Message::UnsavedEvent(SaveChangesEvent::from_host(event)),
     );
 
     // Storage notices and toasts share the bottom-right corner, above any modal, so a failed-save

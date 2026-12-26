@@ -4,6 +4,59 @@
 
 - On an enzimOS phone, the phone's calendars (accounts synced from a server and Android apps' calendars) show in their own sections beside yours. Add, edit, move and delete their events as usual; the changes go to the phone and on to the server. The phone reminds you of them.
 
+## 0.1.30 — 2026-12-23
+
+- Set the start and end of an event, date and time, in one place.
+- Calendar asks before an unsaved event is replaced by another one.
+- Hours outside the working day are tinted, and event times are shorter.
+- A reminder stays due until it has really been shown.
+- Search on the desktop also finds your events.
+- Settings has a sidebar with its pages.
+- Everything in the app grows with the text size you choose in Settings.
+- Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining.
+- The new texts are available in all supported languages.
+
+## Unreleased
+
+- The desktop’s Search shows your events, also when Calendar is closed and you choose to search inside it.
+- The view and calendar choosers are as tall as the search field beside them.
+- An event chosen in the desktop’s Search also opens right after Calendar was updated.
+- Settings has its pages in a sidebar, and working hours have a row for the start and the end.
+- A reminder the desktop could not show is tried again, and waits for you in Calendar if that fails too.
+- An event’s time names AM or PM once when both ends share it, the hours outside your working day match the page, and days with events have a round dot in the small month.
+- Opening an event from the desktop’s Search or a reminder while you are still writing another one asks whether to save it first.
+
+## 0.1.29 — 2026-12-22
+
+- Press Enter to save a new event. Clicking outside the form keeps your draft.
+- Dates follow the language of the app.
+- The full-screen view has a solid background, and the all-day label is translated.
+- Closing an event you have changed asks whether to save it.
+
+## 0.1.28 — 2026-12-21
+
+- Allow closing the window after a save failure and detect replaced state files.
+
+## 0.1.27 — 2026-12-20
+
+- Add Assistant support for updating and deleting calendar events with recurrence safety.
+
+## 0.1.26 — 2026-12-20
+
+- Accept local clock times when creating events with Assistant.
+
+## 0.1.25 — 2026-12-20
+
+- Let Assistant list events and add appointments with your permission.
+
+## 0.1.24 — 2026-12-20
+
+- Open About in Settings to see the app version, licence, website and source code.
+
+## 0.1.23 — 2026-12-20
+
+- This update includes enzUI support for clearing search fields and more even borders around full-width content.
+
 ## 0.1.22 — 2026-12-16
 
 - Screen readers can now see and read the app.

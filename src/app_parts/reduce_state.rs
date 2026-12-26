@@ -1,7 +1,6 @@
 //! State-field reducer arms: everything `App::reduce` handles without `self`.
 
 use super::*;
-use crate::state::DateField;
 
 pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> {
     match message {
@@ -160,7 +159,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
             if let Overlay::QuickAdd(q) = std::mem::take(&mut s.overlay) {
                 s.editing_occurrence = None;
                 s.pending_recurrence_edit = None;
+                let original = s.editor_original.take();
                 s.set_overlay(Overlay::Editor(q.draft));
+                s.editor_original = original;
             }
         }
 
@@ -208,7 +209,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::OpenSettings(invoker) => {
             s.settings_tab = crate::state::SettingsTab::General;
-            s.settings_page_open = false;
             s.settings_menu_open = None;
             s.calendar_editor = None;
             s.settings_invoker = Some(invoker);
@@ -218,14 +218,14 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::SettingsExitSettled(key) => s.finish_settings_exit(key),
 
+        Message::AboutLink(link) => {
+            link.open();
+        }
         Message::SelectSettingsPage(id) => {
             if let Some(tab) = crate::state::SettingsTab::from_id(&id) {
                 s.settings_tab = tab;
-                s.settings_page_open = true;
             }
         }
-
-        Message::SettingsStackedBack => s.settings_page_open = false,
 
         Message::Calendar(action) => return crate::calendars::reduce(s, action),
         Message::AddCalendar => {
@@ -257,7 +257,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 let mut draft = *draft;
                 draft.recurrence_raw = None;
                 s.overlay = Overlay::Editor(Box::new(draft));
-                return Task::done(Message::SaveEvent);
+                return reduce_state(s, Message::SaveEvent);
             }
         }
 
@@ -274,7 +274,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::EditAllDay(v) => edit(s, |e| e.all_day = v),
 
         Message::EditDate(v) => {
-            s.editor_date_text[DateField::Start.index()] = None;
             edit(s, |e| {
                 let span = e.span_days();
                 e.date = v;
@@ -284,7 +283,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditEndDate(v) => {
             if matches!(&s.overlay, Overlay::Editor(e) if v >= e.date) {
-                s.editor_date_text[DateField::End.index()] = None;
                 edit(s, |e| e.end_date = v);
             }
         }
@@ -310,9 +308,6 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::EditCalendar(v) => edit(s, |e| e.calendar_id = v),
 
         Message::EditRecurrence(v) => {
-            if v == model::Recurrence::None {
-                s.editor_date_text[DateField::Until.index()] = None;
-            }
             edit(s, |e| {
                 e.recurrence = v;
                 if v == model::Recurrence::None {
@@ -324,13 +319,11 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditRecurrenceUntil(v) => {
             if matches!(&s.overlay, Overlay::Editor(e) if v >= e.date) {
-                s.editor_date_text[DateField::Until.index()] = None;
                 edit(s, |e| e.recurrence_until = Some(v));
             }
         }
 
         Message::EditRecurrenceEndKind(kind) => {
-            s.editor_date_text[DateField::Until.index()] = None;
             edit(s, |e| {
                 use model::RecurrenceEndKind::{AfterCount, Never, OnDate};
                 match kind {
@@ -363,8 +356,8 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditColor(v) => edit(s, |e| e.color_category = v),
 
-        Message::SaveEvent if s.editor_date_text.iter().any(Option::is_some) => {}
         Message::SaveEvent => {
+            s.park_editor();
             if let Overlay::Editor(e) = std::mem::take(&mut s.overlay) {
                 let e = *e;
                 let title = if e.title.trim().is_empty() {
@@ -425,6 +418,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 return Task::none();
             };
             s.menu.close();
+            s.park_editor();
             s.overlay = Overlay::DeleteConfirm(Box::new(crate::state::PendingDelete {
                 event_id: id,
                 title,
@@ -434,21 +428,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::DeleteEvent(id) => {
             let day = s.focus;
             let removed_pos = s.events_on(day).iter().position(|e| e.id == id);
-            let previous = s.event(id).cloned();
-            let previous_selected = s.selected;
-            s.events.retain(|e| e.id != id);
+            s.delete_event_with_undo(id, "Event deleted");
             s.overlay = Overlay::None;
             s.menu.close();
-            if s.selected == Some(id) {
-                s.selected = None;
-            }
-            if let Some(prev) = previous {
-                s.record_delete_undo(
-                    crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
-                    previous_selected,
-                    "Event deleted",
-                );
-            }
             if let Some(target) = removed_pos.and_then(|pos| event_focus_after_removal(s, day, pos))
             {
                 return restore_event_focus_task(target);
@@ -498,17 +480,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                     let previous_selected = s.selected;
                     let base_ge = s.event(p.event_id).is_some_and(|e| e.date >= p.occurrence);
                     if base_ge {
-                        s.events.retain(|e| e.id != p.event_id);
-                        if s.selected == Some(p.event_id) {
-                            s.selected = None;
-                        }
-                        if let Some(prev) = previous {
-                            s.record_delete_undo(
-                                crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
-                                previous_selected,
-                                "Following occurrences deleted",
-                            );
-                        }
+                        s.delete_event_with_undo(p.event_id, "Following occurrences deleted");
                     } else if let Some(prev) = previous {
                         let truncated_until = p.occurrence.add_days(-1);
                         if let Some(e) = s.event_mut(p.event_id) {
@@ -535,20 +507,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                         apply_edit_to_all_occurrences(s, &p, draft);
                     }
                 } else {
-                    let id = p.event_id;
-                    let previous = s.event(id).cloned();
-                    let previous_selected = s.selected;
-                    s.events.retain(|e| e.id != id);
-                    if s.selected == Some(id) {
-                        s.selected = None;
-                    }
-                    if let Some(prev) = previous {
-                        s.record_delete_undo(
-                            crate::state::DeleteUndoAction::RemovedEvent(Box::new(prev)),
-                            previous_selected,
-                            "All occurrences deleted",
-                        );
-                    }
+                    s.delete_event_with_undo(p.event_id, "All occurrences deleted");
                 }
             }
         }
@@ -665,6 +624,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::PersistenceFinished { .. }
         | Message::ReminderActivationFinished(..)
         | Message::RetryPersistence
+        | Message::DiscardUnsavedAndClose
         | Message::CloseDrainTick
         | Message::CloseWindow(_)
         | Message::WindowClosed(_)

@@ -126,7 +126,11 @@ fn mini_month<'a>(app: &'a AppState, theme: &EnzTheme) -> Element<'a, Message> {
         .flat(true)
         .fill_width(true)
         .round_days(true)
-        .cell_size(MINI_MONTH_CELL_H_PX)
+        .cell_size(
+            enzui_theme::text_scale::effective()
+                .apply_px(MINI_MONTH_CELL_H_PX)
+                .max(MINI_MONTH_CELL_H_PX),
+        )
         .cell_spacing(MINI_MONTH_CELL_GAP_PX)
         .event_days(move |d| {
             usize::try_from(i64::from(d.to_days()) - i64::from(mini_start_days))

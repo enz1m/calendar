@@ -264,8 +264,11 @@ impl App {
                 ) {
                     self.state.persist_notice = None;
                 }
-                // Publish desktop notifications only after their fired identity is durable.
-                self.announce_reminder_notification();
+                // A window's reminder is announced only after its fired mark is durable. Without a
+                // window the desktop's answer comes first.
+                if !self.state.reminders.desktop_only {
+                    self.announce_reminder_notification();
+                }
                 true
             }
             persistence::PersistenceCompletion::Superseded => false,
@@ -292,6 +295,7 @@ impl App {
                 self.state.clear_toasts();
                 self.state.persist_notice = Some(state::PersistNotice::CustodyLost);
                 let _pending = self.pending_save.take();
+                self.persist.lose_custody();
                 false
             }
             persistence::PersistenceCompletion::Error(failure) => {
@@ -373,6 +377,73 @@ impl App {
         }
     }
 
+    /// Hands due reminders to the desktop while something open in the window hides them. One counts
+    /// as shown only once the desktop accepted it, so a refused one still appears in the window.
+    pub(super) fn announce_behind_overlay(&mut self) {
+        let overdue = self.notifier.overdue_behind();
+        self.settle_behind_overlay(overdue, false);
+        if !enzui_core::desktop_settings::is_ready() {
+            return;
+        }
+        let mut due = crate::reminders::due_behind_overlay(&self.state);
+        due.retain(|due| !self.notifier.is_posted_behind(due.key));
+        let now = crate::reminders::abs_minute(self.state.today, self.state.now_minute);
+        let format = self.state.time_format();
+        let (late, on_time): (Vec<_>, Vec<_>) = due
+            .into_iter()
+            .partition(|due| due.at <= now - crate::reminders::LATE_MINUTES);
+        let (grouped, single) = if late.len() >= 2 {
+            (late, on_time)
+        } else {
+            (Vec::new(), late.into_iter().chain(on_time).collect())
+        };
+        let mut posts = Vec::new();
+        if !grouped.is_empty() {
+            let missed: Vec<_> = grouped
+                .iter()
+                .map(crate::reminders::MissedReminder::from)
+                .collect();
+            posts.push((
+                missed.iter().map(|item| item.key).collect(),
+                crate::notify::missed_notification(&missed, self.state.today, &format),
+                crate::notify::missed_notification_id(&missed),
+            ));
+        }
+        for due in &single {
+            let when = crate::reminders::ReminderWhen::from(due).text(&format);
+            posts.push((
+                vec![due.key],
+                crate::notify::reminder_notification(due.key, &due.title, &when),
+                crate::notify::reminder_notification_id(due.key),
+            ));
+        }
+        for (keys, notification, id) in posts {
+            let posted = self
+                .notifier
+                .post_behind(Vec::clone(&keys), notification, id);
+            if !posted {
+                self.settle_behind_overlay(keys, false);
+            }
+        }
+    }
+
+    pub(super) fn settle_behind_overlay(
+        &mut self,
+        keys: Vec<crate::reminders::ReminderKey>,
+        accepted: bool,
+    ) {
+        let now = crate::reminders::abs_minute(self.state.today, self.state.now_minute);
+        let now_utc = crate::sysclock::utc_minute_now();
+        let log = &mut self.state.reminders;
+        for key in keys {
+            if accepted {
+                log.shown(key);
+            } else if !log.has_fired(key) || log.snoozed_until(key).is_some() {
+                log.refuse(key, now, now_utc);
+            }
+        }
+    }
+
     pub(super) fn await_desktop_settings(&self) -> Task<Message> {
         if self.announce_after_settings {
             Task::perform(enzui_core::desktop_settings::ready(), |()| {
@@ -388,25 +459,56 @@ impl App {
             return Task::none();
         }
         self.announce_reminder_notification();
-        self.release_windowless_reminder()
+        if self.state.reminders.desktop_only && !self.notifier.awaits_answer() {
+            self.settle_windowless_reminder(false);
+        }
+        self.schedule_persistence().unwrap_or_else(Task::none)
     }
 
-    // A windowless process has no reminder dialog to hold; the delivered notification replaces
-    // it so later reminders are not blocked behind it.
-    pub(super) fn release_windowless_reminder(&mut self) -> Task<Message> {
-        #[cfg(feature = "center")]
-        if self.agent.is_windowless()
-            && !self.announce_after_settings
-            && matches!(
-                self.state.overlay,
-                state::Overlay::ReminderAlert { .. } | state::Overlay::MissedReminders(_)
-            )
+    /// Offers the raised reminder to the desktop when no window shows it. The next one follows
+    /// once the desktop has answered.
+    #[cfg(feature = "center")]
+    pub(super) fn offer_windowless_reminder(&mut self) -> Task<Message> {
+        while self.state.reminders.desktop_only
+            && !self.notifier.awaits_answer()
+            && !crate::reminders::raised(&self.state.overlay).is_empty()
         {
-            self.state.overlay = state::Overlay::None;
-            crate::reminders::check_alerts(&mut self.state);
-            return self.schedule_persistence().unwrap_or_else(Task::none);
+            let waiting = self.announce_after_settings;
+            self.announce_reminder_notification();
+            if self.announce_after_settings {
+                return if waiting {
+                    Task::none()
+                } else {
+                    self.await_desktop_settings()
+                };
+            }
+            if !self.notifier.awaits_answer() {
+                self.settle_windowless_reminder(false);
+            }
         }
         Task::none()
+    }
+
+    pub(super) fn settle_windowless_reminder(&mut self, accepted: bool) {
+        if !self.state.reminders.desktop_only {
+            return;
+        }
+        let keys = crate::reminders::raised(&self.state.overlay);
+        if keys.is_empty() {
+            return;
+        }
+        if accepted {
+            crate::reminders::mark_shown(&mut self.state);
+        } else {
+            self.notifier.retract(&keys);
+            let now = crate::reminders::abs_minute(self.state.today, self.state.now_minute);
+            let now_utc = crate::sysclock::utc_minute_now();
+            for key in keys {
+                self.state.reminders.refuse(key, now, now_utc);
+            }
+        }
+        self.state.overlay = state::Overlay::None;
+        crate::reminders::check_alerts(&mut self.state);
     }
 
     pub(super) fn retry_persistence(&mut self) -> Task<Message> {
@@ -451,6 +553,14 @@ impl App {
     }
 
     pub(super) fn begin_close_drain(&mut self, window: iced::window::Id) -> Task<Message> {
+        if self.state.close_state.is_vetoed() {
+            if !self.persist.is_enabled() && self.pending_save.is_none() {
+                self.state.close_state = CloseState::Idle;
+            } else {
+                self.state.persist_notice_hidden = false;
+                return Task::none();
+            }
+        }
         if !self.state.close_state.is_idle() {
             return Task::none();
         }
@@ -603,6 +713,14 @@ impl App {
                 save_debt,
                 reminder_debt: Some(generation),
             };
+            if !matches!(
+                self.state.persist_notice,
+                Some(state::PersistNotice::PersistenceFailed(_))
+            ) {
+                self.state.persist_notice = Some(state::PersistNotice::PersistenceFailed(
+                    persistence::REMINDER_CLOSE_FAILED_SUMMARY.to_owned(),
+                ));
+            }
         }
     }
 
@@ -631,13 +749,38 @@ impl App {
             return None;
         }
         let window = *window;
+        Some(self.finish_close(window))
+    }
+
+    pub(super) fn discard_unsaved_and_close(&mut self) -> Task<Message> {
+        let CloseState::Vetoed { window, reason, .. } = self.state.close_state.clone() else {
+            return Task::none();
+        };
+        if let Some(pending) = self.pending_save.take() {
+            let _superseding_ticket = pending.renewed(&self.persistence_queue);
+        }
+        if reason == CloseVetoReason::Deadline {
+            return self.finish_close(window);
+        }
+        self.state.close_state = CloseState::Draining {
+            window,
+            deadline: Instant::now() + CLOSE_DRAIN_DEADLINE,
+            save_debt: None,
+            reminder_debt: None,
+        };
+        let export_task = self.retry_waiting_export();
+        let close = self.try_finish_close().unwrap_or_else(Task::none);
+        Task::batch([export_task, close])
+    }
+
+    fn finish_close(&mut self, window: iced::window::Id) -> Task<Message> {
         self.state.close_state = CloseState::Idle;
         #[cfg(feature = "center")]
         {
             self.shutdown_center();
             crate::background::note_window_closing(self);
         }
-        Some(iced::window::close(window))
+        iced::window::close(window)
     }
 
     pub(super) fn check_close_deadline(&mut self) {
@@ -659,7 +802,10 @@ impl App {
             save_debt,
             reminder_debt,
         };
-        if self.state.persist_notice.is_none() {
+        if !matches!(
+            self.state.persist_notice,
+            Some(state::PersistNotice::PersistenceFailed(_))
+        ) {
             self.state.persist_notice = Some(state::PersistNotice::PersistenceFailed(
                 persistence::CLOSE_DEADLINE_SUMMARY.to_owned(),
             ));

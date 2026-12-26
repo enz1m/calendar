@@ -141,6 +141,9 @@ pub(super) fn sync(
                     if hash(&encode(&original)?) != base.digest {
                         return Err(CONFLICT);
                     }
+                    if events.len() < original.len() && !deletes {
+                        return Err("local deletion pending, retry with --allow-deletes");
+                    }
                     Some(patch(&current.data, &original, &events)?)
                 };
                 (base.name.clone(), base.etag.clone(), body)
@@ -223,7 +226,7 @@ fn archive(state: &mut AppState, events: &[Event], keep: bool) -> Result<()> {
 // organizer metadata, parameterized attendees, alarms and timezone definitions.
 pub(super) fn patch(raw: &str, old: &[Event], new: &[Event]) -> Result<String> {
     const UNSAFE: &str = "edit requires unsupported changes to the server resource";
-    if old.len() != new.len() {
+    if new.len() > old.len() || new.first().is_none_or(|e| e.recurrence_id.is_some()) {
         return Err(UNSAFE);
     }
     let mut lines = crate::ics::unfold_lines(raw);
@@ -258,12 +261,22 @@ pub(super) fn patch(raw: &str, old: &[Event], new: &[Event]) -> Result<String> {
     for (start, end, idx) in ranges.into_iter().rev() {
         let component = &lines[start..end];
         let before = &old[idx];
-        let after = &new[idx];
-        if before.recurrence_id != after.recurrence_id {
-            return Err(UNSAFE);
-        }
+        let Some(new_idx) = new
+            .iter()
+            .position(|event| event.recurrence_id == before.recurrence_id)
+        else {
+            if !before
+                .recurrence_id
+                .is_some_and(|date| new[0].exceptions.contains(&date))
+            {
+                return Err(UNSAFE);
+            }
+            lines.drain(start - 1..=end);
+            continue;
+        };
+        let after = &new[new_idx];
         let old_lines = &old_components[idx];
-        let new_lines = &new_components[idx];
+        let new_lines = &new_components[new_idx];
         let fields = [
             "SUMMARY",
             "LOCATION",

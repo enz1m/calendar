@@ -13,8 +13,6 @@ pub(crate) enum Action {
     Name(String),
     Color(String),
     Destination(String),
-    ToggleDestination,
-    CloseDestination,
     Save,
     Cancel,
     RequestRemoval,
@@ -28,7 +26,6 @@ pub(crate) struct Editor {
     pub name: String,
     pub color: String,
     pub destination: Option<String>,
-    pub destination_open: bool,
     pub removing: bool,
     pub error: Option<&'static str>,
 }
@@ -55,7 +52,6 @@ pub(crate) fn reduce(state: &mut AppState, action: Action) -> Task<Message> {
                 name: calendar.name.clone(),
                 color: calendar.color.clone(),
                 destination: None,
-                destination_open: false,
                 removing: false,
                 error: None,
             });
@@ -81,11 +77,8 @@ pub(crate) fn reduce(state: &mut AppState, action: Action) -> Task<Message> {
                 }
                 Action::Destination(id) => {
                     draft.destination = Some(id);
-                    draft.destination_open = false;
                     draft.error = None;
                 }
-                Action::ToggleDestination => draft.destination_open = !draft.destination_open,
-                Action::CloseDestination => draft.destination_open = false,
                 Action::RequestRemoval => {
                     draft.removing = true;
                     draft.error = None;

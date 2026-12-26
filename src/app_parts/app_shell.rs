@@ -201,7 +201,11 @@ impl App {
             #[cfg(feature = "center")]
             agent: enzui_agent_app::AgentProcess::default(),
             #[cfg(feature = "center")]
+            update_installed: false,
+            #[cfg(feature = "center")]
             search_index: crate::search::SearchIndex::default(),
+            #[cfg(feature = "center")]
+            pending_search: None,
             boot_worker: default_boot_worker(),
             persist_worker: default_persist_worker(),
             announce_after_settings: false,
@@ -290,6 +294,7 @@ impl App {
             subscriptions,
             self.center_subscription(),
             self.agent_subscription(),
+            crate::update_handover::subscription(),
         ]);
         subscriptions
     }
@@ -376,6 +381,8 @@ impl App {
             .sync_expiry(&mut self.state.toast_expiry, std::time::Instant::now());
         #[cfg(feature = "center")]
         self.search_index.refresh(&self.state);
+        #[cfg(feature = "center")]
+        let task = Task::batch([task, self.open_pending_search()]);
         task
     }
 
@@ -405,6 +412,7 @@ impl App {
             Message::CloseWindow(_)
                 | Message::WindowClosed(_)
                 | Message::RetryPersistence
+                | Message::DiscardUnsavedAndClose
                 | Message::PersistenceFinished { .. }
                 | Message::ReminderActivationFinished(..)
                 | Message::CloseDrainTick
@@ -419,6 +427,9 @@ impl App {
                 | Message::MinuteTick(..)
                 | Message::ZoneObserved(..)
                 | Message::DesktopSettingsReady
+                | Message::Theme(..)
+                | Message::NotificationWake
+                | Message::Toast(..)
         ) && !self.state.close_state.is_idle()
         {
             self.state.close_state = CloseState::Idle;
@@ -427,6 +438,9 @@ impl App {
         if let Message::CloseWindow(window) = message {
             if matches!(self.state.overlay, Overlay::Booting { .. }) {
                 self.pending_boot_generation = self.pending_boot_generation.wrapping_add(1);
+            }
+            if let Some(task) = self.ask_unsaved_event(Some(message.clone())) {
+                return task;
             }
             return self.begin_close_drain(window);
         }
@@ -455,7 +469,6 @@ impl App {
                 let follow = if saved {
                     Task::batch([
                         self.dispatch_reminder_activation(),
-                        self.release_windowless_reminder(),
                         self.await_desktop_settings(),
                     ])
                 } else {
@@ -482,6 +495,7 @@ impl App {
                 };
             }
             Message::RetryPersistence => return self.retry_persistence(),
+            Message::DiscardUnsavedAndClose => return self.discard_unsaved_and_close(),
             Message::ZoneObserved(fingerprint) => return self.observe_zone(fingerprint),
             Message::CloseDrainTick => {
                 self.check_close_deadline();
@@ -491,11 +505,23 @@ impl App {
             }
             other => other,
         };
-        let task = self.reduce(message);
+        let replaces = Self::replaces_event(&message);
+        if (replaces || Self::leaves_event(&message))
+            && let Some(task) = self.ask_unsaved_event(replaces.then(|| message.clone()))
+        {
+            return task;
+        }
+        let task = match message {
+            Message::UnsavedEvent(event) => self.answer_unsaved_event(event),
+            message => self.reduce(message),
+        };
+        let settled = self.settle_unsaved_event();
+        #[cfg(feature = "center")]
+        let settled = Task::batch([settled, self.offer_windowless_reminder()]);
         // Logical modal ownership ends before retained Settings exit paint.
         let focus_task = self.sync_overlay_focus();
         self.state.sync_settings_presentation();
-        let task = Task::batch([task, focus_task]);
+        let task = Task::batch([task, focus_task, settled]);
         match self.schedule_persistence() {
             Some(persistence) if self.state.close_state.is_draining() => {
                 let close = self.fold_background_save_into_drain();

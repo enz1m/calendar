@@ -9,11 +9,14 @@ use crate::state::{DateField, MenuTarget, SettingsInvoker};
 
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
+    AboutLink(enzui_widgets::about_dialog::AboutLink),
     Theme(Box<enzui_core::theme_file::integration::ThemeEvent>),
     #[cfg(feature = "center")]
     Center(enzui_agent::center::ConnectorEvent),
     #[cfg(feature = "center")]
     ApplicationWake,
+    #[cfg(feature = "center")]
+    UpdateInstalled,
     #[cfg(feature = "center")]
     BackgroundTaskRefused(String),
     Shortcut(crate::shortcuts::ShortcutCommand),
@@ -66,6 +69,7 @@ pub(crate) enum Message {
     NewEventAt(Date, i32),
     NewEvent,
     CloseOverlay,
+    UnsavedEvent(enzui_widgets::save_changes_dialog::SaveChangesEvent),
     PositionedOverlayDismissed(enzui_core::menu_model::CloseCause),
     OverlayEvent(enzui_widgets::modal_host::ModalHostEvent),
     OpenSearch,
@@ -99,7 +103,6 @@ pub(crate) enum Message {
     Calendar(crate::calendars::Action),
     CalendarDialog(enzui_widgets::modal_host::DialogEvent<crate::calendar_dialogs::CalendarDialog>),
     SelectSettingsPage(String),
-    SettingsStackedBack,
     SettingsExitSettled(enzui_widgets::modal_host::ModalPresentationKey),
     ShellWindow(enzui_widgets::app_shell::ShellWindowEvent),
     PortalTick,
@@ -118,6 +121,7 @@ pub(crate) enum Message {
         outcome: crate::persistence::PersistenceCompletion,
     },
     RetryPersistence,
+    DiscardUnsavedAndClose,
     CloseDrainTick,
 
     EditTitle(String),
@@ -137,7 +141,7 @@ pub(crate) enum Message {
     EditColor(Option<String>),
     EditDate(Date),
     EditEndDate(Date),
-    EditDateText(DateField, String),
+    EditorShowDetails,
     EditorDatePicker(DateField, enzui_widgets::date_picker::DatePickerEvent),
     SaveEvent,
     DeleteEvent(u64),
@@ -179,6 +183,11 @@ pub(crate) enum Message {
     ZoneObserved(u64),
     SnoozeReminder,
     DismissReminder,
+    /// Opens the event of a reminder notification.
+    OpenReminder(crate::reminders::ReminderKey),
+    /// Shows what was chosen in the desktop's Search or by the Assistant.
+    #[cfg(feature = "center")]
+    OpenSearchChoice(enzui_agent_app::SearchRequest),
     OpenMissedReminder(crate::reminders::ReminderKey),
     DismissMissedReminders,
 }
@@ -191,6 +200,8 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::Center(..) => "Center",
             #[cfg(feature = "center")]
             Self::ApplicationWake => "ApplicationWake",
+            #[cfg(feature = "center")]
+            Self::UpdateInstalled => "UpdateInstalled",
             #[cfg(feature = "center")]
             Self::BackgroundTaskRefused(..) => "BackgroundTaskRefused",
             Self::Shortcut(..) => "Shortcut",
@@ -223,6 +234,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::NewEventAt(..) => "NewEventAt",
             Self::NewEvent => "NewEvent",
             Self::CloseOverlay => "CloseOverlay",
+            Self::UnsavedEvent(..) => "UnsavedEvent",
             Self::PositionedOverlayDismissed(..) => "PositionedOverlayDismissed",
             Self::OverlayEvent(..) => "OverlayEvent",
             Self::OpenSearch => "OpenSearch",
@@ -243,8 +255,8 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::AddCalendar => "AddCalendar",
             Self::Calendar(_) => "CalendarManagement",
             Self::CalendarDialog(..) => "CalendarDialog",
+            Self::AboutLink(_) => "AboutLink",
             Self::SelectSettingsPage(..) => "SelectSettingsPage",
-            Self::SettingsStackedBack => "SettingsStackedBack",
             Self::SettingsExitSettled(..) => "SettingsExitSettled",
             Self::ShellWindow(..) => "ShellWindow",
             Self::PortalTick => "PortalTick",
@@ -255,6 +267,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::DesktopSettingsReady => "DesktopSettingsReady",
             Self::PersistenceFinished { .. } => "PersistenceFinished",
             Self::RetryPersistence => "RetryPersistence",
+            Self::DiscardUnsavedAndClose => "DiscardUnsavedAndClose",
             Self::CloseDrainTick => "CloseDrainTick",
             Self::EditTitle(..) => "EditTitle",
             Self::EditLocation(..) => "EditLocation",
@@ -273,7 +286,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::EditColor(..) => "EditColor",
             Self::EditDate(..) => "EditDate",
             Self::EditEndDate(..) => "EditEndDate",
-            Self::EditDateText(..) => "EditDateText",
+            Self::EditorShowDetails => "EditorShowDetails",
             Self::EditorDatePicker(..) => "EditorDatePicker",
             Self::SaveEvent => "SaveEvent",
             Self::DeleteEvent(..) => "DeleteEvent",
@@ -307,6 +320,9 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::ZoneObserved(..) => "ZoneObserved",
             Self::SnoozeReminder => "SnoozeReminder",
             Self::DismissReminder => "DismissReminder",
+            Self::OpenReminder(..) => "OpenReminder",
+            #[cfg(feature = "center")]
+            Self::OpenSearchChoice(..) => "OpenSearchChoice",
             Self::OpenMissedReminder(..) => "OpenMissedReminder",
             Self::DismissMissedReminders => "DismissMissedReminders",
         }

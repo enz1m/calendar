@@ -12,6 +12,9 @@ impl App {
                 None => self.dispatch_reminder_activation(),
             };
         }
+        if matches!(message, Message::MinuteTick(..)) && self.notifier.answer_overdue() {
+            self.settle_windowless_reminder(false);
+        }
         let s = &mut self.state;
         match message {
             Message::Theme(event) => {
@@ -154,6 +157,11 @@ impl App {
             #[cfg(feature = "center")]
             Message::ApplicationWake => return self.application_wake(),
             #[cfg(feature = "center")]
+            Message::UpdateInstalled => {
+                self.update_installed = true;
+                return Task::none();
+            }
+            #[cfg(feature = "center")]
             Message::BackgroundTaskRefused(error) => {
                 eprintln!("enzim-calendar: background task refused: {error}");
                 return Task::none();
@@ -244,16 +252,15 @@ impl App {
                 return settled;
             }
 
-            Message::EditDateText(field, ref input) => {
-                if let Overlay::Editor(event) = &s.overlay {
-                    let date = field.parse(input, event);
-                    s.editor_date_text[field.index()] = date.is_none().then(|| input.clone());
-                    if let Some(date) = date {
-                        return self.update(editor_date_message(field, date));
-                    }
-                }
+            Message::EditorShowDetails => {
+                s.editor_details = true;
+                let first = crate::view::overlay::editor_url_id();
+                return restore_focus_task(first.clone()).chain(iced::advanced::widget::operate(
+                    enzui_core::focus::reveal_id(first),
+                ));
             }
             Message::EditorDatePicker(field, event) => {
+                use enzui_core::civil_date::DateBounds;
                 use enzui_widgets::date_picker::DatePickerEvent;
 
                 let value = match (&s.overlay, field) {
@@ -262,7 +269,14 @@ impl App {
                     (Overlay::Editor(e), state::DateField::Until) => e.recurrence_until,
                     _ => None,
                 };
+                let bounds = match (&s.overlay, field) {
+                    (Overlay::Editor(e), state::DateField::End | state::DateField::Until) => {
+                        DateBounds::at_least(e.date)
+                    }
+                    _ => DateBounds::unbounded(),
+                };
                 let picker = s.editor_pickers.get_mut(field);
+                picker.set_bounds(bounds);
                 let trigger_id = picker.trigger_id();
                 match event {
                     DatePickerEvent::TriggerPressed => {
@@ -305,7 +319,9 @@ impl App {
                         if enzui_core::confirm::ConfirmDecision::from_cause(cause).is_confirmed() {
                             return self.update(Message::DeleteEvent(id));
                         }
-                        s.overlay = Overlay::None;
+                        if !s.resume_editor() {
+                            s.overlay = Overlay::None;
+                        }
                     }
                     ConfirmDialogEvent::FocusNext | ConfirmDialogEvent::FocusPrevious => {
                         if let Some(op) = event.focus_operation::<Message>(true) {
@@ -379,6 +395,12 @@ impl App {
                     reminders::check_alerts(s);
                 }
             }
+            #[cfg(feature = "center")]
+            Message::OpenSearchChoice(request) => {
+                let messages = crate::search::messages_for(s, &request);
+                return Task::batch(messages.into_iter().map(|message| self.update(message)));
+            }
+            Message::OpenReminder(key) => open_reminder_event(s, key),
             Message::OpenMissedReminder(key) => {
                 self.notifier.withdraw_missed();
                 open_reminder_event(s, key);
@@ -393,7 +415,12 @@ impl App {
             // Notification callbacks are admitted against the durable reminder generation.
             Message::NotificationWake => {
                 use enzui_core::portal::notification::NotificationEvent;
+                let mut answer = None;
+                let mut opened = None;
+                let mut behind = Vec::new();
                 for event in self.notifier.drain() {
+                    answer = answer.or_else(|| self.notifier.answer(&event));
+                    behind.extend(self.notifier.answer_behind(&event));
                     if let NotificationEvent::Action(invocation) = &event
                         && let Some(action) = notify::missed_action(invocation)
                     {
@@ -402,8 +429,11 @@ impl App {
                             self.agent
                                 .request_present(enzui_agent_app::ApplicationIntent::Activate);
                         } else {
-                            self.notifier.withdraw_missed();
-                            if matches!(s.overlay, Overlay::MissedReminders(_)) {
+                            let id = &invocation.notification_id;
+                            self.notifier.withdraw_group(id);
+                            if matches!(&s.overlay, Overlay::MissedReminders(missed)
+                                if notify::missed_notification_id(missed) == *id)
+                            {
                                 s.overlay = Overlay::None;
                                 reminders::check_alerts(s);
                             }
@@ -419,7 +449,7 @@ impl App {
                                 #[cfg(feature = "center")]
                                 self.agent
                                     .request_present(enzui_agent_app::ApplicationIntent::Activate);
-                                open_reminder_event(s, key);
+                                opened = Some(key);
                             }
                             notify::ReminderAction::Snooze => {
                                 reminders::snooze(s, key);
@@ -439,6 +469,20 @@ impl App {
                 if let Some(disclosure) = self.notifier.queue_pressure() {
                     s.publish_toast(disclosure.message().to_owned(), ToastTone::Warning);
                 }
+                for (keys, accepted) in behind {
+                    self.settle_behind_overlay(keys, accepted);
+                }
+                if let Some(accepted) = answer {
+                    self.settle_windowless_reminder(accepted);
+                }
+                if let Some(key) = opened {
+                    return self.update_inner(Message::OpenReminder(key));
+                }
+            }
+            tick @ Message::MinuteTick(..) => {
+                let task = reducer::reduce_state(s, tick);
+                self.announce_behind_overlay();
+                return task;
             }
             other => return reducer::reduce_state(s, other),
         }
@@ -455,7 +499,20 @@ fn editor_date_message(field: state::DateField, date: Date) -> Message {
 }
 
 /// Opens a reminder's event in the editor, from a notification or the missed-reminders notice.
+/// An event being written, or a question about one, stays open instead.
 fn open_reminder_event(s: &mut crate::state::AppState, key: reminders::ReminderKey) {
+    if matches!(
+        s.overlay,
+        Overlay::Editor(_)
+            | Overlay::QuickAdd(_)
+            | Overlay::DeleteConfirm(_)
+            | Overlay::RecurrencePrompt(_)
+            | Overlay::RetireRecurrenceConfirm(_)
+            | Overlay::ImportDestination(_)
+            | Overlay::Importing { .. }
+    ) {
+        return;
+    }
     s.menu.close();
     s.editing_occurrence = None;
     s.pending_recurrence_edit = None;
