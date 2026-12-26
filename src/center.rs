@@ -125,10 +125,11 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
                     "calendar": {"type": "string"},
                     "location": {"type": "string"},
                     "date": {"type": "string"},
+                    "end_date": date_schema(),
                     "all_day": {"type": "boolean"},
                     "start_minute": {"type": "integer"},
                     "end_minute": {"type": "integer"}
-                }), &["event_id", "title", "calendar", "date", "all_day", "start_minute", "end_minute"])},
+                }), &["event_id", "title", "calendar", "date", "end_date", "all_day", "start_minute", "end_minute"])},
                 "truncated": {"type": "boolean"}
             }),
             &["events", "truncated"],
@@ -465,6 +466,7 @@ impl App {
                     "calendar": calendar,
                     "location": event.location,
                     "date": event.date.to_string(),
+                    "end_date": event.end_date.to_string(),
                     "all_day": event.all_day,
                     "start_minute": event.start_minute.get(),
                     "end_minute": event.end_minute.get(),
@@ -774,6 +776,31 @@ mod tests {
                 assert!(args.interval().is_err());
             }
         }
+    }
+
+    #[test]
+    fn list_includes_the_end_date_of_an_overnight_event() {
+        let dir = crate::support::TempDir::new("calendar-center-overnight");
+        let day = Date::new(2027, 1, 8).expect("valid date");
+        let mut app = App::start(boot_at(&dir.state_file(), day, 0, FirstRun::Empty)).0;
+        let args = serde_json::from_value(json!({
+            "title": "Night train",
+            "date": day.to_string(),
+            "start": "23:30",
+            "duration_minutes": 90
+        }))
+        .expect("valid event");
+        app.apply_center_call(CenterCall::CreateEvent(args))
+            .1
+            .expect("created");
+        let list = app
+            .list_center_events(&day.to_string(), &day.to_string())
+            .expect("listed");
+        let event = &list["events"][0];
+        assert_eq!(event["date"], day.to_string());
+        assert_eq!(event["start_minute"], 1410);
+        assert_eq!(event["end_minute"], 60);
+        assert_eq!(event["end_date"], day.add_days(1).to_string());
     }
 
     #[test]
