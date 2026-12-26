@@ -26,6 +26,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.32" date="2026-12-26">
+      <description><p>When you ask about an event that runs past midnight, the answer can now include the day it ends.</p></description>
+    </release>
     <release version="0.1.31" date="2026-12-26">
       <description><p>Reminders also appear while something else is open in Calendar. Deleting or restoring a repeating event includes the dates you moved. Calendar opens on a connected phone while reminders run in the background.</p></description>
     </release>

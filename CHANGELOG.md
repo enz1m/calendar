@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.32 — 2026-12-26
+
+- When you ask about an event that runs past midnight, the answer can now include the day it ends.
+
 ## 0.1.31 — 2026-12-26
 
 - Reminders also appear while something else is open in Calendar.
