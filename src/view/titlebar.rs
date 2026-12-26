@@ -28,25 +28,26 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
             .iter()
             .map(|view| label(*view))
             .collect();
-        enz_combo_box("", options, None, |_| Message::SelectView(app.view))
+        let picker = enz_combo_box("", options, None, |_| Message::SelectView(app.view))
             .selected_index(View::ALL.iter().position(|view| *view == app.view))
             .on_select_index(Message::SelectViewIndex)
             .placeholder(label(app.view))
             .aria_label(crate::l10n::tr("Calendar view"))
             .id(iced::advanced::widget::Id::new("calendar-view-selector"))
             .size(TextFieldSize::Sm)
-            // a phone's app bar: a plain "Week ⌄" (text and chevron), not a boxed field
-            .variant(if enzui_widgets::phone::is_phone() {
-                enzui_widgets::tokens::FieldVariant::Inline
-            } else {
-                enzui_widgets::tokens::FieldVariant::default()
-            })
             .titlebar()
             .radius(enzui_theme::text_defaults::shape_radius(|_| {
                 enzui_theme::RadiusStep::Full
-            }))
-            .width(Length::Fixed(switcher_width))
-            .into()
+            }));
+        if enzui_widgets::phone::is_phone() {
+            // the view is the page's title there: "Week ⌄"
+            picker
+                .as_title(enzui_theme::text_scale::ui_px(140.0))
+                .popup_width(switcher_width)
+                .into()
+        } else {
+            picker.width(Length::Fixed(switcher_width)).into()
+        }
     } else {
         enz_view_switcher(
             View::ALL
