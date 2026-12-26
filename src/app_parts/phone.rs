@@ -6,6 +6,12 @@ impl App {
     // Phone Back: the top thing closes first (file chooser, menu, dialog or popover,
     // sidebar drawer); with nothing open nothing redraws and the compositor leaves the app
     pub(super) fn phone_back(&mut self) -> Task<Message> {
+        if self.state.unsaved.is_some() {
+            use enzui_widgets::save_changes_dialog::{SaveChangesAction, SaveChangesEvent};
+            return self.update(Message::UnsavedEvent(SaveChangesEvent::Action(
+                SaveChangesAction::Cancel,
+            )));
+        }
         if self.picker.fallback_is_open() {
             let generation = self.picker.generation();
             return self.update(Message::ChooserEvent(
@@ -36,17 +42,18 @@ impl App {
                 return self.update(Message::CloseSettingsMenus);
             }
         }
-        if self.state.overlay_focus.is_some() {
-            return self.reduce_overlay_host(
-                enzui_widgets::modal_host::ModalHostEvent::Dismissed(
-                    enzui_core::modal::DismissCause::Escape,
-                ),
-            );
+        use state::DateField;
+        for field in [DateField::Start, DateField::End, DateField::Until] {
+            if self.state.editor_pickers.get(field).is_open() {
+                return self.update(Message::EditorDatePicker(
+                    field,
+                    enzui_widgets::date_picker::DatePickerEvent::Dismissed,
+                ));
+            }
         }
+        // Go through the same unsaved-event check as the close button.
         if self.state.overlay != Overlay::None {
-            self.state.overlay = Overlay::None;
-            self.state.selected = None;
-            return Task::none();
+            return self.update(Message::CloseOverlay);
         }
         let before = self.nav;
         self.nav.dismiss_overlay();

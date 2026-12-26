@@ -19,6 +19,7 @@ pub(crate) fn dialog<'a>() -> EnzSaveChangesDialog<'a, Message> {
         crate::l10n::tr("If you don’t save it, what you typed is lost."),
         Message::UnsavedEvent,
     )
+    .cancel_label(crate::l10n::tr("Keep editing"))
     .id_prefix(DIALOG)
 }
 
@@ -153,6 +154,24 @@ impl App {
 mod tests {
     use super::*;
     use iced::window;
+
+    #[test]
+    fn phone_back_only_discards_edits_after_confirmation() {
+        let mut app = App::test_new().0;
+        app.step(Message::NewEvent);
+        app.step(Message::PhoneBack);
+        assert!(app.state.unsaved.is_none() && app.state.overlay == Overlay::None);
+        app.step(Message::NewEvent);
+        app.step(Message::EditTitle("Dentist".into()));
+        app.step(Message::PhoneBack);
+        assert!(app.state.unsaved.is_some());
+        app.step(Message::PhoneBack);
+        assert!(app.state.unsaved.is_none());
+        assert!(matches!(&app.state.overlay, Overlay::Editor(e) if e.title == "Dentist"));
+        app.step(Message::PhoneBack);
+        app.step(Message::UnsavedEvent(SaveChangesEvent::Action(SaveChangesAction::Discard)));
+        assert_eq!(app.state.overlay, Overlay::None);
+    }
 
     #[test]
     fn a_typed_event_survives_escape_window_close_and_another_event() {
