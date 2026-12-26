@@ -17,14 +17,21 @@ pub(super) fn titlebar(app: &AppState) -> Element<'_, Message> {
     let tight = !phone && app.window_width < switcher_width + 7.0 * control;
 
     let switcher: Element<'_, Message> = if density.switcher_is_dropdown() {
+        let label = |view: View| {
+            crate::l10n::tr(if view == View::Week && density.week_columns() == 3 {
+                "3 days"
+            } else {
+                view.label()
+            })
+        };
         let options: Vec<String> = View::ALL
             .iter()
-            .map(|view| crate::l10n::tr(view.label()))
+            .map(|view| label(*view))
             .collect();
         enz_combo_box("", options, None, |_| Message::SelectView(app.view))
             .selected_index(View::ALL.iter().position(|view| *view == app.view))
             .on_select_index(Message::SelectViewIndex)
-            .placeholder(crate::l10n::tr(app.view.label()))
+            .placeholder(label(app.view))
             .aria_label(crate::l10n::tr("Calendar view"))
             .id(iced::advanced::widget::Id::new("calendar-view-selector"))
             .size(TextFieldSize::Sm)
