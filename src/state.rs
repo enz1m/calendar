@@ -687,8 +687,10 @@ impl AppState {
         match self.view {
             View::Day => full_date_label(self.focus),
             View::Week => {
-                let days = self.focused_week();
-                let (a, b) = (days[0], days[6]);
+                let days = crate::view::schedule::visible_dates(self);
+                let (Some(a), Some(b)) = (days.first().copied(), days.last().copied()) else {
+                    return month_year_label(YearMonth::of(self.focus));
+                };
                 if a.month() == b.month() {
                     month_year_label(YearMonth::of(a))
                 } else {
@@ -782,5 +784,32 @@ impl AppState {
         if let Ok(mut ids) = self.occurrence_ids.lock() {
             ids.retain_keys(keys);
         }
+    }
+}
+
+#[cfg(test)]
+mod period_label_tests {
+    use super::*;
+
+    #[test]
+    fn phone_week_period_label_uses_visible_three_day_endpoints() {
+        let dec29 = Date::new(2026, 12, 29).expect("valid date");
+        let mut state = AppState::empty(dec29, 9 * 60);
+        state.view = View::Week;
+        // Phone width -> 3 visible days (Dec 29, 30, 31): only December should appear.
+        state.window_width = 360.0;
+        let label = state.period_label();
+        assert!(label.contains("December") && !label.contains("January"), "got: {label}");
+
+        // Shifting to Dec 30 -> visible days Dec 30, 31, Jan 1: span crosses into January.
+        state.focus = Date::new(2026, 12, 30).expect("valid date");
+        let span = state.period_label();
+        assert!(span.contains("December") && span.contains("January"), "got: {span}");
+
+        // Desktop width -> full 7-day week around Dec 29 crosses into January.
+        state.focus = dec29;
+        state.window_width = 1200.0;
+        let desktop = state.period_label();
+        assert!(desktop.contains("December") && desktop.contains("January"), "got: {desktop}");
     }
 }
