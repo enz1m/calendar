@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.33 — 2026-12-26
+
+- In full screen, the app reaches every edge of the screen.
+
 ## 0.1.32 — 2026-12-26
 
 - When you ask about an event that runs past midnight, the answer can now include the day it ends.

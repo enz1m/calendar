@@ -26,6 +26,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.33" date="2026-12-26">
+      <description><p>In full screen, the app reaches every edge of the screen.</p></description>
+    </release>
     <release version="0.1.32" date="2026-12-26">
       <description><p>When you ask about an event that runs past midnight, the answer can now include the day it ends.</p></description>
     </release>
