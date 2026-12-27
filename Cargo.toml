@@ -21,17 +21,17 @@ center = ["dep:enzui-agent", "dep:enzui-agent-app", "dep:tokio"]
 
 [dependencies]
 tempfile = "3"
-iced = { default-features = false, features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "tokio"], git = "https://github.com/enz1m/enzim-iced.git", rev = "c809382e2c828ef5ffd80cddf070d6d149d9bcc5" }
-iced_renderer = { default-features = false, git = "https://github.com/enz1m/enzim-iced.git", rev = "c809382e2c828ef5ffd80cddf070d6d149d9bcc5" }
-enzui-core = { features = ["accesskit", "activation-native-iced"], git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
-enzui-parent-lease = { git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
-enzui-wayland = { git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
-enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
-enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
-enzui-widgets = { features = ["portal-dbus", "application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
-enzui-agent = { features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
+iced = { default-features = false, features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "tokio"], git = "https://github.com/enz1m/enzim-iced.git", rev = "206c8fbd30e02e5807621c6d8b27bf8a740f5105" }
+iced_renderer = { default-features = false, git = "https://github.com/enz1m/enzim-iced.git", rev = "206c8fbd30e02e5807621c6d8b27bf8a740f5105" }
+enzui-core = { features = ["accesskit", "activation-native-iced"], git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
+enzui-parent-lease = { git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
+enzui-wayland = { git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
+enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
+enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
+enzui-widgets = { features = ["portal-dbus", "application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
+enzui-agent = { features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
 # Desktop ownership and windowless activation share the same application state.
-enzui-agent-app = { optional = true, git = "https://github.com/enz1m/enzui.git", rev = "a87f914c940231ae80b35c91a94548193f471380" }
+enzui-agent-app = { optional = true, git = "https://github.com/enz1m/enzui.git", rev = "c4485045a793dd6bcbc71d0e17d8f4df0debd30a" }
 tokio = { version = "1", optional = true, default-features = false, features = ["rt", "time"] }
 # The update handover, and the phone's calendars through the phone services (on an enzimOS phone)
 zbus = { version = "=5.19.0", default-features = false, features = ["tokio"] }
@@ -44,7 +44,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 # Imported TZID values resolve offline through the system or bundled IANA database.
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-zoneinfo", "tzdb-bundle-always"] }
 [dev-dependencies]
-iced_runtime = { git = "https://github.com/enz1m/enzim-iced.git", rev = "c809382e2c828ef5ffd80cddf070d6d149d9bcc5" }
+iced_runtime = { git = "https://github.com/enz1m/enzim-iced.git", rev = "206c8fbd30e02e5807621c6d8b27bf8a740f5105" }
 
 [patch.crates-io]
 zbus_macros = { git = "https://github.com/enz1m/enzim-zbus.git", rev = "e182645b56d15e637bb6c8144f99ebfa7f900716" }
