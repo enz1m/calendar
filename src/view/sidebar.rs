@@ -15,7 +15,7 @@ use enzui_widgets::enz_text::{TextSize, TextTone, enz_text};
 use enzui_widgets::focus_button::focus_button;
 use enzui_widgets::scroll_view::enz_scroll_view;
 use enzui_widgets::sidebar_content::enz_sidebar_content;
-use iced::widget::{column, container, row};
+use iced::widget::{Space, column, container, row, stack};
 use iced::{Alignment, Border, Element, Length, Padding};
 
 use crate::layout::Density;
@@ -227,6 +227,31 @@ pub(crate) fn year_month_card<'a>(
                 .height(Length::Fill)
                 .align_x(Alignment::Center)
                 .align_y(Alignment::Center);
+            let body: Element<'_, Message> = if has {
+                let size = if declares_dense { 2.0 } else { 3.0 };
+                let dot = container(Space::new().width(size).height(size)).style(move |t| {
+                    let p = enzui_widgets::theme_lookup::palette(t);
+                    let color = if is_today {
+                        p.filled_color(p.accent).text
+                    } else {
+                        p.accent
+                    };
+                    container::Style {
+                        background: Some(color.into()),
+                        border: Border::default().rounded(2),
+                        ..Default::default()
+                    }
+                });
+                stack![
+                    body,
+                    container(dot)
+                        .center(Length::Fill)
+                        .padding(Padding::ZERO.top(if declares_dense { 12.0 } else { 18.0 })),
+                ]
+                .into()
+            } else {
+                body.into()
+            };
             let semantics = day_cell_semantics(
                 *cell,
                 day_state(
@@ -242,7 +267,7 @@ pub(crate) fn year_month_card<'a>(
                 &enzui_core::localization::LocalizedCalendarLabels,
             );
             let day_cell = enz_context_target(
-                focus_button(body.width(Length::Fill), Message::ShowDayEvents(date))
+                focus_button(body, Message::ShowDayEvents(date))
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .id(crate::view::overlay::year_day_cell_id(month, date))
@@ -252,8 +277,6 @@ pub(crate) fn year_month_card<'a>(
                         let p = enzui_widgets::theme_lookup::palette(t);
                         let fill = if is_today {
                             Some(p.filled_color(p.accent).color)
-                        } else if has {
-                            Some(p.surface_selected)
                         } else {
                             None
                         };
