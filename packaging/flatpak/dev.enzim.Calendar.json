@@ -44,8 +44,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.33/calendar-cargo-vendor-0.1.33.tar.xz",
-          "sha256": "f265976dd64440229d5f3eaf7e2c2a4a20efc27b71e2dbf5c1c7622a91518427",
+          "url": "https://github.com/enz1m/calendar/releases/download/v0.1.36/calendar-cargo-vendor-0.1.36.tar.xz",
+          "sha256": "ceba9eb06376ad47dfb7a63228e280b939355f02e0b49c089d7fe92827acbe6c",
           "strip-components": 1
         },
         {

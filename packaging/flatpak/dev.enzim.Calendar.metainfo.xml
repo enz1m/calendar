@@ -26,6 +26,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.36" date="2026-12-28">
+      <description><p>Short events are easier to read. When you export a calendar, Calendar tells you if it is empty or turned off.</p></description>
+    </release>
     <release version="0.1.35" date="2026-12-28">
       <description><p>Calendar warns you if an event ends before it starts.</p></description>
     </release>

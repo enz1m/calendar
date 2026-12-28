@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.36 — 2026-12-28
+
+- Short events are easier to read. When you export a calendar, Calendar tells you if it is empty or turned off.
+
 ## 0.1.35 — 2026-12-28
 
 - Calendar warns you if an event ends before it starts.
