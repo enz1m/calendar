@@ -361,3 +361,5 @@ calendar-persist-discard-close = Kassera och stäng
 calendar-persist-reminder-close-failed = Bakgrundspåminnelser kunde inte schemaläggas innan stängning. Försök igen för att schemalägga dem innan du avslutar.
 calendar-unsaved-title = Spara den här händelsen?
 calendar-unsaved-message = Om du inte sparar det går det du har skrivit förlorat.
+
+calendar-end-before-start = Sluttiden får inte vara före starttiden

@@ -373,3 +373,5 @@ calendar-persist-discard-close = Discard and close
 calendar-persist-reminder-close-failed = Background reminders could not be scheduled before closing. Retry to schedule them before quitting.
 calendar-unsaved-title = Save this event?
 calendar-unsaved-message = If you don’t save it, what you typed is lost.
+
+calendar-end-before-start = End cannot be before start

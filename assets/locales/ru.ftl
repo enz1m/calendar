@@ -373,3 +373,5 @@ calendar-persist-discard-close = Отменить и закрыть
 calendar-persist-reminder-close-failed = Не удалось запланировать фоновые напоминания перед закрытием. Повторите попытку, чтобы запланировать их перед выходом.
 calendar-unsaved-title = Сохранить это событие?
 calendar-unsaved-message = Если не сохранить, введённые данные будут потеряны.
+
+calendar-end-before-start = Окончание не может быть раньше начала

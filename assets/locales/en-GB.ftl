@@ -6,3 +6,5 @@ calendar-colors-88c45d = Colours
 calendar-skipped-safe-title-its-normalized-dates-exceed-the-ccb24b = Skipped "{ $safe_title }": its normalised dates exceed the supported calendar.
 calendar-gray-0e92d6 = Grey
 calendar-organizer-715a9c = Organiser
+
+calendar-end-before-start = End cannot be before start

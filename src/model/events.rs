@@ -108,6 +108,13 @@ impl Event {
     }
 
     #[must_use]
+    pub(crate) fn has_valid_range(&self) -> bool {
+        self.end_date > self.date
+            || self.end_date == self.date
+                && (self.all_day || self.end_minute.get() >= self.start_minute.get())
+    }
+
+    #[must_use]
     pub(crate) fn duration_minutes(&self) -> i32 {
         let days = i64::from((self.end_date.to_days() - self.date.to_days()).max(0));
         let minutes = days * i64::from(MINUTES_PER_DAY)

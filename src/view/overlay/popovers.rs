@@ -161,6 +161,8 @@ fn quick_add_popover<'a>(app: &'a AppState, draft: &'a Event) -> Element<'a, Mes
     .id(quick_add_end_time_id());
     if let Some(err) = &drafts.end_error {
         end_field = end_field.error(err.clone());
+    } else if !draft.has_valid_range() {
+        end_field = end_field.error(crate::l10n::tr("End cannot be before start"));
     }
     let start_el: Element<'_, Message> = start_field.into();
     let end_el: Element<'_, Message> = end_field.into();
@@ -191,6 +193,7 @@ fn quick_add_popover<'a>(app: &'a AppState, draft: &'a Event) -> Element<'a, Mes
         Space::new().width(Length::Fill).height(Length::Shrink),
         enz_button(crate::l10n::tr("Add"), Message::QuickAddSave)
             .id(iced::advanced::widget::Id::new("calendar-quick-add-save"))
+            .enabled(draft.has_valid_range())
             .kind(ButtonKind::Accent)
             .size(ButtonSize::Sm),
     ]

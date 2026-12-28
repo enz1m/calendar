@@ -361,3 +361,5 @@ calendar-persist-discard-close = Elimina e chiudi
 calendar-persist-reminder-close-failed = Impossibile pianificare i promemoria in background prima della chiusura. Riprova per pianificarli prima di uscire.
 calendar-unsaved-title = Salvare questo evento?
 calendar-unsaved-message = Se non lo salvi, ciò che hai scritto andrà perso.
+
+calendar-end-before-start = La fine non può precedere l’inizio

@@ -1,4 +1,5 @@
 {
+  "End cannot be before start": "calendar-end-before-start",
   "Today": "calendar-today-2b065c",
   "New event": "calendar-new-event-7cdc2e",
   "Previous period": "calendar-previous-period-6d2307",

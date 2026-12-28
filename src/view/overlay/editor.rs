@@ -133,7 +133,8 @@ pub(super) fn editor<'a>(app: &'a AppState, e: &'a Event) -> Element<'a, Message
                 Message::SaveEvent,
             )
             .id(iced::advanced::widget::Id::new("event-edit-save"))
-            .kind(ButtonKind::Accent),
+            .kind(ButtonKind::Accent)
+            .enabled(e.has_valid_range()),
         )
         .into_surface()
 }
@@ -176,6 +177,8 @@ fn moment<'a>(
         .id(id);
     if let Some(error) = error {
         time = time.error(error.clone());
+    } else if end && !e.has_valid_range() {
+        time = time.error(crate::l10n::tr("End cannot be before start"));
     }
     let time = container(time).width(enzui_theme::text_scale::ui_px(TIME_WIDTH));
     form_multi_field(crate::l10n::tr(label), vec![date, time.into()])

@@ -373,3 +373,5 @@ calendar-persist-discard-close = 破棄して閉じる
 calendar-persist-reminder-close-failed = 閉じる前にバックグラウンドのリマインダーをスケジュールできませんでした。終了前に再試行してスケジュールしてください。
 calendar-unsaved-title = このイベントを保存しますか？
 calendar-unsaved-message = 保存しない場合、入力した内容は失われます。
+
+calendar-end-before-start = 終了時刻を開始時刻より前にすることはできません

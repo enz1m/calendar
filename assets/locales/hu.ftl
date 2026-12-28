@@ -361,3 +361,5 @@ calendar-persist-discard-close = Elvetés és bezárás
 calendar-persist-reminder-close-failed = A háttérben futó emlékeztetőket nem sikerült ütemezni bezárás előtt. Próbálja újra, hogy kilépés előtt ütemezze őket.
 calendar-unsaved-title = Menti ezt az eseményt?
 calendar-unsaved-message = Ha nem menti, a beírt adatok elvesznek.
+
+calendar-end-before-start = A befejezés nem lehet korábban a kezdésnél

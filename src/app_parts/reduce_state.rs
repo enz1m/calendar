@@ -140,6 +140,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         }
 
         Message::QuickAddSave => {
+            if matches!(&s.overlay, Overlay::QuickAdd(q) if !q.draft.has_valid_range()) {
+                return Task::none();
+            }
             if let Overlay::QuickAdd(q) = std::mem::take(&mut s.overlay) {
                 let mut e = *q.draft;
                 if e.title.trim().is_empty() {
@@ -357,6 +360,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::EditColor(v) => edit(s, |e| e.color_category = v),
 
         Message::SaveEvent => {
+            if matches!(&s.overlay, Overlay::Editor(e) if !e.has_valid_range()) {
+                return Task::none();
+            }
             s.park_editor();
             if let Overlay::Editor(e) = std::mem::take(&mut s.overlay) {
                 let e = *e;

@@ -82,13 +82,11 @@ pub(crate) fn apply_end(
         TimeFieldEvent::Drafted(text) => drafts.end = text,
         TimeFieldEvent::Committed(time) => {
             event.end_minute = minute_of(time);
-            if event.end_date == event.date && event.end_minute.get() <= event.start_minute.get() {
-                // A midnight end closes the start day at 24:00 rather than opening the next day.
-                if event.end_minute.get() == 0 && event.start_minute.get() > 0 {
-                    event.end_minute = MinuteOfDay::new(MINUTES_PER_DAY);
-                } else {
-                    event.end_date = event.date.add_days(1);
-                }
+            if event.end_date == event.date
+                && event.end_minute.get() == 0
+                && event.start_minute.get() > 0
+            {
+                event.end_minute = MinuteOfDay::new(MINUTES_PER_DAY);
             }
             drafts.reseed(event, fmt);
             drafts.start_error = None;

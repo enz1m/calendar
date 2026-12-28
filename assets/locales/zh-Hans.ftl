@@ -373,3 +373,5 @@ calendar-persist-discard-close = 放弃并关闭
 calendar-persist-reminder-close-failed = 关闭前无法安排后台提醒。请重试以在退出前安排提醒。
 calendar-unsaved-title = 要保存此日程吗？
 calendar-unsaved-message = 如果不保存，您输入的内容将会丢失。
+
+calendar-end-before-start = 结束时间不能早于开始时间
