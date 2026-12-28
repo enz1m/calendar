@@ -372,4 +372,6 @@ calendar-persist-reminder-close-failed = Hintergrunderinnerungen konnten vor dem
 calendar-unsaved-title = Diesen Termin speichern?
 calendar-unsaved-message = Wenn Sie es nicht speichern, gehen Ihre Eingaben verloren.
 
+calendar-invalid-url = Webadresse eingeben, z. B. example.com.
+calendar-invalid-invitees = Für jeden Gast eine E-Mail-Adresse eingeben.
 calendar-end-before-start = Das Ende darf nicht vor dem Beginn liegen

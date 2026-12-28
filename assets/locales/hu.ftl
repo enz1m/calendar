@@ -363,4 +363,6 @@ calendar-persist-reminder-close-failed = A háttérben futó emlékeztetőket ne
 calendar-unsaved-title = Menti ezt az eseményt?
 calendar-unsaved-message = Ha nem menti, a beírt adatok elvesznek.
 
+calendar-invalid-url = Adjon meg egy webcímet, például example.com.
+calendar-invalid-invitees = Adja meg minden vendég e-mail-címét.
 calendar-end-before-start = A befejezés nem lehet korábban a kezdésnél

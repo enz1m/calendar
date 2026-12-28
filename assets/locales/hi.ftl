@@ -375,4 +375,6 @@ calendar-persist-reminder-close-failed = बंद करने से पहल
 calendar-unsaved-title = यह इवेंट सहेजें?
 calendar-unsaved-message = अगर आप इसे नहीं सहेजते, तो आपका लिखा हुआ खो जाएगा।
 
+calendar-invalid-url = वेब पता डालें, जैसे example.com।
+calendar-invalid-invitees = हर अतिथि का ईमेल पता डालें।
 calendar-end-before-start = समाप्ति का समय शुरू होने के समय से पहले नहीं हो सकता

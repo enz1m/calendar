@@ -63,7 +63,70 @@ impl TzAnchor {
     }
 }
 
+fn valid_host(host: &str) -> bool {
+    if host.contains(':') || host.chars().all(|c| c.is_ascii_digit() || c == '.') {
+        return host.parse::<std::net::IpAddr>().is_ok();
+    }
+    host.strip_suffix('.')
+        .unwrap_or(host)
+        .split('.')
+        .all(|label| {
+            !label.is_empty()
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label.chars().all(|c| c.is_alphanumeric() || c == '-')
+        })
+}
+
 impl Event {
+    pub(crate) fn editor_url(&self, original: Option<&Self>) -> Option<String> {
+        use enzui_core::url_policy::UrlPolicy;
+
+        if original.is_some_and(|event| event.url == self.url) {
+            return Some(self.url.clone());
+        }
+        let input = self.url.trim();
+        if input.is_empty() {
+            return Some(String::new());
+        }
+        let explicit = input.split_once("://").is_some_and(|(scheme, _)| {
+            scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http")
+        });
+        let url = if explicit {
+            input.to_owned()
+        } else {
+            format!("https://{input}")
+        };
+        if url.len() > crate::persistence::MAX_EVENT_TEXT_FIELD_BYTES
+            || url.chars().any(|c| c.is_control() || c.is_whitespace())
+        {
+            return None;
+        }
+        let policy = UrlPolicy {
+            allow_http: true,
+            ..UrlPolicy::DEFAULT
+        };
+        let parsed = policy.check_url(&url).ok()?;
+        let host = parsed.host();
+        (valid_host(host) && (explicit || host.contains(['.', ':']) || host == "localhost"))
+            .then_some(url)
+    }
+
+    pub(crate) fn valid_invitees(&self, original: Option<&Self>) -> bool {
+        original.is_some_and(|event| event.invitees == self.invitees)
+            || self.invitees.trim().is_empty()
+            || self.invitees.split(',').map(str::trim).all(|address| {
+                crate::ics_safety::safe_cal_address(address)
+                    && address.split_once('@').is_some_and(|(local, domain)| {
+                        !local.starts_with('.')
+                            && !local.ends_with('.')
+                            && !local.contains("..")
+                            && !local.contains(['(', ')', '[', ']'])
+                            && valid_host(domain)
+                    })
+            })
+    }
+
     /// Whether the event holds anything the editor shows only under More details.
     #[must_use]
     pub(crate) fn has_details(&self) -> bool {

@@ -372,3 +372,36 @@ fn undo_refuses_conflicting_recurrence_change_without_overwriting() {
         "conflicting Undo must not overwrite a later recurrence_until edit"
     );
 }
+
+#[test]
+fn editor_checks_changed_addresses_and_preserves_untouched_legacy_values() {
+    let dir = TempDir::new("event-addresses");
+    let path = dir.state_file();
+    let mut app = empty_app_at(&path);
+    let id = create_event(&mut app, "Review");
+    app.state.events[0].url = "odd link".into();
+    app.state.events[0].invitees = "old guest".into();
+    app.step(Message::OpenEditor(id));
+    app.step(Message::EditTitle("Visit".into()));
+    app.step(Message::SaveEvent);
+    let event = app.state.event(id).unwrap();
+    assert_eq!(event.title, "Visit");
+    assert_eq!(event.url, "odd link");
+    assert_eq!(event.invitees, "old guest");
+
+    app.step(Message::OpenEditor(id));
+    app.step(Message::EditUrl("not-a-url".into()));
+    app.step(Message::SaveEvent);
+    assert_eq!(app.state.event(id).unwrap().url, "odd link");
+    app.step(Message::EditUrl("example.com/path".into()));
+    app.step(Message::EditInvitees("a@example.org, not-an-email".into()));
+    app.step(Message::SaveEvent);
+    assert_eq!(app.state.event(id).unwrap().invitees, "old guest");
+    app.step(Message::EditInvitees("a@example.org, b@example.org".into()));
+    app.step(Message::SaveEvent);
+    drop(app);
+    let app = empty_app_at(&path);
+    let event = app.state.event(id).unwrap();
+    assert_eq!(event.url, "https://example.com/path");
+    assert_eq!(event.invitees, "a@example.org, b@example.org");
+}

@@ -395,4 +395,6 @@ calendar-persist-reminder-close-failed = Nie udało się zaplanować przypomnie�
 calendar-unsaved-title = Zapisać to wydarzenie?
 calendar-unsaved-message = Jeśli go nie zapiszesz, wpisane dane zostaną utracone.
 
+calendar-invalid-url = Wpisz adres internetowy, np. example.com.
+calendar-invalid-invitees = Podaj adres e-mail każdego gościa.
 calendar-end-before-start = Zakończenie nie może przypadać przed rozpoczęciem

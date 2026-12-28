@@ -363,4 +363,6 @@ calendar-persist-reminder-close-failed = Bakgrundspåminnelser kunde inte schema
 calendar-unsaved-title = Spara den här händelsen?
 calendar-unsaved-message = Om du inte sparar det går det du har skrivit förlorat.
 
+calendar-invalid-url = Ange en webbadress, t.ex. example.com.
+calendar-invalid-invitees = Ange en e-postadress för varje gäst.
 calendar-end-before-start = Sluttiden får inte vara före starttiden

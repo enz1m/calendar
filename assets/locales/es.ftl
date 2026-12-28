@@ -369,4 +369,6 @@ calendar-persist-reminder-close-failed = No se pudieron programar los recordator
 calendar-unsaved-title = ¿Guardar este evento?
 calendar-unsaved-message = Si no lo guardas, se perderá lo que has escrito.
 
+calendar-invalid-url = Escribe una dirección web, como example.com.
+calendar-invalid-invitees = Escribe un correo por cada invitado.
 calendar-end-before-start = El final no puede ser anterior al inicio

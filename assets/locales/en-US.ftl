@@ -375,4 +375,6 @@ calendar-persist-reminder-close-failed = Background reminders could not be sched
 calendar-unsaved-title = Save this event?
 calendar-unsaved-message = If you don’t save it, what you typed is lost.
 
+calendar-invalid-url = Enter a web address, like example.com.
+calendar-invalid-invitees = Enter an email address for each guest.
 calendar-end-before-start = End cannot be before start

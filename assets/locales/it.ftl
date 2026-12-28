@@ -363,4 +363,6 @@ calendar-persist-reminder-close-failed = Impossibile pianificare i promemoria in
 calendar-unsaved-title = Salvare questo evento?
 calendar-unsaved-message = Se non lo salvi, ciò che hai scritto andrà perso.
 
+calendar-invalid-url = Inserisci un indirizzo web, come example.com.
+calendar-invalid-invitees = Inserisci un indirizzo email per ogni invitato.
 calendar-end-before-start = La fine non può precedere l’inizio

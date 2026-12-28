@@ -375,4 +375,6 @@ calendar-persist-reminder-close-failed = 关闭前无法安排后台提醒。请
 calendar-unsaved-title = 要保存此日程吗？
 calendar-unsaved-message = 如果不保存，您输入的内容将会丢失。
 
+calendar-invalid-url = 请输入网址，例如 example.com。
+calendar-invalid-invitees = 请为每位受邀者输入电子邮件地址。
 calendar-end-before-start = 结束时间不能早于开始时间

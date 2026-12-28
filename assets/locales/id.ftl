@@ -375,4 +375,6 @@ calendar-persist-reminder-close-failed = Pengingat latar belakang tidak dapat di
 calendar-unsaved-title = Simpan acara ini?
 calendar-unsaved-message = Jika tidak disimpan, yang Anda ketik akan hilang.
 
+calendar-invalid-url = Masukkan alamat web, misalnya example.com.
+calendar-invalid-invitees = Masukkan alamat email setiap tamu.
 calendar-end-before-start = Waktu selesai tidak boleh sebelum waktu mulai

@@ -363,4 +363,6 @@ calendar-persist-reminder-close-failed = Não foi possível agendar os lembretes
 calendar-unsaved-title = Salvar este evento?
 calendar-unsaved-message = Se você não salvar, o que digitou será perdido.
 
+calendar-invalid-url = Digite um endereço da web, como example.com.
+calendar-invalid-invitees = Digite um e-mail para cada convidado.
 calendar-end-before-start = O término não pode ser anterior ao início

@@ -10,7 +10,10 @@ use enzui_widgets::task_dialog::enz_task_dialog;
 const TIME_WIDTH: f32 = 112.0;
 
 pub(super) fn editor<'a>(app: &'a AppState, e: &'a Event) -> Element<'a, Message> {
-    let existing = app.event(e.id).is_some();
+    let original = app.event(e.id);
+    let existing = original.is_some();
+    let valid_url = e.editor_url(original).is_some();
+    let valid_invitees = e.valid_invitees(original);
     let mut rows = vec![
         form_row(
             enz_text_field(
@@ -100,7 +103,7 @@ pub(super) fn editor<'a>(app: &'a AppState, e: &'a Event) -> Element<'a, Message
     ));
     if app.editor_details {
         rows.push(form_break());
-        details(e, &mut rows);
+        details(e, &mut rows, valid_url, valid_invitees);
     }
 
     let form = enz_form(rows)
@@ -134,7 +137,7 @@ pub(super) fn editor<'a>(app: &'a AppState, e: &'a Event) -> Element<'a, Message
             )
             .id(iced::advanced::widget::Id::new("event-edit-save"))
             .kind(ButtonKind::Accent)
-            .enabled(e.has_valid_range()),
+            .enabled(e.has_valid_range() && valid_url && valid_invitees),
         )
         .into_surface()
 }
@@ -227,12 +230,22 @@ pub(super) fn choice<'a>(
 }
 
 /// What few events need: hidden in a new event until asked for.
-fn details<'a>(e: &'a Event, rows: &mut Vec<FormRow<'a, Message>>) {
+fn details<'a>(
+    e: &'a Event,
+    rows: &mut Vec<FormRow<'a, Message>>,
+    valid_url: bool,
+    valid_invitees: bool,
+) {
     rows.push(form_field(
         crate::l10n::tr("URL"),
         enz_text_field("", crate::l10n::tr("Add URL"), &e.url, Message::EditUrl)
             .aria_label(crate::l10n::tr("URL"))
             .id(editor_url_id())
+            .error(if valid_url {
+                String::new()
+            } else {
+                crate::l10n::localizer().text("calendar-invalid-url")
+            })
             .input_purpose(iced::advanced::input_method::Purpose::Url)
             .on_submit(Message::SaveEvent),
     ));
@@ -251,6 +264,11 @@ fn details<'a>(e: &'a Event, rows: &mut Vec<FormRow<'a, Message>>) {
             Message::EditInvitees,
         )
         .aria_label(crate::l10n::tr("Invitees"))
+        .error(if valid_invitees {
+            String::new()
+        } else {
+            crate::l10n::localizer().text("calendar-invalid-invitees")
+        })
         .input_purpose(iced::advanced::input_method::Purpose::Email)
         .on_submit(Message::SaveEvent),
     ));

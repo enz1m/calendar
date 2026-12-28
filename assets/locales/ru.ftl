@@ -375,4 +375,6 @@ calendar-persist-reminder-close-failed = Не удалось запланиро�
 calendar-unsaved-title = Сохранить это событие?
 calendar-unsaved-message = Если не сохранить, введённые данные будут потеряны.
 
+calendar-invalid-url = Введите веб-адрес, например example.com.
+calendar-invalid-invitees = Укажите электронную почту каждого гостя.
 calendar-end-before-start = Окончание не может быть раньше начала

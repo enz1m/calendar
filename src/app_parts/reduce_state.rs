@@ -360,9 +360,16 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         Message::EditColor(v) => edit(s, |e| e.color_category = v),
 
         Message::SaveEvent => {
-            if matches!(&s.overlay, Overlay::Editor(e) if !e.has_valid_range()) {
+            let Overlay::Editor(draft) = &s.overlay else {
+                return Task::none();
+            };
+            let original = s.event(draft.id);
+            if !draft.has_valid_range() || !draft.valid_invitees(original) {
                 return Task::none();
             }
+            let Some(url) = draft.editor_url(original) else {
+                return Task::none();
+            };
             s.park_editor();
             if let Overlay::Editor(e) = std::mem::take(&mut s.overlay) {
                 let e = *e;
@@ -371,7 +378,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 } else {
                     e.title.clone()
                 };
-                let mut e = Event { title, ..e };
+                let mut e = Event { title, url, ..e };
                 // Retiring an unsupported raw recurrence rule requires confirmation before
                 // changing the schedule.
                 if e.recurrence_raw.is_some()

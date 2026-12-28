@@ -363,4 +363,6 @@ calendar-persist-reminder-close-failed = Achtergrondherinneringen konden niet wo
 calendar-unsaved-title = Deze afspraak opslaan?
 calendar-unsaved-message = Als je het niet opslaat, gaat je invoer verloren.
 
+calendar-invalid-url = Voer een webadres in, zoals example.com.
+calendar-invalid-invitees = Voer voor elke gast een e-mailadres in.
 calendar-end-before-start = Het einde mag niet vóór het begin liggen
