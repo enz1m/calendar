@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.35 — 2026-12-28
+
+- Calendar warns you if an event ends before it starts.
+
 ## 0.1.34 — 2026-12-28
 
 - See the filename when you export a calendar.
