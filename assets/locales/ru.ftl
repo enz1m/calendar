@@ -135,6 +135,7 @@ calendar-no-events-match-cbd5f7 = Нет событий, соответству�
 calendar-no-events-on-this-day-24fce7 = Никаких событий в этот день.
 calendar-no-matching-events-50d8fd = Нет соответствующих событий
 calendar-no-upcoming-events-ff785c = Нет предстоящих событий
+calendar-no-events-to-export = Нет событий для экспорта.
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = Нет видимых событий для экспорта. Сначала включите календарь.
 calendar-none-dc937b = Нет
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = Не файл iCalendar (нет BEGIN:VCALENDAR).

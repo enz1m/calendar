@@ -104,6 +104,7 @@ calendar-no-events-found-in-this-file-2cad11 = Keine Termine in dieser Datei gef
 calendar-no-events-on-this-day-24fce7 = Keine Termine an diesem Tag.
 calendar-no-matching-events-50d8fd = Keine passenden Termine
 calendar-no-upcoming-events-ff785c = Keine anstehenden Termine
+calendar-no-events-to-export = Keine Termine zum Exportieren.
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = Keine sichtbaren Termine zum Exportieren – aktivieren Sie zuerst einen Kalender.
 calendar-none-dc937b = Keine
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = Keine iCalendar-Datei (BEGIN:VCALENDAR fehlt).

@@ -198,10 +198,12 @@ impl App {
                     .cloned()
                     .collect();
                 if events.is_empty() {
-                    s.publish_toast(
-                        "No visible events to export — turn a calendar on first.",
-                        ToastTone::Warning,
-                    );
+                    let message = if s.calendars.iter().any(|calendar| calendar.visible) {
+                        "No events to export."
+                    } else {
+                        "No visible events to export — turn a calendar on first."
+                    };
+                    s.publish_toast(message, ToastTone::Warning);
                     return Task::none();
                 }
                 if events

@@ -134,6 +134,7 @@ calendar-no-events-match-cbd5f7 = Egy esemény sem egyezik ezzel: „{ $arg0 }�
 calendar-no-events-on-this-day-24fce7 = Nincs esemény ezen a napon.
 calendar-no-matching-events-50d8fd = Nincs egyező esemény
 calendar-no-upcoming-events-ff785c = Nincs közelgő esemény
+calendar-no-events-to-export = Nincs exportálható esemény.
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = Nincs látható esemény az exportáláshoz. Előbb kapcsoljon be egy naptárt.
 calendar-none-dc937b = Nincs
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = Ez nem iCalendar-fájl (hiányzik a BEGIN:VCALENDAR).

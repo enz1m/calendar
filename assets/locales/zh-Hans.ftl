@@ -135,6 +135,7 @@ calendar-no-events-match-cbd5f7 = 没有匹配“{ $arg0 }”的日程
 calendar-no-events-on-this-day-24fce7 = 这一天没有日程。
 calendar-no-matching-events-50d8fd = 没有匹配的日程
 calendar-no-upcoming-events-ff785c = 没有即将到来的日程
+calendar-no-events-to-export = 没有可导出的日程。
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = 没有可导出的可见日程——请先开启一个日历。
 calendar-none-dc937b = 无
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = 不是 iCalendar 文件（没有 BEGIN:VCALENDAR）。

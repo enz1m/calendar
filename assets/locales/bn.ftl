@@ -135,6 +135,7 @@ calendar-no-events-match-cbd5f7 = কোনো ইভেন্ট মেলে �
 calendar-no-events-on-this-day-24fce7 = এই দিনে কোন ঘটনা নেই।
 calendar-no-matching-events-50d8fd = কোন মিল ইভেন্ট
 calendar-no-upcoming-events-ff785c = কোন আসন্ন ইভেন্ট
+calendar-no-events-to-export = এক্সপোর্ট করার মতো কোনো ইভেন্ট নেই।
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = রপ্তানি করার জন্য কোন দৃশ্যমান ইভেন্ট নেই — প্রথমে একটি ক্যালেন্ডার চালু করুন।
 calendar-none-dc937b = কিছু নয়
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = একটি iCalendar ফাইল নয় (কোন BEGIN:VCALENDAR) নয়।

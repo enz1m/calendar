@@ -134,6 +134,7 @@ calendar-no-events-match-cbd5f7 = Geen afspraken komen overeen met â€˜{ $arg0 }â
 calendar-no-events-on-this-day-24fce7 = Geen afspraken op deze dag.
 calendar-no-matching-events-50d8fd = Geen overeenkomende afspraken
 calendar-no-upcoming-events-ff785c = Geen aankomende afspraken
+calendar-no-events-to-export = Er zijn geen afspraken om te exporteren.
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = Er zijn geen zichtbare afspraken om te exporteren. Schakel eerst een agenda in.
 calendar-none-dc937b = Geen
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = Geen iCalendar-bestand (BEGIN:VCALENDAR ontbreekt).

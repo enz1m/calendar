@@ -135,6 +135,7 @@ calendar-no-events-match-cbd5f7 = कोई ईवेंट "{ $arg0 }" से �
 calendar-no-events-on-this-day-24fce7 = इस दिन कोई कार्यक्रम नहीं.
 calendar-no-matching-events-50d8fd = कोई मेल खाने वाला ईवेंट नहीं
 calendar-no-upcoming-events-ff785c = कोई आगामी ईवेंट नहीं
+calendar-no-events-to-export = निर्यात करने के लिए कोई इवेंट नहीं है।
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = निर्यात करने के लिए कोई दृश्यमान ईवेंट नहीं - पहले एक कैलेंडर चालू करें।
 calendar-none-dc937b = कोई नहीं
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = iCalendar फ़ाइल नहीं (कोई BEGIN नहीं:VCALENDAR)।

@@ -134,6 +134,7 @@ calendar-no-events-match-cbd5f7 = Inga händelser matchar ”{ $arg0 }”
 calendar-no-events-on-this-day-24fce7 = Inga händelser den här dagen.
 calendar-no-matching-events-50d8fd = Inga matchande händelser
 calendar-no-upcoming-events-ff785c = Inga kommande händelser
+calendar-no-events-to-export = Det finns inga händelser att exportera.
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = Inga synliga händelser att exportera. Visa en kalender först.
 calendar-none-dc937b = Ingen
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = Det här är ingen iCalendar-fil (BEGIN:VCALENDAR saknas).

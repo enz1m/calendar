@@ -135,6 +135,7 @@ calendar-no-events-match-cbd5f7 = Tidak ada acara yang cocok dengan "{ $arg0 }"
 calendar-no-events-on-this-day-24fce7 = Tidak ada acara pada hari ini.
 calendar-no-matching-events-50d8fd = Tidak ada acara yang cocok
 calendar-no-upcoming-events-ff785c = Tidak ada acara mendatang
+calendar-no-events-to-export = Tidak ada acara untuk diekspor.
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = Tidak ada acara yang terlihat untuk diekspor — aktifkan kalender terlebih dahulu.
 calendar-none-dc937b = Tidak Ada
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = Bukan file iCalendar (tidak ada BEGIN:VCALENDAR).

@@ -186,6 +186,7 @@
   "The calendar boot worker is unavailable.": "calendar-the-calendar-boot-worker-is-unavailable-d4ed8f",
   "Opening your calendar file failed unexpectedly.": "calendar-opening-your-calendar-file-failed-unexpectedly-595ad8",
   "Can't export while the window is closing.": "calendar-can-t-export-while-the-window-is-closing-e16ed5",
+  "No events to export.": "calendar-no-events-to-export",
   "No visible events to export — turn a calendar on first.": "calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9",
   "All day": "calendar-all-day-34233e",
   "All Day": "calendar-all-day-e0c5f0",

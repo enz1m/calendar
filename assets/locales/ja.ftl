@@ -135,6 +135,7 @@ calendar-no-events-match-cbd5f7 = 「{ $arg0 }」に一致するイベントは�
 calendar-no-events-on-this-day-24fce7 = この日はイベントはありません。
 calendar-no-matching-events-50d8fd = 一致するイベントはありません
 calendar-no-upcoming-events-ff785c = 今後のイベントはありません
+calendar-no-events-to-export = エクスポートする予定はありません。
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = エクスポートする表示可能なイベントはありません。最初にカレンダーをオンにしてください。
 calendar-none-dc937b = なし
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = iCalendarファイルではありません（BEGIN:VCALENDARがありません）。

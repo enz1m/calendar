@@ -134,6 +134,7 @@ calendar-no-events-match-cbd5f7 = Aucun évènement ne correspond à « { $arg0
 calendar-no-events-on-this-day-24fce7 = Aucun évènement ce jour-là.
 calendar-no-matching-events-50d8fd = Aucun évènement correspondant
 calendar-no-upcoming-events-ff785c = Aucun évènement à venir
+calendar-no-events-to-export = Aucun événement à exporter.
 calendar-no-visible-events-to-export-turn-a-calendar-on-fir-317ac9 = Aucun évènement visible à exporter. Affichez d’abord un calendrier.
 calendar-none-dc937b = Aucun
 calendar-not-an-icalendar-file-no-begin-vcalendar-762911 = Ce fichier n’est pas au format iCalendar (BEGIN:VCALENDAR absent).
