@@ -1,6 +1,8 @@
 //! Month grids, year cards and agenda lists.
 
-use enzui_core::calendar_semantics::{day_cell_semantics, day_state, position_of_index};
+use enzui_core::calendar_semantics::{
+    CalendarLabels, day_cell_semantics, day_state, position_of_index,
+};
 use enzui_core::civil_date::YearMonth;
 use enzui_theme::{SpaceToken, StrokeToken};
 use enzui_widgets::calendar::{CalendarEventSpan, calendar_span_overlay};
@@ -18,7 +20,7 @@ use iced::{Alignment, Background, Border, Element, Length, Padding};
 
 use crate::layout::Density;
 use crate::message::Message;
-use crate::model::{date_label, iso_week_number, weekday_labels};
+use crate::model::{iso_week_number, weekday_labels};
 use crate::state::{AppState, MenuTarget};
 
 const YEAR_GRID_GAP: SpaceToken = SpaceToken::Space3;
@@ -444,23 +446,26 @@ pub(crate) fn agenda(app: &AppState) -> Element<'_, Message> {
     let mut list = column![]
         .spacing(SpaceToken::Xs.px())
         .padding(SpaceToken::Md.px());
+    let localizer = crate::l10n::localizer();
+    let locale = localizer.locale_for(enzui_core::localization::LocaleCategory::Time);
     for (date, events) in days {
         let is_today = date == app.today;
+        let month_day = locale
+            .format_month_day(date)
+            .unwrap_or_else(|_| crate::l10n::number(date.day()));
+        let year = localizer
+            .scope(|| enzui_core::localization::LocalizedCalendarLabels.year_number(date.year()));
         list = list.push(
             container(
                 row![
-                    enz_text(date_label(date))
+                    enz_text(month_day)
                         .size(TextSize::Footnote)
                         .tone(if is_today {
                             TextTone::Accent
                         } else {
                             TextTone::Default
                         }),
-                    enz_text(crate::model::month_year_label(
-                        enzui_core::civil_date::YearMonth::of(date)
-                    ))
-                    .size(TextSize::Caption)
-                    .tone(TextTone::Muted),
+                    enz_text(year).size(TextSize::Caption).tone(TextTone::Muted),
                 ]
                 .mirrored(crate::l10n::rtl())
                 .spacing(SpaceToken::Sm.px())
