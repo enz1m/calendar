@@ -110,8 +110,16 @@ pub(super) fn run_export(
     use crate::ics_export::{ExportDisclosure, ExportResult};
     let (document, skipped, omissions) =
         crate::ics_export::serialize_calendar_checked(events, stamp);
+    let portal = path.starts_with("/run/flatpak/doc")
+        || std::env::var_os("XDG_RUNTIME_DIR")
+            .is_some_and(|dir| path.starts_with(std::path::Path::new(&dir).join("doc")));
+    let display = if portal {
+        path.file_name().unwrap_or(path.as_os_str())
+    } else {
+        path.as_os_str()
+    };
     let disclosure = ExportDisclosure {
-        path_display: path.to_string_lossy().into_owned(),
+        path_display: display.to_string_lossy().into_owned(),
         skipped,
         omissions,
     };
