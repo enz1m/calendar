@@ -26,6 +26,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.37" date="2026-12-28">
+      <description><p>Calendar asks you to correct invalid email addresses before inviting guests.</p></description>
+    </release>
     <release version="0.1.36" date="2026-12-28">
       <description><p>Short events are easier to read. When you export a calendar, Calendar tells you if it is empty or turned off.</p></description>
     </release>
