@@ -27,9 +27,22 @@ impl App {
                 return task.map(|event| Message::Theme(Box::new(event)));
             }
             Message::Shortcut(command) => {
-                // Modal and context-menu ownership suppresses shortcuts that text fields do not
-                // capture.
-                if s.overlay != Overlay::None || s.menu.is_open() {
+                if s.menu.is_open() {
+                    return Task::none();
+                }
+                if let (
+                    shortcuts::ShortcutCommand::DeleteSelected,
+                    Overlay::Details { id, on, .. },
+                ) = (command, &s.overlay)
+                {
+                    let id = *id;
+                    let delete = match on {
+                        Some(on) => Message::DeleteOccurrence { id, on: *on },
+                        None => Message::RequestDeleteEvent(id),
+                    };
+                    return self.update(delete);
+                }
+                if s.overlay != Overlay::None {
                     return Task::none();
                 }
                 match command {
