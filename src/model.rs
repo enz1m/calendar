@@ -212,6 +212,7 @@ pub(crate) struct Settings {
     pub show_week_numbers: bool,
     pub show_secondary_tz: bool,
     pub secondary_tz_offset_minutes: i32,
+    pub secondary_place: Option<String>,
 }
 
 impl Default for Settings {
@@ -227,6 +228,7 @@ impl Default for Settings {
             show_week_numbers: false,
             show_secondary_tz: false,
             secondary_tz_offset_minutes: 0,
+            secondary_place: None,
         }
     }
 }
@@ -323,4 +325,26 @@ pub(crate) fn date_label(date: Date) -> String {
 }
 pub(crate) fn full_date_label(date: Date) -> String {
     crate::l10n::date(date, enzui_core::localization::DateStyle::Full)
+}
+
+pub(crate) fn place_name(name: &str) -> String {
+    name.rsplit('/').next().unwrap_or(name).replace('_', " ")
+}
+
+impl Settings {
+    pub(crate) fn secondary_ruler(&self, date: Date) -> (i32, String) {
+        use crate::sysclock::{LocalInstant, local_minute_to_utc};
+        // The schedule has one ruler for all columns. Anchor it at local noon on the focused day.
+        let noon = i64::from(date.to_days()) * 1440 + 720;
+        if let Some(name) = &self.secondary_place
+            && let Ok(zone) = jiff::tz::TimeZone::get(name)
+            && let LocalInstant::Utc(utc) | LocalInstant::Ambiguous(utc) = local_minute_to_utc(noon)
+            && let Ok(instant) = jiff::Timestamp::from_second(utc * 60)
+        {
+            let offset = zone.to_offset(instant).seconds().div_euclid(60) - (noon - utc) as i32;
+            return (offset, place_name(name));
+        }
+        let offset = self.secondary_tz_offset_minutes;
+        (offset, secondary_tz_label(offset))
+    }
 }

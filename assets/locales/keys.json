@@ -308,5 +308,9 @@
   "Every": "calendar-every",
   "On": "calendar-on",
   "week": "calendar-week",
-  "weeks": "calendar-weeks"
+  "weeks": "calendar-weeks",
+  "Place": "calendar-place",
+  "Fixed offset": "calendar-fixed-offset",
+  "Follows local clock changes.": "calendar-follows-local-clock-changes",
+  "Show the hours of another place beside your own.": "calendar-show-the-hours-of-another-place-beside-your-own"
 }

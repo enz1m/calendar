@@ -374,3 +374,7 @@ calendar-every = Ismétlés
 calendar-on = Napok
 calendar-week = hét
 calendar-weeks = hét
+calendar-place = Hely
+calendar-fixed-offset = Rögzített eltérés
+calendar-follows-local-clock-changes = Követi a helyi óraátállítást.
+calendar-show-the-hours-of-another-place-beside-your-own = Másik hely ideje a saját mellett.

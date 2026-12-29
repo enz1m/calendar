@@ -380,3 +380,7 @@ calendar-every = Cada
 calendar-on = Días
 calendar-week = semana
 calendar-weeks = semanas
+calendar-place = Lugar
+calendar-fixed-offset = Diferencia fija
+calendar-follows-local-clock-changes = Sigue los cambios de hora locales.
+calendar-show-the-hours-of-another-place-beside-your-own = Muestra la hora de otro lugar junto a la tuya.

@@ -638,8 +638,10 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::SetShowSecondaryTz(v) => s.settings.show_secondary_tz = v,
 
-        Message::SetSecondaryTzOffset(v) => {
-            s.settings.secondary_tz_offset_minutes = v.clamp(-12 * 60, 14 * 60);
+        Message::PlaceQuery(v) => s.place_query = v,
+        Message::SetSecondaryPlace(place) => {
+            s.place_query.clear();
+            s.settings.secondary_place = place;
         }
 
         Message::ContextMenu(target, at) => {

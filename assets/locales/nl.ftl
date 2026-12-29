@@ -374,3 +374,7 @@ calendar-every = Elke
 calendar-on = Op
 calendar-week = week
 calendar-weeks = weken
+calendar-place = Plaats
+calendar-fixed-offset = Vast tijdsverschil
+calendar-follows-local-clock-changes = Volgt lokale tijdswijzigingen.
+calendar-show-the-hours-of-another-place-beside-your-own = Toon de tijd op een andere plek naast je eigen tijd.

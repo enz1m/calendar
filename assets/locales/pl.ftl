@@ -406,3 +406,7 @@ calendar-every = Co
 calendar-on = Dni
 calendar-week = tydzień
 calendar-weeks = tygodnie
+calendar-place = Miejsce
+calendar-fixed-offset = Stałe przesunięcie
+calendar-follows-local-clock-changes = Uwzględnia lokalne zmiany czasu.
+calendar-show-the-hours-of-another-place-beside-your-own = Pokazuj czas w innym miejscu obok swojego.

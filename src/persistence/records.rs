@@ -191,6 +191,8 @@ pub(crate) struct SettingsRec {
     pub show_secondary_tz: bool,
     #[serde(default)]
     pub secondary_tz_offset_minutes: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secondary_place: Option<String>,
 }
 
 fn default_first_day() -> String {
@@ -560,6 +562,7 @@ fn settings_to_rec(s: &Settings) -> SettingsRec {
         show_week_numbers: s.show_week_numbers,
         show_secondary_tz: s.show_secondary_tz,
         secondary_tz_offset_minutes: s.secondary_tz_offset_minutes,
+        secondary_place: s.secondary_place.clone(),
     }
 }
 
@@ -572,6 +575,7 @@ fn rec_to_settings(r: &SettingsRec) -> Settings {
         show_week_numbers: r.show_week_numbers,
         show_secondary_tz: r.show_secondary_tz,
         secondary_tz_offset_minutes: r.secondary_tz_offset_minutes,
+        secondary_place: r.secondary_place.clone(),
     }
 }
 

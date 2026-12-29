@@ -374,3 +374,7 @@ calendar-every = Var
 calendar-on = Dagar
 calendar-week = vecka
 calendar-weeks = veckor
+calendar-place = Plats
+calendar-fixed-offset = Fast tidsskillnad
+calendar-follows-local-clock-changes = Följer lokala tidsomställningar.
+calendar-show-the-hours-of-another-place-beside-your-own = Visa tiden på en annan plats bredvid din egen.

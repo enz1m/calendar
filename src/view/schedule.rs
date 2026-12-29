@@ -72,14 +72,13 @@ pub(crate) fn schedule_columns(
 
 pub(crate) fn schedule_config(app: &AppState) -> ScheduleConfig {
     let density = app.content_density();
-    let secondary_offset_minutes = (app.settings.show_secondary_tz
-        && density.allows_secondary_tz())
-    .then_some(app.settings.secondary_tz_offset_minutes);
+    let secondary = (app.settings.show_secondary_tz && density.allows_secondary_tz())
+        .then(|| app.settings.secondary_ruler(app.focus));
     ScheduleConfig {
         work_start_minute: app.settings.work_start_minute,
         work_end_minute: app.settings.work_end_minute,
-        secondary_offset_minutes,
-        secondary_label: secondary_offset_minutes.map(crate::model::secondary_tz_label),
+        secondary_offset_minutes: secondary.as_ref().map(|v| v.0),
+        secondary_label: secondary.map(|v| v.1),
         ..ScheduleConfig::default()
     }
 }

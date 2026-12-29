@@ -16,3 +16,7 @@ calendar-every = Every
 calendar-on = On
 calendar-week = week
 calendar-weeks = weeks
+calendar-place = Place
+calendar-fixed-offset = Fixed offset
+calendar-follows-local-clock-changes = Follows local clock changes.
+calendar-show-the-hours-of-another-place-beside-your-own = Show the hours of another place beside your own.

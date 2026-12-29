@@ -98,27 +98,70 @@ pub(crate) fn settings(app: &AppState) -> Element<'_, Message> {
         0,
         enz_preferences_row(crate::l10n::tr("Secondary timezone"))
             .icon("globe")
-        .subtitle(crate::l10n::tr(
-            "The main ruler always reads in your local (system) timezone; this adds a second one.",
-        ))
-        .switch(s.show_secondary_tz, Message::SetShowSecondaryTz)
-        .into_element(),
+            .subtitle(crate::l10n::tr(
+                "Show the hours of another place beside your own.",
+            ))
+            .switch(s.show_secondary_tz, Message::SetShowSecondaryTz)
+            .into_element(),
     )];
     if s.show_secondary_tz {
+        static PLACES: std::sync::LazyLock<Vec<(String, String)>> =
+            std::sync::LazyLock::new(|| {
+                let mut places: Vec<_> = jiff::tz::db()
+                    .available()
+                    .filter_map(|zone| {
+                        let name = zone.to_string();
+                        let (region, _) = name.rsplit_once('/')?;
+                        if matches!(region, "Etc" | "SystemV") {
+                            return None;
+                        }
+                        let label = format!(
+                            "{} · {}",
+                            crate::model::place_name(&name),
+                            region.replace('_', " ")
+                        );
+                        Some((name, label))
+                    })
+                    .collect();
+                places.sort_by(|a, b| a.1.cmp(&b.1));
+                places
+            });
+        let mut labels = vec![crate::model::secondary_tz_label(
+            s.secondary_tz_offset_minutes,
+        )];
+        labels.extend(PLACES.iter().map(|(_, label)| label.clone()));
+        let selected = PLACES
+            .iter()
+            .position(|(name, _)| Some(name) == s.secondary_place.as_ref());
+        let (offset, label) = s.secondary_ruler(app.focus);
+        let description = if selected.is_some() {
+            format!(
+                "{} h · {}",
+                crate::model::secondary_tz_label(offset).trim_start_matches("UTC"),
+                crate::l10n::tr("Follows local clock changes.")
+            )
+        } else {
+            crate::l10n::tr("Fixed offset")
+        };
         zone_rows.push((
             1,
-            enz_preferences_row(crate::l10n::tr("Timezone"))
+            enz_preferences_row(crate::l10n::tr("Place"))
                 .icon("clock")
+                .subtitle(description)
                 .control(
-                    enz_stepper(s.secondary_tz_offset_minutes, Message::SetSecondaryTzOffset)
-                        .aria_label(crate::l10n::tr("Secondary timezone offset"))
-                        .id(iced::advanced::widget::Id::new("calendar-secondary-offset"))
-                        .min(-12 * 60)
-                        .max(14 * 60)
-                        .step(60)
-                        .value_text(crate::model::secondary_tz_label(
-                            s.secondary_tz_offset_minutes,
-                        )),
+                    enz_combo_box("", labels, None, |_| Message::SetSecondaryPlace(None))
+                        .aria_label(crate::l10n::tr("Place"))
+                        .selected_index(Some(selected.map_or(0, |i| i + 1)))
+                        .shown_as(label)
+                        .on_select_index(move |i| {
+                            Message::SetSecondaryPlace(
+                                i.checked_sub(1)
+                                    .and_then(|i| PLACES.get(i).map(|(name, _)| name.clone())),
+                            )
+                        })
+                        .searchable(app.place_query.clone(), Message::PlaceQuery)
+                        .width(Length::Fixed(165.0))
+                        .popup_width(280.0),
                 )
                 .into_element(),
         ));

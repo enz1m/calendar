@@ -383,3 +383,7 @@ calendar-every = Alle
 calendar-on = Am
 calendar-week = Woche
 calendar-weeks = Wochen
+calendar-place = Ort
+calendar-fixed-offset = Fester Zeitversatz
+calendar-follows-local-clock-changes = Folgt der Zeitumstellung vor Ort.
+calendar-show-the-hours-of-another-place-beside-your-own = Zeige die Uhrzeit eines anderen Ortes neben der eigenen.
