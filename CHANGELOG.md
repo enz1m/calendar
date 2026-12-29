@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.38
+
+- Calendar keeps invalid times visible so you can correct them before saving.
+
 ## 0.1.37 — 2026-12-28
 
 - Calendar asks you to correct invalid email addresses before inviting guests.
