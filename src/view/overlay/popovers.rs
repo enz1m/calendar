@@ -193,7 +193,7 @@ fn quick_add_popover<'a>(app: &'a AppState, draft: &'a Event) -> Element<'a, Mes
         Space::new().width(Length::Fill).height(Length::Shrink),
         enz_button(crate::l10n::tr("Add"), Message::QuickAddSave)
             .id(iced::advanced::widget::Id::new("calendar-quick-add-save"))
-            .enabled(draft.has_valid_range())
+            .enabled(app.time_drafts.valid_range(draft))
             .kind(ButtonKind::Accent)
             .size(ButtonSize::Sm),
     ]

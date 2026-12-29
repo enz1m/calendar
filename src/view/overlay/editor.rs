@@ -137,7 +137,7 @@ pub(super) fn editor<'a>(app: &'a AppState, e: &'a Event) -> Element<'a, Message
             )
             .id(iced::advanced::widget::Id::new("event-edit-save"))
             .kind(ButtonKind::Accent)
-            .enabled(e.has_valid_range() && valid_url && valid_invitees),
+            .enabled(app.time_drafts.valid_range(e) && valid_url && valid_invitees),
         )
         .into_surface()
 }

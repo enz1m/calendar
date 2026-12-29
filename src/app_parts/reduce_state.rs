@@ -140,7 +140,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         }
 
         Message::QuickAddSave => {
-            if matches!(&s.overlay, Overlay::QuickAdd(q) if !q.draft.has_valid_range()) {
+            if matches!(&s.overlay, Overlay::QuickAdd(q) if !s.time_drafts.valid_range(&q.draft)) {
                 return Task::none();
             }
             if let Overlay::QuickAdd(q) = std::mem::take(&mut s.overlay) {
@@ -163,7 +163,9 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 s.editing_occurrence = None;
                 s.pending_recurrence_edit = None;
                 let original = s.editor_original.take();
+                let times = std::mem::take(&mut s.time_drafts);
                 s.set_overlay(Overlay::Editor(q.draft));
+                s.time_drafts = times;
                 s.editor_original = original;
             }
         }
@@ -364,7 +366,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 return Task::none();
             };
             let original = s.event(draft.id);
-            if !draft.has_valid_range() || !draft.valid_invitees(original) {
+            if !s.time_drafts.valid_range(draft) || !draft.valid_invitees(original) {
                 return Task::none();
             }
             let Some(url) = draft.editor_url(original) else {

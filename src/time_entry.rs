@@ -28,8 +28,17 @@ impl TimeDrafts {
     }
 
     pub(crate) fn reseed(&mut self, event: &Event, fmt: &TimeFormat) {
-        self.start = event.start_minute.format(fmt);
-        self.end = work_hour_text(event.end_minute.get(), fmt);
+        if self.start_error.is_none() {
+            self.start = event.start_minute.format(fmt);
+        }
+        if self.end_error.is_none() {
+            self.end = work_hour_text(event.end_minute.get(), fmt);
+        }
+    }
+
+    pub(crate) fn valid_range(&self, event: &Event) -> bool {
+        event.has_valid_range()
+            && (event.all_day || (self.start_error.is_none() && self.end_error.is_none()))
     }
 }
 
@@ -59,14 +68,16 @@ pub(crate) fn apply_start(
     outcome: TimeFieldEvent,
 ) {
     match outcome {
-        TimeFieldEvent::Drafted(text) => drafts.start = text,
+        TimeFieldEvent::Drafted(text) => {
+            drafts.start_error = fmt.parse(&text).err().map(|_| refusal_hint(fmt));
+            drafts.start = text;
+        }
         TimeFieldEvent::Committed(time) => {
             let duration = event.duration_minutes();
             event.start_minute = minute_of(time);
             event.set_duration_minutes(duration);
-            drafts.reseed(event, fmt);
             drafts.start_error = None;
-            drafts.end_error = None;
+            drafts.reseed(event, fmt);
         }
         TimeFieldEvent::Refused(_) => drafts.start_error = Some(refusal_hint(fmt)),
     }
@@ -79,7 +90,10 @@ pub(crate) fn apply_end(
     outcome: TimeFieldEvent,
 ) {
     match outcome {
-        TimeFieldEvent::Drafted(text) => drafts.end = text,
+        TimeFieldEvent::Drafted(text) => {
+            drafts.end_error = fmt.parse(&text).err().map(|_| refusal_hint(fmt));
+            drafts.end = text;
+        }
         TimeFieldEvent::Committed(time) => {
             event.end_minute = minute_of(time);
             if event.end_date == event.date
@@ -88,9 +102,8 @@ pub(crate) fn apply_end(
             {
                 event.end_minute = MinuteOfDay::new(MINUTES_PER_DAY);
             }
-            drafts.reseed(event, fmt);
-            drafts.start_error = None;
             drafts.end_error = None;
+            drafts.reseed(event, fmt);
         }
         TimeFieldEvent::Refused(_) => drafts.end_error = Some(refusal_hint(fmt)),
     }
@@ -120,4 +133,41 @@ pub(crate) fn parse_work_hour(text: &str, fmt: &TimeFormat, end: bool) -> Option
 #[must_use]
 pub(crate) fn duration_label(event: &Event) -> String {
     format_duration(event.duration_minutes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{App, Message, Overlay};
+
+    #[test]
+    fn committing_start_preserves_an_invalid_end_and_blocks_save() {
+        for (existing, details, text) in [
+            (false, false, "99:99"),
+            (false, true, "25:70"),
+            (true, true, "99:99"),
+        ] {
+            let mut app = App::test_new().0;
+            if existing {
+                app.step(Message::OpenEditor(app.state.events[0].id));
+            } else {
+                app.step(Message::NewEvent);
+                if details {
+                    app.step(Message::EditorShowDetails);
+                }
+            }
+            app.step(Message::EditEndTime(TimeFieldEvent::Drafted(text.into())));
+            app.step(Message::EditStartTime(TimeFieldEvent::Committed(
+                TimeOfDay::hm(4, 0).unwrap(),
+            )));
+            app.step(Message::SaveEvent);
+            assert!(matches!(app.state.overlay, Overlay::Editor(_)));
+            assert_eq!(app.state.time_drafts.end, text);
+            assert!(app.state.time_drafts.end_error.is_some());
+            app.step(Message::EditEndTime(TimeFieldEvent::Committed(
+                TimeOfDay::hm(5, 0).unwrap(),
+            )));
+            assert!(app.state.time_drafts.end_error.is_none());
+        }
+    }
 }
