@@ -279,7 +279,8 @@ fn shift_byday_with_move(draft: &mut Event, original: &Event, delta: i32) {
 // A retained monthly BYDAY rule follows a series move the same way: 2TU moved a day later becomes
 // 2WE.
 fn shift_raw_byday_with_move(draft: &mut Event, original: &Event, delta: i32) {
-    if draft.recurrence_raw != original.recurrence_raw
+    if delta == 0
+        || draft.recurrence_raw != original.recurrence_raw
         || !matches!(
             crate::recurrence::monthly_shape(original),
             crate::recurrence::Shape::MonthlyByDay(_)

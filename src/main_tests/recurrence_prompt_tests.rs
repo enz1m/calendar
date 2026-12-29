@@ -87,3 +87,21 @@ fn following_edit_of_a_counted_series_keeps_its_end_after_deletions() {
             .any(|event| event.occurs_on(last.add_days(7)))
     );
 }
+
+#[test]
+fn renaming_a_series_preserves_the_imported_rule() {
+    let (mut app, date) = weekly();
+    let rule = "FREQ=MONTHLY;BYDAY=2WE,-1FR;INTERVAL=2";
+    let event = &mut app.state.events[0];
+    event.recurrence = Recurrence::Monthly;
+    event.recurrence_interval = 2;
+    event.recurrence_raw = Some(rule.into());
+    app.step(Message::OpenOccurrenceEditor { id: 1, on: date });
+    app.step(Message::EditTitle("Planning".into()));
+    app.step(Message::SaveEvent);
+    app.step(Message::RecurrenceChoiceAll);
+    let saved = app.state.event(1).unwrap();
+    assert_eq!(saved.title, "Planning");
+    assert_eq!(saved.recurrence_raw.as_deref(), Some(rule));
+    assert_eq!(saved.recurrence_interval, 2);
+}

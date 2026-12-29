@@ -1,6 +1,7 @@
 //! Event editor dialog and its chrome.
 
 use super::*;
+use enzui_core::civil_date::Weekday;
 use enzui_widgets::dialog_actions::dialog_action;
 use enzui_widgets::form::FormRow;
 use enzui_widgets::stepper::enz_stepper_u32;
@@ -43,18 +44,52 @@ pub(super) fn editor<'a>(app: &'a AppState, e: &'a Event) -> Element<'a, Message
         moment(app, e, "Starts", DateField::Start),
         moment(app, e, "Ends", DateField::End),
         form_break(),
-        choice(
-            "Repeat",
-            "event-edit-repeat",
-            Recurrence::ALL
-                .iter()
-                .map(|r| crate::l10n::tr(r.label()))
-                .collect(),
-            Recurrence::ALL.iter().position(|r| *r == e.recurrence),
-            |index| Message::EditRecurrence(Recurrence::ALL[index]),
-        ),
     ];
-
+    let weekdays = e.recurrence == Recurrence::Weekly
+        && e.recurrence_interval == 1
+        && e.recurrence_weekdays.len() == 5
+        && WORK.iter().all(|day| e.recurrence_weekdays.contains(day));
+    let mut options: Vec<_> = Recurrence::ALL
+        .iter()
+        .map(|r| crate::l10n::tr(r.label()))
+        .collect();
+    options.insert(2, crate::l10n::tr("Every weekday"));
+    let selected = Recurrence::ALL
+        .iter()
+        .position(|r| *r == e.recurrence)
+        .map(|i| if weekdays { 2 } else { i + usize::from(i >= 2) });
+    rows.push(choice(
+        "Repeat",
+        "event-edit-repeat",
+        options,
+        selected,
+        |i| {
+            if i == 2 {
+                Message::RepeatWeekdays
+            } else {
+                Message::EditRecurrence(Recurrence::ALL[i - usize::from(i > 2)])
+            }
+        },
+    ));
+    if e.recurrence == Recurrence::Weekly && !weekdays && e.recurrence_raw.is_none() {
+        let n = e.recurrence_interval.max(1);
+        rows.push(form_field(
+            crate::l10n::tr("Every"),
+            enz_stepper_u32(n, Message::EditRecurrenceInterval)
+                .min(1)
+                .max(52.max(n))
+                .step(1)
+                .aria_label(crate::l10n::tr("Every"))
+                .value_text(format!(
+                    "{n} {}",
+                    crate::l10n::tr(if n == 1 { "week" } else { "weeks" })
+                )),
+        ));
+        rows.push(form_field(
+            crate::l10n::tr("On"),
+            day_buttons(e, app.settings.first_day_of_week),
+        ));
+    }
     if e.recurrence != Recurrence::None {
         rows.push(choice(
             "End repeat",
@@ -201,7 +236,11 @@ fn date_button<'a>(
     .label_visible(false)
     .value_text(crate::l10n::date(
         value,
-        enzui_core::localization::DateStyle::MediumWeekday,
+        if app.window_width < 480.0 {
+            enzui_core::localization::DateStyle::Short
+        } else {
+            enzui_core::localization::DateStyle::MediumWeekday
+        },
     ))
     .today(Some(app.today))
     .id(state.trigger_id())
@@ -331,4 +370,52 @@ pub(super) fn color_key_label(key: &str) -> String {
         Some(first) => first.to_uppercase().collect::<String>() + c.as_str(),
         None => String::new(),
     }
+}
+
+const WORK: [Weekday; 5] = [
+    Weekday::Monday,
+    Weekday::Tuesday,
+    Weekday::Wednesday,
+    Weekday::Thursday,
+    Weekday::Friday,
+];
+
+fn chosen_days(e: &Event) -> Vec<Weekday> {
+    if e.recurrence_weekdays.is_empty() {
+        vec![e.date.weekday()]
+    } else {
+        e.recurrence_weekdays.clone()
+    }
+}
+
+fn day_buttons<'a>(e: &Event, first: Weekday) -> Element<'a, Message> {
+    let chosen = chosen_days(e);
+    row((0..7)
+        .map(|i| Weekday::from_index((first.index() + i) % 7))
+        .map(|day| {
+            let on = chosen.contains(&day);
+            let name = crate::model::weekday_full(day);
+            enz_button(
+                name.chars().take(1).collect::<String>(),
+                Message::ToggleRepeatDay(day),
+            )
+            .kind(if on {
+                ButtonKind::Accent
+            } else {
+                ButtonKind::Secondary
+            })
+            .size(ButtonSize::Xs)
+            .selected(on)
+            .min_width(22.0)
+            .fill_width(true)
+            .aria_label(name)
+            .id(iced::advanced::widget::Id::from(format!(
+                "event-day-{}",
+                day.index()
+            )))
+            .into_element()
+        }))
+    .spacing(SpaceToken::Xs.px())
+    .width(Length::Fill)
+    .into()
 }

@@ -319,6 +319,8 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
 
         Message::EditRecurrence(v) => {
             edit(s, |e| {
+                e.recurrence_interval = 1;
+                e.recurrence_weekdays.clear();
                 e.recurrence = v;
                 if v == model::Recurrence::None {
                     e.recurrence_until = None;
@@ -327,6 +329,23 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
             });
         }
 
+        Message::RepeatWeekdays => edit(s, |e| {
+            e.recurrence = model::Recurrence::Weekly;
+            e.recurrence_interval = 1;
+            e.recurrence_weekdays = Weekday::ALL[..5].to_vec();
+        }),
+        Message::ToggleRepeatDay(day) => edit(s, |e| {
+            let days = &mut e.recurrence_weekdays;
+            if days.is_empty() {
+                days.push(e.date.weekday());
+            }
+            if !days.contains(&day) {
+                days.push(day);
+            } else if days.len() > 1 {
+                days.retain(|d| *d != day);
+            }
+        }),
+        Message::EditRecurrenceInterval(n) => edit(s, |e| e.recurrence_interval = n.max(1)),
         Message::EditRecurrenceUntil(v) => {
             if matches!(&s.overlay, Overlay::Editor(e) if v >= e.date) {
                 edit(s, |e| e.recurrence_until = Some(v));
@@ -394,6 +413,22 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 {
                     s.overlay = Overlay::RetireRecurrenceConfirm(Box::new(e));
                     return Task::none();
+                }
+                if e.recurrence == model::Recurrence::Weekly
+                    && !e.recurrence_weekdays.is_empty()
+                    && e.recurrence_raw.is_none()
+                    && s.event(e.id).is_none_or(|original| {
+                        original.recurrence_weekdays != e.recurrence_weekdays
+                    })
+                {
+                    let shift = e
+                        .recurrence_weekdays
+                        .iter()
+                        .map(|day| day.offset_from(e.date.weekday()))
+                        .min()
+                        .unwrap_or(0) as i32;
+                    e.date = e.date.add_days(shift);
+                    e.end_date = e.end_date.add_days(shift);
                 }
                 let occurrence = s.editing_occurrence.take();
                 let recurring_occurrence = occurrence.filter(|on| {
