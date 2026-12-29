@@ -26,6 +26,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.39" date="2026-12-29">
+      <description><p>Choose a name and color for a new calendar, repeat events on selected weekdays and follow a second time zone.</p></description>
+    </release>
     <release version="0.1.38" date="2026-12-29">
       <description><p>Calendar keeps invalid times visible so you can correct them before saving.</p></description>
     </release>

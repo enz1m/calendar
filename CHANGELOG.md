@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.39
+
+- Choose a name and color for a new calendar, repeat events on selected weekdays and follow a second time zone.
+
 ## 0.1.38
 
 - Calendar keeps invalid times visible so you can correct them before saving.
