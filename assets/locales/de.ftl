@@ -375,3 +375,6 @@ calendar-unsaved-message = Wenn Sie es nicht speichern, gehen Ihre Eingaben verl
 calendar-invalid-url = Webadresse eingeben, z. B. example.com.
 calendar-invalid-invitees = Für jeden Gast eine E-Mail-Adresse eingeben.
 calendar-end-before-start = Das Ende darf nicht vor dem Beginn liegen
+calendar-new-calendar = Neuer Kalender
+calendar-for-example-family = Zum Beispiel Familie
+calendar-give-the-calendar-a-name = Gib dem Kalender einen Namen.

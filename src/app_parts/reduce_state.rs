@@ -241,11 +241,16 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 );
                 return Task::none();
             }
-            let cal = s.add_calendar();
-            s.publish_toast(
-                crate::l10n::format("Added “{cal}”", &[("cal", (cal).as_str().into())]),
-                ToastTone::Success,
-            );
+            let keys = crate::model::CALENDAR_COLOR_KEYS;
+            s.calendar_editor = Some(crate::calendars::Editor {
+                creating: true,
+                id: String::new(),
+                name: String::new(),
+                color: keys[s.calendars.len() % keys.len()].into(),
+                destination: None,
+                removing: false,
+                error: None,
+            });
         }
 
         Message::ToggleTitlebarOverflow => {

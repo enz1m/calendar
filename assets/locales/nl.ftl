@@ -366,3 +366,6 @@ calendar-unsaved-message = Als je het niet opslaat, gaat je invoer verloren.
 calendar-invalid-url = Voer een webadres in, zoals example.com.
 calendar-invalid-invitees = Voer voor elke gast een e-mailadres in.
 calendar-end-before-start = Het einde mag niet vóór het begin liggen
+calendar-new-calendar = Nieuwe agenda
+calendar-for-example-family = Bijvoorbeeld Gezin
+calendar-give-the-calendar-a-name = Geef de agenda een naam.

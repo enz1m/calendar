@@ -53,7 +53,7 @@ fn import_cancellation_stale_reply_destination_and_uid_deduplication() {
         vec![uri],
     )));
     // A second destination distinguishes the chosen calendar from a first-visible fallback.
-    let chosen = app.state.add_calendar();
+    let chosen = app.state.add_calendar("Other".into(), "green".into());
 
     let _ = app.update(Message::ImportEvents);
     drop(pump_chooser(&mut app));

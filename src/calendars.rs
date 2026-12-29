@@ -22,6 +22,7 @@ pub(crate) enum Action {
 
 #[derive(Clone, Debug)]
 pub(crate) struct Editor {
+    pub creating: bool,
     pub id: String,
     pub name: String,
     pub color: String,
@@ -40,6 +41,7 @@ pub(crate) fn reduce(state: &mut AppState, action: Action) -> Task<Message> {
                 return Task::none();
             };
             state.calendar_editor = Some(Editor {
+                creating: false,
                 id,
                 name: calendar.name.clone(),
                 color: calendar.color.clone(),
@@ -72,7 +74,7 @@ pub(crate) fn reduce(state: &mut AppState, action: Action) -> Task<Message> {
                     draft.error = None;
                 }
                 Action::RequestRemoval => {
-                    draft.removing = true;
+                    draft.removing = !draft.creating;
                     draft.error = None;
                     return Task::none();
                 }
@@ -87,11 +89,31 @@ pub(crate) fn reduce(state: &mut AppState, action: Action) -> Task<Message> {
                         || name.chars().count() > 120
                         || name.chars().any(char::is_control)
                     {
-                        draft.error = Some("Use a name of 1–120 characters without line breaks.");
+                        draft.error = Some(if name.is_empty() {
+                            "Give the calendar a name."
+                        } else {
+                            "Use a name of 1–120 characters without line breaks."
+                        });
                         return Task::none();
                     }
                     if !CALENDAR_COLOR_KEYS.contains(&draft.color.as_str()) {
                         draft.error = Some("Choose one of the calendar colors.");
+                        return Task::none();
+                    }
+                    if draft.creating {
+                        if state.calendars.len() >= crate::persistence::MAX_CALENDARS {
+                            draft.error =
+                                Some("Calendar limit reached. Remove an unused calendar first.");
+                            return Task::none();
+                        }
+                        let name = name.to_owned();
+                        let color = draft.color.clone();
+                        state.calendar_editor = None;
+                        state.add_calendar(name.clone(), color);
+                        state.publish_toast(
+                            crate::l10n::format("Added “{cal}”", &[("cal", name.as_str().into())]),
+                            enzui_widgets::toast::ToastTone::Success,
+                        );
                         return Task::none();
                     }
                     let Some(calendar) = state.calendars.iter_mut().find(|c| c.id == draft.id)

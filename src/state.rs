@@ -714,22 +714,20 @@ impl AppState {
         }
     }
 
-    pub(crate) fn add_calendar(&mut self) -> String {
+    pub(crate) fn add_calendar(&mut self, name: String, color: String) -> String {
         let n = (1..)
             .find(|n| {
-                let id = format!("cal.user{n}");
-                let name = crate::l10n::format("Calendar {n}", &[("n", i64::from(*n).into())]);
-                !self.calendars.iter().any(|c| c.id == id || c.name == name)
+                !self
+                    .calendars
+                    .iter()
+                    .any(|c| c.id == format!("cal.user{n}"))
             })
-            .unwrap_or(1);
-        let keys = crate::model::CALENDAR_COLOR_KEYS;
-        let color = keys[self.calendars.len() % keys.len()];
-        let name = crate::l10n::format("Calendar {n}", &[("n", i64::from(n).into())]);
+            .expect("an open range always has a free number");
         self.calendars.push(Calendar {
             id: format!("cal.user{n}"),
             name: name.clone(),
             section: "Other".into(),
-            color: color.to_owned(),
+            color,
             visible: true,
         });
         name

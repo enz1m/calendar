@@ -14,13 +14,17 @@ fn error_row(draft: &Editor) -> Option<enzui_widgets::form::FormRow<'_, Message>
 
 pub(super) fn editor<'a>(app: &'a AppState, draft: &'a Editor) -> Element<'a, Message> {
     let colors = &crate::model::CALENDAR_COLOR_KEYS;
-    let removable = app.calendars.len() > 1;
+    let new = draft.creating;
+    let removable = app.calendars.len() > 1 || new;
     let mut rows = vec![
         form_field(
             crate::l10n::tr("Name"),
-            enz_text_field("", "", &draft.name, |name| {
-                Message::Calendar(Action::Name(name))
-            })
+            enz_text_field(
+                "",
+                crate::l10n::tr(if new { "For example, Family" } else { "" }),
+                &draft.name,
+                |name| Message::Calendar(Action::Name(name)),
+            )
             .aria_label(crate::l10n::tr("Calendar name"))
             .id(Id::new("calendar-name"))
             .on_submit(Message::Calendar(Action::Save)),
@@ -37,6 +41,9 @@ pub(super) fn editor<'a>(app: &'a AppState, draft: &'a Editor) -> Element<'a, Me
             },
         ),
     ];
+    if let Some(error) = error_row(draft) {
+        rows.insert(1, error);
+    }
     if !removable {
         rows.push(form_row(
             enz_text(crate::l10n::tr(
@@ -46,11 +53,15 @@ pub(super) fn editor<'a>(app: &'a AppState, draft: &'a Editor) -> Element<'a, Me
             .tone(TextTone::Muted),
         ));
     }
-    rows.extend(error_row(draft));
-    enz_task_dialog(crate::l10n::tr("Edit calendar"))
-        .width(WIDTH)
-        .content(enz_form(rows).inset(SpaceToken::None))
-        .action(
+    let mut dialog = enz_task_dialog(crate::l10n::tr(if new {
+        "New calendar"
+    } else {
+        "Edit calendar"
+    }))
+    .width(WIDTH)
+    .content(enz_form(rows).inset(SpaceToken::None));
+    if !new {
+        dialog = dialog.action(
             dialog_action(
                 crate::l10n::tr("Remove…"),
                 Message::Calendar(Action::RequestRemoval),
@@ -58,15 +69,20 @@ pub(super) fn editor<'a>(app: &'a AppState, draft: &'a Editor) -> Element<'a, Me
             .enabled(removable)
             .id(Id::new("calendar-remove"))
             .leading(),
-        )
+        );
+    }
+    dialog
         .action(
             dialog_action(crate::l10n::tr("Cancel"), Message::Calendar(Action::Cancel))
                 .id(Id::new("calendar-edit-cancel")),
         )
         .action(
-            dialog_action(crate::l10n::tr("Save"), Message::Calendar(Action::Save))
-                .kind(ButtonKind::Accent)
-                .id(Id::new("calendar-edit-save")),
+            dialog_action(
+                crate::l10n::tr(if new { "Add" } else { "Save" }),
+                Message::Calendar(Action::Save),
+            )
+            .kind(ButtonKind::Accent)
+            .id(Id::new("calendar-edit-save")),
         )
         .into_surface()
 }

@@ -8,3 +8,6 @@ calendar-gray-0e92d6 = Grey
 calendar-organizer-715a9c = Organiser
 
 calendar-end-before-start = End cannot be before start
+calendar-new-calendar = New calendar
+calendar-for-example-family = For example, Family
+calendar-give-the-calendar-a-name = Give the calendar a name.

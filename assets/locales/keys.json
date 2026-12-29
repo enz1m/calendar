@@ -300,5 +300,8 @@
   "Discard and close": "calendar-persist-discard-close",
   "Background reminders could not be scheduled before closing. Retry to schedule them before quitting.": "calendar-persist-reminder-close-failed",
   "Save this event?": "calendar-unsaved-title",
-  "If you don’t save it, what you typed is lost.": "calendar-unsaved-message"
+  "If you don’t save it, what you typed is lost.": "calendar-unsaved-message",
+  "New calendar": "calendar-new-calendar",
+  "For example, Family": "calendar-for-example-family",
+  "Give the calendar a name.": "calendar-give-the-calendar-a-name"
 }

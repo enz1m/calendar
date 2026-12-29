@@ -366,3 +366,6 @@ calendar-unsaved-message = Om du inte sparar det går det du har skrivit förlor
 calendar-invalid-url = Ange en webbadress, t.ex. example.com.
 calendar-invalid-invitees = Ange en e-postadress för varje gäst.
 calendar-end-before-start = Sluttiden får inte vara före starttiden
+calendar-new-calendar = Ny kalender
+calendar-for-example-family = Till exempel Familj
+calendar-give-the-calendar-a-name = Ge kalendern ett namn.

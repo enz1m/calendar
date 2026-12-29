@@ -76,7 +76,12 @@ fn calendar_management_metadata_and_safe_removal_survive_relaunch() {
     app.step(Message::Calendar(Action::Name("Discarded name".into())));
     app.step(Message::Calendar(Action::Cancel));
     assert_ne!(app.state.calendars[0].name, "Discarded name");
+    let count = app.state.calendars.len();
     app.step(Message::AddCalendar);
+    app.step(Message::Calendar(Action::Save));
+    assert_eq!(app.state.calendars.len(), count);
+    app.step(Message::Calendar(Action::Name("Other".into())));
+    app.step(Message::Calendar(Action::Save));
     let destination = app.state.calendars.last().unwrap().id.clone();
     let before = app.state.events.clone();
     app.step(Message::Calendar(Action::Edit(destination.clone())));

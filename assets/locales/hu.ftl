@@ -366,3 +366,6 @@ calendar-unsaved-message = Ha nem menti, a beírt adatok elvesznek.
 calendar-invalid-url = Adjon meg egy webcímet, például example.com.
 calendar-invalid-invitees = Adja meg minden vendég e-mail-címét.
 calendar-end-before-start = A befejezés nem lehet korábban a kezdésnél
+calendar-new-calendar = Új naptár
+calendar-for-example-family = Például Család
+calendar-give-the-calendar-a-name = Adjon nevet a naptárnak.
