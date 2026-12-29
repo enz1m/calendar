@@ -159,6 +159,10 @@ fn titlebar_search(app: &AppState) -> Element<'_, Message> {
         .list_label(crate::l10n::tr("Search results"))
         .id_prefix("calendar-search-result");
     enz_titlebar_search(&app.search_query, Message::SearchChanged)
+        .enabled(!matches!(
+            app.overlay,
+            crate::state::Overlay::Details { .. }
+        ))
         .placeholder(crate::l10n::tr("Search events…"))
         .id(iced::advanced::widget::Id::new("calendar-titlebar-search"))
         .on_submit(Message::OpenSearch)
