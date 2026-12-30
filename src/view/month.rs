@@ -42,6 +42,33 @@ const AGENDA_STRIPE_H_PX: f32 = 26.0;
 const TIME_LABEL_COL_W_PX: f32 = 140.0;
 
 pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
+    let mut head = row![]
+        .mirrored(crate::l10n::rtl())
+        .spacing(StrokeToken::Hairline.px());
+    if app.settings.show_week_numbers {
+        head = head.push(week_gutter_cell(String::new()));
+    }
+    for l in weekday_labels(app.settings.first_day_of_week) {
+        head = head.push(
+            container(enz_text(l).size(TextSize::Caption).tone(TextTone::Muted))
+                .width(Length::Fill)
+                .align_x(Alignment::Center)
+                .padding(Padding::from([SpaceToken::Xs.px(), 0.0])),
+        );
+    }
+
+    column![
+        head,
+        iced::widget::responsive(move |size| month_body(app, size.height))
+    ]
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .into()
+}
+
+fn month_body(app: &AppState, height: f32) -> Element<'_, Message> {
+    use enzui_widgets::calendar::{CalendarCell, layout_calendar_spans_in};
+
     let density = app.content_density();
     let chip_cap = density.month_chips();
     let grid = app.month_grid();
@@ -87,19 +114,20 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
         })
         .collect();
 
-    let mut head = row![]
-        .mirrored(crate::l10n::rtl())
-        .spacing(StrokeToken::Hairline.px());
-    if app.settings.show_week_numbers {
-        head = head.push(week_gutter_cell(String::new()));
-    }
-    for l in weekday_labels(app.settings.first_day_of_week) {
-        head = head.push(
-            container(enz_text(l).size(TextSize::Caption).tone(TextTone::Muted))
-                .width(Length::Fill)
-                .align_x(Alignment::Center)
-                .padding(Padding::from([SpaceToken::Xs.px(), 0.0])),
-        );
+    let cell = CalendarCell {
+        width: 1.0,
+        height: height / 6.0,
+    };
+    let mut free = [cell.height; 42];
+    for segment in layout_calendar_spans_in(&spans, first_visible, cell) {
+        let start = (spans[segment.source].start.to_days() - first_visible.to_days()).max(0);
+        let end = (spans[segment.source].end.to_days() - first_visible.to_days()).min(41);
+        for index in start..=end {
+            let top = segment.rect.y - (index / 7) as f32 * cell.height;
+            if (0.0..cell.height).contains(&top) {
+                free[index as usize] = free[index as usize].min(top);
+            }
+        }
     }
 
     let mut body = column![]
@@ -172,9 +200,19 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
                         container::Style::default()
                     }
                 });
-            inner = inner.push(container(num).align_x(Alignment::End).width(Length::Fill));
+            let available = free[cell_index] - DAY_BOX_PX - 2.0 * SpaceToken::Xxs.px();
+            let line = enzui_theme::text_scale::ui_px(16.0);
+            let rows = (available / line).floor() as usize;
+            let shown = day.events.len().min(rows);
+            let more = day.chip_count - shown;
+            let mut heading = row![].align_y(Alignment::Center);
+            if more > 0 && rows <= shown {
+                heading = heading.push(more_events(date, more));
+            }
+            inner = inner
+                .push(heading.push(container(num).align_x(Alignment::End).width(Length::Fill)));
 
-            for e in &day.events {
+            for e in day.events.iter().take(shown) {
                 let color = e.color(&app.calendars);
                 let id = e.id;
                 let on = e.occurrence_date.unwrap_or(date);
@@ -228,23 +266,8 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
                     .radius(0.0),
                 );
             }
-            let more = day.chip_count - day.events.len();
-            if more > 0 {
-                inner = inner.push(
-                    enz_clickable(
-                        container(
-                            enz_text(crate::l10n::count("calendar-more-count", more))
-                                .size(TextSize::Caption2)
-                                .tone(TextTone::Accent),
-                        )
-                        .padding(Padding::from([0.0, 3.0])),
-                        Message::ShowDayEvents(date),
-                    )
-                    .aria_label(crate::l10n::count("calendar-show-more", more))
-                    .width(Length::Fill)
-                    .min_hit(0.0)
-                    .radius(0.0),
-                );
+            if more > 0 && rows > shown {
+                inner = inner.push(more_events(date, more));
             }
 
             // Cell fills belong to the focusable surface so they cannot obscure hover and focus
@@ -356,10 +379,24 @@ pub(crate) fn month(app: &AppState) -> Element<'_, Message> {
         stack![body, overlay].into()
     };
 
-    column![head, body]
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+    body
+}
+
+fn more_events<'a>(date: enzui_core::civil_date::Date, more: usize) -> Element<'a, Message> {
+    enz_clickable(
+        container(
+            enz_text(crate::l10n::count("calendar-more-count", more))
+                .size(TextSize::Caption2)
+                .tone(TextTone::Accent),
+        )
+        .padding(Padding::from([0.0, 3.0])),
+        Message::ShowDayEvents(date),
+    )
+    .aria_label(crate::l10n::count("calendar-show-more", more))
+    .width(Length::Shrink)
+    .min_hit(0.0)
+    .radius(0.0)
+    .into()
 }
 
 fn week_gutter_cell<'a>(text: String) -> Element<'a, Message> {
