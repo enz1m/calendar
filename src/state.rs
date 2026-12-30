@@ -171,6 +171,15 @@ impl SettingsTab {
 }
 
 impl AppState {
+    pub(crate) fn event_saved(&mut self, title: &str) {
+        if self.view != View::Week {
+            self.publish_toast(
+                crate::l10n::format("Saved “{}”", &[("arg0", title.into())]),
+                ToastTone::Success,
+            );
+        }
+    }
+
     pub(crate) fn publish_toast(&mut self, text: impl Into<String>, tone: ToastTone) {
         self.toasts.push(
             ToastSpec::new(crate::l10n::tr(text.into()))

@@ -154,10 +154,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                 }
                 s.focus = e.date;
                 s.selected = Some(e.id);
-                s.publish_toast(
-                    crate::l10n::format("Saved “{}”", &[("arg0", (e.title).as_str().into())]),
-                    ToastTone::Success,
-                );
+                s.event_saved(&e.title);
                 s.events.push(e);
             }
         }
@@ -464,10 +461,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                     }
                     s.focus = e.date;
                     s.selected = Some(e.id);
-                    s.publish_toast(
-                        crate::l10n::format("Saved “{}”", &[("arg0", (e.title).as_str().into())]),
-                        ToastTone::Success,
-                    );
+                    s.event_saved(&e.title);
                 }
             }
         }
