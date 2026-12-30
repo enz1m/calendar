@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.40
+
+- The first window uses your chosen light or dark colors immediately. The app also redraws more reliably with software rendering.
+
 ## 0.1.39
 
 - Choose a name and color for a new calendar, repeat events on selected weekdays and follow a second time zone.
