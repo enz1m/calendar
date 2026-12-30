@@ -55,6 +55,7 @@ pub(crate) enum Message {
         minute: i32,
         at: iced::Point,
     },
+    FocusQuickAddTitle,
     QuickAddTitle(String),
     #[cfg(feature = "center")]
     QuickAddDuration(i32),
@@ -222,6 +223,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::OpenOccurrenceEditor { .. } => "OpenOccurrenceEditor",
             Self::OpenDetails { .. } => "OpenDetails",
             Self::OpenQuickAdd { .. } => "OpenQuickAdd",
+            Self::FocusQuickAddTitle => "FocusQuickAddTitle",
             Self::QuickAddTitle(..) => "QuickAddTitle",
             #[cfg(feature = "center")]
             Self::QuickAddDuration(..) => "QuickAddDuration",

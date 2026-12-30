@@ -9,7 +9,13 @@ pub(crate) fn popover(app: &AppState) -> Option<(iced::Point, Element<'_, Messag
             let e = app.event(*id)?;
             Some((*at, details_popover(app, e, *on)))
         }
-        Overlay::QuickAdd(q) => Some((q.at, quick_add_popover(app, &q.draft))),
+        // The second press of a double click lands on the new card's padding.
+        Overlay::QuickAdd(q) => Some((
+            q.at,
+            iced::widget::mouse_area(quick_add_popover(app, &q.draft))
+                .on_press(Message::FocusQuickAddTitle)
+                .into(),
+        )),
         _ => None,
     }
 }

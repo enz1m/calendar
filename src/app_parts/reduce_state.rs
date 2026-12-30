@@ -103,6 +103,10 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
             return iced::widget::operation::focus(view::overlay::quick_add_title_id());
         }
 
+        Message::FocusQuickAddTitle => {
+            return iced::widget::operation::focus(view::overlay::quick_add_title_id());
+        }
+
         Message::QuickAddTitle(v) => {
             if let Overlay::QuickAdd(q) = &mut s.overlay {
                 q.draft.title = v;
