@@ -114,7 +114,9 @@ pub(crate) fn blocks_for_dates(
                     column_offset,
                     new_start_minute,
                     ..
-                }) if id == moving => crate::translate_move(&mut e, column_offset, new_start_minute),
+                }) if id == moving => {
+                    crate::translate_move(&mut e, column_offset, new_start_minute);
+                }
                 Some(ScheduleProposal::Resize {
                     id: resizing,
                     new_end_minute,
