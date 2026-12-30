@@ -81,6 +81,7 @@ pub(crate) struct AppState {
     )>,
     pub menu: enzui_widgets::context_menu_host::ContextMenu<MenuTarget, crate::Message>,
     pub selected: Option<u64>,
+    pub schedule_preview: Option<enzui_core::schedule::ScheduleProposal>,
     pub editing_occurrence: Option<Date>,
     pub pending_recurrence_edit: Option<Event>,
     /// The form as it opened, to tell whether anything was changed.
@@ -421,6 +422,7 @@ impl AppState {
             overlay_focus: None,
             menu: enzui_widgets::context_menu_host::ContextMenu::new(),
             selected: None,
+            schedule_preview: None,
             editing_occurrence: None,
             pending_recurrence_edit: None,
             editor_original: None,

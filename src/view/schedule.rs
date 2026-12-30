@@ -102,19 +102,34 @@ pub(crate) fn blocks_for_dates(
 ) -> Vec<ScheduleBlock> {
     let mut blocks = Vec::new();
     if let (Some(first), Some(last)) = (dates.first().copied(), dates.last().copied()) {
-        for e in app.events_intersecting(first, last) {
+        for mut e in app.events_intersecting(first, last) {
+            let Some(key) = app.schedule_block_id(e.id, e.occurrence_key()) else {
+                continue;
+            };
+            let id = EventId(key);
+            use enzui_core::schedule::ScheduleProposal;
+            match app.schedule_preview {
+                Some(ScheduleProposal::Move {
+                    id: moving,
+                    column_offset,
+                    new_start_minute,
+                    ..
+                }) if id == moving => crate::translate_move(&mut e, column_offset, new_start_minute),
+                Some(ScheduleProposal::Resize {
+                    id: resizing,
+                    new_end_minute,
+                    ..
+                }) if id == resizing => {
+                    e.end_minute = crate::model::MinuteOfDay::new(new_end_minute);
+                }
+                _ => {}
+            }
             let visible_start = e.date.max(first);
             let visible_end = e.end_date.min(last);
             let start_col =
                 usize::try_from(visible_start.to_days() - first.to_days()).unwrap_or_default();
             let end_col =
                 usize::try_from(visible_end.to_days() - first.to_days()).unwrap_or(start_col);
-            // Occurrence keys use the start date rather than continuation dates to avoid duplicate
-            // announcements.
-            let Some(key) = app.schedule_block_id(e.id, e.occurrence_key()) else {
-                continue;
-            };
-            let id = EventId(key);
             let color = e.color(&app.calendars);
             let selected = app.selected == Some(e.id);
             let spans_days = start_col != end_col || e.date != e.end_date;

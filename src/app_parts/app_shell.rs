@@ -323,6 +323,20 @@ impl App {
     pub(crate) fn update(&mut self, message: Message) -> Task<Message> {
         // Crash breadcrumbs contain message kinds only, before any early return.
         enzui_core::crash_report::observe(&message);
+        match &message {
+            Message::Schedule(SchedEvent::Previewing(proposal)) => {
+                self.state.schedule_preview = Some(*proposal);
+                return Task::none();
+            }
+            Message::ClearSchedulePreview => {
+                self.state.schedule_preview = None;
+                return Task::none();
+            }
+            Message::Schedule(SchedEvent::Proposal(_)) | Message::WindowResized(..) => {
+                self.state.schedule_preview = None;
+            }
+            _ => {}
+        }
         let occurrence_ids = std::sync::Arc::clone(&self.state.occurrence_ids);
         let previous_import_context = (
             std::mem::discriminant(&self.state.overlay),

@@ -425,7 +425,6 @@ impl App {
                 }
             }
             SchedEvent::Proposal(p) => self.apply_proposal(p, &dates),
-            // Drag previews do not mutate stored events so Escape can cancel without rollback.
             SchedEvent::Previewing(_) | SchedEvent::Scrolled(_) => {}
             SchedEvent::ContextRequested { hit, at } => {
                 use enzui_widgets::schedule::ScheduleHit;

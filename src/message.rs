@@ -35,6 +35,7 @@ pub(crate) enum Message {
     },
 
     Schedule(ScheduleWidgetEvent),
+    ClearSchedulePreview,
 
     ToggleCalendar(String),
     SidebarState(enzui_widgets::nav_split::NavSplitState),
@@ -216,6 +217,7 @@ impl enzui_core::crash_report::MessageKind for Message {
             Self::ShowDayEvents(..) => "ShowDayEvents",
             Self::MonthDayPressed { .. } => "MonthDayPressed",
             Self::Schedule(..) => "Schedule",
+            Self::ClearSchedulePreview => "ClearSchedulePreview",
             Self::ToggleCalendar(..) => "ToggleCalendar",
             Self::SidebarState(..) => "SidebarState",
             Self::DismissSidebar => "DismissSidebar",

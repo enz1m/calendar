@@ -277,6 +277,12 @@ pub(super) fn classify_event(event: &iced::Event, status: iced::event::Status) -
         iced::Event::Window(iced::window::Event::Resized(size)) => {
             Some(Message::WindowResized(size.width, size.height))
         }
+        iced::Event::Window(iced::window::Event::Unfocused)
+        | iced::Event::Touch(iced::touch::Event::FingerLost { .. })
+        | iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+            key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+            ..
+        }) => Some(Message::ClearSchedulePreview),
         // Captured keys belong to the focused widget and cannot trigger application shortcuts.
         iced::Event::Keyboard(key_event) if !captured => {
             shortcuts::dispatch(key_event).map(Message::Shortcut)
