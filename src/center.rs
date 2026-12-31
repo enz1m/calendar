@@ -2,7 +2,8 @@
 
 use enzui_agent::center::{
     AppFunction, AppFunctionRegistry, AppMetadata, CenterFailure, CenterHost, CenterOutcome,
-    CenterProvision, CenterTurn, ConnectorEvent, ConsentScope, FunctionRisk, FunctionSpec,
+    CenterProvision, CenterTurn, ConnectorEvent, ConsentScope, FunctionRisk, FunctionSpec, LOADING,
+    Subject, SubjectLabel,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -20,6 +21,7 @@ pub(crate) enum CenterCall {
     UpdateEvent(UpdateArgs),
     DeleteEvent(DeleteArgs),
     GoToDate { date: String },
+    Describe(Box<CenterCall>),
 }
 
 #[derive(Deserialize)]
@@ -72,6 +74,8 @@ enum Which {
 }
 
 const ALL_REPEATS: &str = "all repeats";
+const CHANGE_REPEATS: &str = "Send which=\"all repeats\" to change the whole series. One day can only be changed in Calendar.";
+const DELETE_REPEATS: &str = "Send either match_date with a day it takes place, to remove only that day, or which=\"all repeats\" to remove the whole series.";
 
 /// Says that an event repeats, short enough to be passed on whole.
 fn repeats(title: &str, ways: &str) -> CenterFailure {
@@ -183,7 +187,7 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
     let update = FunctionSpec::new(
         "update_event",
         "Update an event",
-        "Update a calendar event by event_id or match_title+match_date (rename, move, time, location).",
+        "Update a calendar event by event_id or match_title+match_date (rename, move, time, location). A repeating event needs which=\"all repeats\".",
         object(
             json!({
                 "event_id": {"type": "integer", "minimum": 1},
@@ -254,7 +258,7 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
         FunctionRisk::Mutating,
         scopes,
     );
-    AppFunctionRegistry::from_functions(vec![
+    let mut registry = AppFunctionRegistry::from_functions(vec![
         AppFunction::typed(list, |args: RangeArgs| CenterCall::ListEvents {
             from: args.from,
             to: args.to,
@@ -268,7 +272,11 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
         })
         .expect("go_to_date spec"),
     ])
-    .expect("the calendar registry is valid")
+    .expect("the calendar registry is valid");
+    registry
+        .describe_subjects(&["update_event", "delete_event"], CenterCall::Describe)
+        .expect("approval subjects");
+    registry
 }
 
 pub(crate) fn metadata() -> AppMetadata {
@@ -292,6 +300,44 @@ pub(crate) fn parse_date(text: &str) -> Result<Date, CenterFailure> {
     let month: u32 = month.parse().map_err(|_| invalid())?;
     let day: u32 = day.parse().map_err(|_| invalid())?;
     Date::new(year, month, day).ok_or_else(invalid)
+}
+
+/// What an update sets apart from the title and location.
+struct Change {
+    date: Date,
+    time: Option<(i32, i32)>,
+}
+
+impl Change {
+    fn apply(&self, args: &UpdateArgs, existing: &Event, draft: &mut Event) {
+        if let Some(title) = &args.title {
+            draft.title.clone_from(title);
+        }
+        if let Some(location) = &args.location {
+            draft.location.clone_from(location);
+        }
+        draft.date = self.date;
+        if let Some((start, duration)) = self.time {
+            draft.all_day = false;
+            draft.start_minute = MinuteOfDay::new(start);
+            draft.set_duration_minutes(duration);
+        } else {
+            draft.end_date = self.date.add_days(existing.span_days());
+        }
+    }
+}
+
+fn when(event: &Event, format: &enzui_core::time_of_day::TimeFormat) -> String {
+    let day = model::full_date_label(event.date);
+    let time = event.time_label(format);
+    if event.end_date == event.date {
+        format!("{day} · {time}")
+    } else {
+        format!(
+            "{day} · {time} · until {}",
+            model::full_date_label(event.end_date)
+        )
+    }
 }
 
 impl App {
@@ -342,14 +388,79 @@ impl App {
             return Task::none();
         };
         if matches!(self.state.overlay, Overlay::Booting { .. }) {
-            host.fail(call, "unavailable", "the calendar is still starting");
+            host.fail(call, LOADING, "the calendar is still starting; try again");
             return Task::none();
         }
-        let (task, outcome) = self.apply_center_call(request);
+        let (task, outcome) = match call.confirm(|| self.subject(&request)) {
+            Ok(()) => self.apply_center_call(request),
+            Err(failure) => (Task::none(), Err(failure)),
+        };
         if let Some(host) = self.center.as_mut() {
             host.answer(call, outcome);
         }
         task
+    }
+
+    fn subject(&self, request: &CenterCall) -> Result<Subject, CenterFailure> {
+        let format = self.state.time_format();
+        let named = |event: &Event| {
+            let subject = Subject::new(format!("{event:?}")).title(
+                SubjectLabel::Event,
+                &event.title,
+                "No title",
+            );
+            let calendars = &self.state.calendars;
+            match calendars.iter().find(|c| c.id == event.calendar_id) {
+                Some(calendar) => subject.quote(SubjectLabel::Calendar, &calendar.name),
+                None => subject,
+            }
+        };
+        let series = "All repeats, the whole series";
+        match request {
+            CenterCall::DeleteEvent(args) => {
+                let (event, day) = self.delete_target(args)?;
+                let shown = match day {
+                    Some(day) => event.occurrence_on(day),
+                    None => event.clone(),
+                };
+                let subject = named(&event).row(SubjectLabel::When, when(&shown, &format));
+                Ok(match (day, event.recurrence) {
+                    (Some(_), _) => {
+                        subject.row(SubjectLabel::Scope, "This day only. The other repeats stay")
+                    }
+                    (None, model::Recurrence::None) => subject,
+                    (None, _) => subject.row(SubjectLabel::Scope, series),
+                })
+            }
+            CenterCall::UpdateEvent(args) => {
+                let (event, shown, change) = self.update_target(args)?;
+                let mut after = shown.clone();
+                change.apply(args, &shown, &mut after);
+                let mut subject = named(&event);
+                let times = (when(&shown, &format), when(&after, &format));
+                if times.0 == times.1 {
+                    subject = subject.row(SubjectLabel::When, times.0.clone());
+                }
+                if event.recurrence != model::Recurrence::None {
+                    subject = subject.row(SubjectLabel::Scope, series);
+                }
+                if after.title != event.title {
+                    subject = subject.quote(SubjectLabel::NewTitle, after.title);
+                }
+                if times.0 != times.1 {
+                    subject = subject
+                        .row(SubjectLabel::TimeNow, times.0)
+                        .row(SubjectLabel::TimeAfter, times.1);
+                }
+                if after.location != event.location {
+                    subject = subject
+                        .title(SubjectLabel::PlaceNow, &event.location, "No place")
+                        .title(SubjectLabel::PlaceAfter, &after.location, "No place");
+                }
+                Ok(subject)
+            }
+            _ => Err(CenterFailure::new("not_found", "no such item")),
+        }
     }
 
     fn apply_center_call(&mut self, request: CenterCall) -> (Task<Message>, CenterOutcome) {
@@ -373,6 +484,10 @@ impl App {
             );
         }
         match request {
+            CenterCall::Describe(call) => (
+                Task::none(),
+                self.subject(&call).map(|subject| subject.answer()),
+            ),
             CenterCall::ListEvents { from, to } => {
                 (Task::none(), self.list_center_events(&from, &to))
             }
@@ -557,7 +672,8 @@ impl App {
         }
     }
 
-    fn update_center_event(&mut self, args: UpdateArgs) -> (Task<Message>, CenterOutcome) {
+    /// The event a call changes, the times the person sees for it, and the change.
+    fn update_target(&self, args: &UpdateArgs) -> Result<(Event, Event, Change), CenterFailure> {
         if args.title.is_none()
             && args.date.is_none()
             && args.start.is_none()
@@ -565,74 +681,48 @@ impl App {
             && args.duration_minutes.is_none()
             && args.location.is_none()
         {
-            return (
-                Task::none(),
-                Err(CenterFailure::new(
-                    "invalid_arguments",
-                    "provide at least one field to update (title, date, start, end, duration_minutes, or location)",
-                )),
-            );
+            return Err(CenterFailure::new(
+                "invalid_arguments",
+                "provide at least one field to update (title, date, start, end, duration_minutes, or location)",
+            ));
         }
         if args.end.is_some() && args.duration_minutes.is_some() {
-            return (
-                Task::none(),
-                Err(CenterFailure::new(
-                    "invalid_arguments",
-                    "provide at most one of end or duration_minutes",
-                )),
-            );
+            return Err(CenterFailure::new(
+                "invalid_arguments",
+                "provide at most one of end or duration_minutes",
+            ));
         }
         if let Some(ref title) = args.title
             && title.trim().is_empty()
         {
-            return (
-                Task::none(),
-                Err(CenterFailure::new(
-                    "invalid_arguments",
-                    "event title cannot be empty",
-                )),
-            );
+            return Err(CenterFailure::new(
+                "invalid_arguments",
+                "event title cannot be empty",
+            ));
         }
-        let (id, _) = match self.resolve_event_id(
+        let (id, _) = self.resolve_event_id(
             args.event_id,
             args.match_title.as_deref(),
             args.match_date.as_deref(),
-        ) {
-            Ok(resolved) => resolved,
-            Err(failure) => return (Task::none(), Err(failure)),
-        };
+        )?;
         let Some(existing) = self.state.event(id).cloned() else {
-            return (
-                Task::none(),
-                Err(CenterFailure::new("not_found", "event not found")),
-            );
+            return Err(CenterFailure::new("not_found", "event not found"));
         };
         if args.event_id.is_none() && existing.recurrence != model::Recurrence::None {
-            return (
-                Task::none(),
-                Err(CenterFailure::new(
-                    "ambiguous",
-                    "recurring series cannot be edited by title match; pass event_id or edit in Calendar",
-                )),
-            );
+            return Err(CenterFailure::new(
+                "ambiguous",
+                "recurring series cannot be edited by title match; pass event_id or edit in Calendar",
+            ));
         }
         if existing.recurrence != model::Recurrence::None && args.which.is_none() {
-            return (
-                Task::none(),
-                Err(repeats(
-                    &existing.title,
-                    "Send which=\"all repeats\" to change the whole series. One day can only be changed in Calendar.",
-                )),
-            );
+            return Err(repeats(&existing.title, CHANGE_REPEATS));
         }
-        let new_date = match args.date.as_deref().map(parse_date).transpose() {
-            Ok(Some(d)) => d,
-            Ok(None) => existing.date,
-            Err(failure) => return (Task::none(), Err(failure)),
-        };
+        let shown = existing.clone();
+        let date = args.date.as_deref().map(parse_date).transpose()?;
+        let date = date.unwrap_or(shown.date);
         let time_changed =
             args.start.is_some() || args.end.is_some() || args.duration_minutes.is_some();
-        let time_update = if time_changed {
+        let time = if time_changed {
             let time_invalid = || {
                 CenterFailure::new(
                     "invalid_arguments",
@@ -642,34 +732,41 @@ impl App {
             let new_start = match args.start.as_deref() {
                 Some(s) => match local_minute(s) {
                     Some(m) => m,
-                    None => return (Task::none(), Err(time_invalid())),
+                    None => return Err(time_invalid()),
                 },
-                None => existing.start_minute.get(),
+                None => shown.start_minute.get(),
             };
-            let fallback_duration = if existing.all_day {
+            let fallback_duration = if shown.all_day {
                 60
             } else {
-                existing.duration_minutes().clamp(15, 1440)
+                shown.duration_minutes().clamp(15, 1440)
             };
             let new_duration = match (&args.end, args.duration_minutes) {
                 (Some(end_str), None) => match local_minute(end_str) {
                     Some(end_min) => end_min - new_start,
-                    None => return (Task::none(), Err(time_invalid())),
+                    None => return Err(time_invalid()),
                 },
                 (None, Some(mins)) => mins,
                 (None, None) => fallback_duration,
-                (Some(_), Some(_)) => return (Task::none(), Err(time_invalid())),
+                (Some(_), Some(_)) => return Err(time_invalid()),
             };
             if !(15..=1440).contains(&new_duration) {
-                return (Task::none(), Err(time_invalid()));
+                return Err(time_invalid());
             }
             Some((new_start, new_duration))
         } else {
             None
         };
+        Ok((existing, shown, Change { date, time }))
+    }
 
+    fn update_center_event(&mut self, args: UpdateArgs) -> (Task<Message>, CenterOutcome) {
+        let (existing, shown, change) = match self.update_target(&args) {
+            Ok(target) => target,
+            Err(failure) => return (Task::none(), Err(failure)),
+        };
+        let id = existing.id;
         let mut tasks = vec![self.update(Message::OpenEditor(id))];
-        self.state.editing_occurrence = None;
         let Overlay::Editor(draft) = &mut self.state.overlay else {
             return (
                 Task::batch(tasks),
@@ -679,20 +776,8 @@ impl App {
                 )),
             );
         };
-        if let Some(title) = args.title {
-            draft.title = title;
-        }
-        if let Some(location) = args.location {
-            draft.location = location;
-        }
-        draft.date = new_date;
-        if let Some((new_start, new_duration)) = time_update {
-            draft.all_day = false;
-            draft.start_minute = MinuteOfDay::new(new_start);
-            draft.set_duration_minutes(new_duration);
-        } else {
-            draft.end_date = new_date.add_days(existing.span_days());
-        }
+        **draft = shown.clone();
+        change.apply(&args, &shown, draft);
         tasks.push(self.update(Message::SaveEvent));
         if !matches!(self.state.overlay, Overlay::None) {
             self.state.overlay = Overlay::None;
@@ -722,34 +807,39 @@ impl App {
         (Task::batch(tasks), outcome)
     }
 
-    fn delete_center_event(&mut self, args: DeleteArgs) -> (Task<Message>, CenterOutcome) {
-        let (id, matched_date) = match self.resolve_event_id(
+    /// The event a call deletes, and the one day of it when only that day goes.
+    fn delete_target(&self, args: &DeleteArgs) -> Result<(Event, Option<Date>), CenterFailure> {
+        let (id, matched_date) = self.resolve_event_id(
             args.event_id,
             args.match_title.as_deref(),
             args.match_date.as_deref(),
-        ) {
-            Ok(resolved) => resolved,
+        )?;
+        let existing = self
+            .state
+            .event(id)
+            .cloned()
+            .ok_or_else(|| CenterFailure::new("not_found", "event not found"))?;
+        if existing.recurrence == model::Recurrence::None
+            || (args.which.is_some() && matched_date.is_none())
+        {
+            return Ok((existing, None));
+        }
+        let day = matched_date.filter(|day| args.which.is_none() && existing.occurs_on(*day));
+        match day {
+            Some(_) => Ok((existing, day)),
+            None => Err(repeats(&existing.title, DELETE_REPEATS)),
+        }
+    }
+
+    fn delete_center_event(&mut self, args: DeleteArgs) -> (Task<Message>, CenterOutcome) {
+        let (existing, day) = match self.delete_target(&args) {
+            Ok(target) => target,
             Err(failure) => return (Task::none(), Err(failure)),
         };
-        let Some(existing) = self.state.event(id).cloned() else {
-            return (
-                Task::none(),
-                Err(CenterFailure::new("not_found", "event not found")),
-            );
-        };
+        let id = existing.id;
         let title = existing.title.clone();
         let recurring = existing.recurrence != model::Recurrence::None;
-        if recurring && (args.which.is_none() || matched_date.is_some()) {
-            let occurrence = matched_date.filter(|d| existing.occurs_on(*d));
-            let Some(occurrence) = occurrence.filter(|_| args.which.is_none()) else {
-                return (
-                    Task::none(),
-                    Err(repeats(
-                        &title,
-                        "Send either match_date with a day it takes place, to remove only that day, or which=\"all repeats\" to remove the whole series.",
-                    )),
-                );
-            };
+        if let Some(occurrence) = day {
             let t1 = self.update(Message::DeleteOccurrence { id, on: occurrence });
             let t2 = self.update(Message::RecurrenceChoiceThis);
             let removed = self
@@ -1002,5 +1092,40 @@ mod tests {
             (&all.expect("all")["which"], kept),
             (&json!("all repeats"), None)
         );
+    }
+
+    #[test]
+    fn a_delete_is_described_as_one_day_or_all_repeats_and_goes_stale() {
+        let dir = crate::support::TempDir::new("calendar-center-subject");
+        let day = Date::new(2027, 1, 8).expect("valid date");
+        let mut app = App::start(boot_at(&dir.state_file(), day, 0, FirstRun::Empty)).0;
+        let create = json!({"title": "Yoga", "date": day.to_string(), "start": "18:00"});
+        let created = app
+            .apply_center_call(CenterCall::CreateEvent(
+                serde_json::from_value(create).expect("create"),
+            ))
+            .1
+            .expect("created");
+        let id = created["event_id"].as_u64().expect("id");
+        app.state.event_mut(id).expect("event").recurrence = model::Recurrence::Weekly;
+        let ask = |app: &App, args: Value| {
+            let args = serde_json::from_value(args).expect("arguments");
+            app.subject(&CenterCall::DeleteEvent(args))
+        };
+        let week = day.add_days(7);
+        let one = json!({"event_id": id, "match_date": week.to_string()});
+        let all = json!({"event_id": id, "which": "all repeats"});
+        let one_day = ask(&app, one).expect("one day");
+        let rows = one_day.answer()["rows"].to_string();
+        for part in ["Yoga", &model::full_date_label(week), "This day only"] {
+            assert!(rows.contains(part), "{rows}");
+        }
+        let series = ask(&app, all.clone()).expect("series");
+        assert!(series.answer()["rows"].to_string().contains("All repeats"));
+        assert_ne!(one_day.version(), series.version());
+
+        app.state.event_mut(id).expect("event").notes = "Bring a mat".into();
+        let now = ask(&app, all).expect("series");
+        assert!(now.confirm(Some(&series.version())).is_err());
     }
 }
