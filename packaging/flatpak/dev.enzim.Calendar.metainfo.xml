@@ -26,6 +26,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.42" date="2026-12-31">
+      <description><p>The Assistant shows which event it wants to change and asks which days you mean before it changes a repeating event. Repeating events keep their time zone.</p></description>
+    </release>
     <release version="0.1.41" date="2026-12-30">
       <description><p>Preview moves and resizes while dragging events. Saved events stay visible in the week view.</p></description>
     </release>

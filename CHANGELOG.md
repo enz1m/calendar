@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.42
+
+- The Assistant shows which event it wants to change and asks which days you mean before it changes a repeating event. Repeating events keep their time zone.
+
 ## 0.1.41
 
 - Preview moves and resizes while dragging events. Saved events stay visible in the week view.
