@@ -327,6 +327,13 @@ impl Change {
     }
 }
 
+/// The first day of a series kept in another time zone, whose stored times are
+/// not the ones the person sees.
+fn first_day(event: &Event) -> Option<Date> {
+    event.series_zone.as_ref()?;
+    event.next_occurrence(event.date)
+}
+
 fn when(event: &Event, format: &enzui_core::time_of_day::TimeFormat) -> String {
     let day = model::full_date_label(event.date);
     let time = event.time_label(format);
@@ -419,7 +426,7 @@ impl App {
         match request {
             CenterCall::DeleteEvent(args) => {
                 let (event, day) = self.delete_target(args)?;
-                let shown = match day {
+                let shown = match day.or_else(|| first_day(&event)) {
                     Some(day) => event.occurrence_on(day),
                     None => event.clone(),
                 };
@@ -717,7 +724,8 @@ impl App {
         if existing.recurrence != model::Recurrence::None && args.which.is_none() {
             return Err(repeats(&existing.title, CHANGE_REPEATS));
         }
-        let shown = existing.clone();
+        let shown = first_day(&existing)
+            .map_or_else(|| existing.clone(), |day| existing.occurrence_on(day));
         let date = args.date.as_deref().map(parse_date).transpose()?;
         let date = date.unwrap_or(shown.date);
         let time_changed =
@@ -767,6 +775,7 @@ impl App {
         };
         let id = existing.id;
         let mut tasks = vec![self.update(Message::OpenEditor(id))];
+        self.state.editing_occurrence = first_day(&existing);
         let Overlay::Editor(draft) = &mut self.state.overlay else {
             return (
                 Task::batch(tasks),
@@ -779,6 +788,10 @@ impl App {
         **draft = shown.clone();
         change.apply(&args, &shown, draft);
         tasks.push(self.update(Message::SaveEvent));
+        // A series in another time zone is only converted back to it by this choice.
+        if matches!(self.state.overlay, Overlay::RecurrencePrompt(_)) {
+            tasks.push(self.update(Message::RecurrenceChoiceAll));
+        }
         if !matches!(self.state.overlay, Overlay::None) {
             self.state.overlay = Overlay::None;
             self.state.pending_recurrence_edit = None;
@@ -1127,5 +1140,36 @@ mod tests {
         app.state.event_mut(id).expect("event").notes = "Bring a mat".into();
         let now = ask(&app, all).expect("series");
         assert!(now.confirm(Some(&series.version())).is_err());
+    }
+
+    #[test]
+    fn renaming_a_series_from_another_time_zone_keeps_its_zone_and_times() {
+        let dir = crate::support::TempDir::new("calendar-center-zone");
+        let day = Date::new(2026, 10, 20).expect("valid date");
+        let mut app = App::start(boot_at(&dir.state_file(), day, 0, FirstRun::Empty)).0;
+        let mut series = crate::ics::parse_ics_in(
+            include_str!("../tests/fixtures/ics/google-budapest-weekly.ics"),
+            &app.state.calendars[0].id,
+            &crate::ics::Zone::Utc,
+        )
+        .expect("fixture")
+        .events
+        .remove(0);
+        series.id = 70;
+        assert!(series.series_zone.is_some());
+        app.state.events.push(series.clone());
+        app.state.next_id = 71;
+        let rename = |title: &str| {
+            let args = json!({"event_id": 70, "title": title, "which": "all repeats"});
+            CenterCall::UpdateEvent(serde_json::from_value(args).expect("arguments"))
+        };
+        let asked = app.subject(&rename("Standup")).expect("described").answer();
+        assert!(!asked["rows"].to_string().contains("time_"), "{asked}");
+        app.apply_center_call(rename("Standup")).1.expect("renamed");
+        let expected = Event {
+            title: "Standup".into(),
+            ..series
+        };
+        assert_eq!(app.state.event(70), Some(&expected));
     }
 }
