@@ -52,6 +52,7 @@ pub(crate) struct UpdateArgs {
     end: Option<String>,
     duration_minutes: Option<i32>,
     location: Option<String>,
+    which: Option<Which>,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -60,6 +61,22 @@ pub(crate) struct DeleteArgs {
     event_id: Option<u64>,
     match_title: Option<String>,
     match_date: Option<String>,
+    which: Option<Which>,
+}
+
+/// Has to be said for a recurring event. The person reads these words in the question.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+enum Which {
+    #[serde(rename = "all repeats")]
+    AllRepeats,
+}
+
+const ALL_REPEATS: &str = "all repeats";
+
+/// Says that an event repeats, short enough to be passed on whole.
+fn repeats(title: &str, ways: &str) -> CenterFailure {
+    let title: String = title.chars().take(60).collect();
+    CenterFailure::new("ambiguous", format!("\"{title}\" repeats. {ways}"))
 }
 
 fn local_minute(value: &str) -> Option<i32> {
@@ -126,6 +143,7 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
                     "location": {"type": "string"},
                     "date": {"type": "string"},
                     "end_date": date_schema(),
+                    "repeats": {"type": "boolean"},
                     "all_day": {"type": "boolean"},
                     "start_minute": {"type": "integer"},
                     "end_minute": {"type": "integer"}
@@ -176,7 +194,8 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
                 "start": time,
                 "end": time,
                 "duration_minutes": {"type": "integer", "minimum": 15, "maximum": 1440},
-                "location": {"type": "string", "maxLength": 500}
+                "location": {"type": "string", "maxLength": 500},
+                "which": {"type": "string", "enum": [ALL_REPEATS]}
             }),
             &[],
         ),
@@ -204,12 +223,13 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
     let delete = FunctionSpec::new(
         "delete_event",
         "Delete an event",
-        "Delete a calendar event by event_id or match_title+match_date.",
+        "Delete a calendar event by event_id or match_title+match_date. For a repeating event, match_date removes that day.",
         object(
             json!({
                 "event_id": {"type": "integer", "minimum": 1},
                 "match_title": {"type": "string", "minLength": 1, "maxLength": 200},
-                "match_date": date_schema()
+                "match_date": date_schema(),
+                "which": {"type": "string", "enum": [ALL_REPEATS]}
             }),
             &[],
         ),
@@ -217,7 +237,8 @@ pub(crate) fn registry() -> AppFunctionRegistry<CenterCall> {
             json!({
                 "deleted_event_id": {"type": "integer"},
                 "title": {"type": "string"},
-                "date": {"type": "string"}
+                "date": {"type": "string"},
+                "which": {"type": "string"}
             }),
             &["deleted_event_id", "title", "date"],
         ),
@@ -460,7 +481,7 @@ impl App {
             .into_iter()
             .take(LIST_LIMIT)
             .map(|(event, calendar)| {
-                json!({
+                let mut row = json!({
                     "event_id": event.id,
                     "title": event.title,
                     "calendar": calendar,
@@ -470,7 +491,11 @@ impl App {
                     "all_day": event.all_day,
                     "start_minute": event.start_minute.get(),
                     "end_minute": event.end_minute.get(),
-                })
+                });
+                if event.recurrence != model::Recurrence::None {
+                    row["repeats"] = json!(true);
+                }
+                row
             })
             .collect();
         Ok(json!({ "events": events, "truncated": truncated }))
@@ -591,6 +616,15 @@ impl App {
                 )),
             );
         }
+        if existing.recurrence != model::Recurrence::None && args.which.is_none() {
+            return (
+                Task::none(),
+                Err(repeats(
+                    &existing.title,
+                    "Send which=\"all repeats\" to change the whole series. One day can only be changed in Calendar.",
+                )),
+            );
+        }
         let new_date = match args.date.as_deref().map(parse_date).transpose() {
             Ok(Some(d)) => d,
             Ok(None) => existing.date,
@@ -704,13 +738,15 @@ impl App {
             );
         };
         let title = existing.title.clone();
-        if args.event_id.is_none() && existing.recurrence != model::Recurrence::None {
-            let Some(occurrence) = matched_date.filter(|d| existing.occurs_on(*d)) else {
+        let recurring = existing.recurrence != model::Recurrence::None;
+        if recurring && (args.which.is_none() || matched_date.is_some()) {
+            let occurrence = matched_date.filter(|d| existing.occurs_on(*d));
+            let Some(occurrence) = occurrence.filter(|_| args.which.is_none()) else {
                 return (
                     Task::none(),
-                    Err(CenterFailure::new(
-                        "ambiguous",
-                        "this is a recurring series; pass match_date to remove one occurrence or delete the series in Calendar",
+                    Err(repeats(
+                        &title,
+                        "Send either match_date with a day it takes place, to remove only that day, or which=\"all repeats\" to remove the whole series.",
                     )),
                 );
             };
@@ -725,6 +761,7 @@ impl App {
                     "deleted_event_id": id,
                     "title": title,
                     "date": occurrence.to_string(),
+                    "which": "this day only",
                 }))
             } else {
                 Err(CenterFailure::new(
@@ -737,11 +774,11 @@ impl App {
         let date = existing.date.to_string();
         let task = self.update(Message::DeleteEvent(id));
         let outcome = if self.state.event(id).is_none() {
-            Ok(json!({
-                "deleted_event_id": id,
-                "title": title,
-                "date": date,
-            }))
+            let mut deleted = json!({"deleted_event_id": id, "title": title, "date": date});
+            if recurring {
+                deleted["which"] = json!(ALL_REPEATS);
+            }
+            Ok(deleted)
         } else {
             Err(CenterFailure::new(
                 "unavailable",
@@ -913,5 +950,57 @@ mod tests {
             .expect("deleted2");
         assert_eq!(del2["deleted_event_id"], id2);
         assert!(app.state.event(id2).is_none());
+    }
+
+    #[test]
+    fn a_repeating_event_needs_a_day_or_all_repeats() {
+        let dir = crate::support::TempDir::new("calendar-center-series");
+        let day = Date::new(2027, 1, 8).expect("valid date");
+        let mut app = App::start(boot_at(&dir.state_file(), day, 0, FirstRun::Empty)).0;
+        let create = json!({"title": "Yoga", "date": day.to_string(), "start": "18:00"});
+        let created = app
+            .apply_center_call(CenterCall::CreateEvent(
+                serde_json::from_value(create).expect("create"),
+            ))
+            .1
+            .expect("created");
+        let id = created["event_id"].as_u64().expect("id");
+        let event = app.state.events.iter_mut().find(|e| e.id == id);
+        event.expect("event").recurrence = model::Recurrence::Weekly;
+        let listed = app
+            .apply_center_call(CenterCall::ListEvents {
+                from: day.to_string(),
+                to: day.to_string(),
+            })
+            .1
+            .expect("listed");
+        assert_eq!(listed["events"][0]["repeats"], true);
+
+        let mut delete = |args: Value| {
+            let args = serde_json::from_value(args).expect("arguments");
+            let outcome = app.apply_center_call(CenterCall::DeleteEvent(args)).1;
+            (outcome, app.state.event(id).map(|e| e.exceptions.len()))
+        };
+        let (other, week) = (day.add_days(1).to_string(), day.add_days(7).to_string());
+        for args in [
+            json!({"event_id": id}),
+            json!({"match_title": "Yoga"}),
+            json!({"event_id": id, "match_date": other}),
+            json!({"event_id": id, "match_date": week, "which": "all repeats"}),
+        ] {
+            let (outcome, kept) = delete(args);
+            let message = outcome.expect_err("refused").message;
+            assert!(message.contains("\"Yoga\" repeats") && message.len() <= 240);
+            assert_eq!(kept, Some(0));
+        }
+        let (one, kept) = delete(json!({"event_id": id, "match_date": week}));
+        let one = one.expect("one day");
+        assert_eq!((&one["date"], kept), (&json!(week), Some(1)));
+        assert_eq!(one["which"], "this day only");
+        let (all, kept) = delete(json!({"event_id": id, "which": "all repeats"}));
+        assert_eq!(
+            (&all.expect("all")["which"], kept),
+            (&json!("all repeats"), None)
+        );
     }
 }
