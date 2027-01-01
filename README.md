@@ -117,3 +117,7 @@ boundaries. See [contributing](CONTRIBUTING.md).
 
 Licensed under [MIT](LICENSE). See [third-party notices](THIRD_PARTY.md) for
 dependency and test-renderer attribution.
+
+## Community
+
+Questions, ideas or something to show? Join the [enzimOS forum](https://forum.enzim.dev).
