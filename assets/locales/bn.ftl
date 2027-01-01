@@ -378,3 +378,4 @@ calendar-unsaved-message = সংরক্ষণ না করলে আপন�
 calendar-invalid-url = একটি ওয়েব ঠিকানা লিখুন, যেমন example.com।
 calendar-invalid-invitees = প্রতিটি অতিথির ইমেল ঠিকানা লিখুন।
 calendar-end-before-start = শেষের সময় শুরুর সময়ের আগে হতে পারে না
+calendar-all-events-would-leave-out-the-date = “এই ইভেন্ট” বা “এই এবং অনুসরণ” বেছে নিন: “সমস্ত ইভেন্ট” বেছে নিলে আপনার বেছে নেওয়া তারিখটি বাদ পড়বে।

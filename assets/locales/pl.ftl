@@ -410,3 +410,4 @@ calendar-place = Miejsce
 calendar-fixed-offset = Stałe przesunięcie
 calendar-follows-local-clock-changes = Uwzględnia lokalne zmiany czasu.
 calendar-show-the-hours-of-another-place-beside-your-own = Pokazuj czas w innym miejscu obok swojego.
+calendar-all-events-would-leave-out-the-date = Wybierz „To wydarzenie” albo „To i kolejne”: opcja „Wszystkie wydarzenia” pominęłaby wybraną datę.

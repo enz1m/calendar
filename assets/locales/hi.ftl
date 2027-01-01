@@ -378,3 +378,4 @@ calendar-unsaved-message = अगर आप इसे नहीं सहेज�
 calendar-invalid-url = वेब पता डालें, जैसे example.com।
 calendar-invalid-invitees = हर अतिथि का ईमेल पता डालें।
 calendar-end-before-start = समाप्ति का समय शुरू होने के समय से पहले नहीं हो सकता
+calendar-all-events-would-leave-out-the-date = “यह घटना” या “यह और अनुसरण” चुनें: “सभी घटनाएँ” चुनने पर आपकी चुनी हुई तारीख छूट जाएगी।

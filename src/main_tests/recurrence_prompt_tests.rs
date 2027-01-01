@@ -105,3 +105,42 @@ fn renaming_a_series_preserves_the_imported_rule() {
     assert_eq!(saved.recurrence_raw.as_deref(), Some(rule));
     assert_eq!(saved.recurrence_interval, 2);
 }
+
+#[test]
+fn moving_every_occurrence_never_drops_the_date_just_chosen() {
+    let (mut app, _) = weekly();
+    let first = Date::new(2027, 1, 28).unwrap();
+    let chosen = Date::new(2027, 3, 1).unwrap();
+    let event = &mut app.state.events[0];
+    (event.date, event.end_date) = (first, first);
+    event.recurrence = Recurrence::Monthly;
+    let before = event.clone();
+    app.step(Message::OpenOccurrenceEditor {
+        id: 1,
+        on: Date::new(2027, 2, 28).unwrap(),
+    });
+    let Overlay::Editor(draft) = &mut app.state.overlay else {
+        panic!("the form is open");
+    };
+    (draft.date, draft.end_date) = (chosen, chosen);
+    app.step(Message::SaveEvent);
+    app.step(Message::RecurrenceChoiceAll);
+    assert_eq!(app.state.event(1), Some(&before));
+    assert!(matches!(&app.state.overlay, Overlay::RecurrencePrompt(p) if p.date_left_out));
+    app.step(Message::RecurrenceChoiceThis);
+    assert!(app.state.events.iter().any(|event| event.occurs_on(chosen)));
+}
+
+#[test]
+fn changing_the_rule_cannot_skip_the_edited_occurrence() {
+    let (mut app, first) = weekly();
+    app.step(Message::OpenOccurrenceEditor {
+        id: 1,
+        on: first.add_days(7),
+    });
+    app.step(Message::EditRecurrence(Recurrence::Monthly));
+    app.step(Message::SaveEvent);
+    app.step(Message::RecurrenceChoiceAll);
+    assert_eq!(app.state.event(1).unwrap().recurrence, Recurrence::Weekly);
+    assert!(matches!(&app.state.overlay, Overlay::RecurrencePrompt(p) if p.date_left_out));
+}

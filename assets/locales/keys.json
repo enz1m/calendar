@@ -312,5 +312,6 @@
   "Place": "calendar-place",
   "Fixed offset": "calendar-fixed-offset",
   "Follows local clock changes.": "calendar-follows-local-clock-changes",
-  "Show the hours of another place beside your own.": "calendar-show-the-hours-of-another-place-beside-your-own"
+  "Show the hours of another place beside your own.": "calendar-show-the-hours-of-another-place-beside-your-own",
+  "Choose This Event or This and Following: All Events would leave out the date you chose.": "calendar-all-events-would-leave-out-the-date"
 }

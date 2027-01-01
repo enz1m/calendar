@@ -390,3 +390,4 @@ calendar-place = Place
 calendar-fixed-offset = Fixed offset
 calendar-follows-local-clock-changes = Follows local clock changes.
 calendar-show-the-hours-of-another-place-beside-your-own = Show the hours of another place beside your own.
+calendar-all-events-would-leave-out-the-date = Choose This Event or This and Following: All Events would leave out the date you chose.

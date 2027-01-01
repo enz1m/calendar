@@ -209,6 +209,7 @@ pub(super) fn stage_recurring_drag_edit(
         occurrence,
         kind: RecurrenceActionKind::Edit,
         title,
+        date_left_out: false,
     }));
 }
 
@@ -358,18 +359,21 @@ pub(super) fn apply_edit_to_following_occurrences(
     state.events.push(draft);
 }
 
+// Returns false and changes nothing when the moved series would skip the date just chosen,
+// such as 1 March in a monthly series that moves from the 28th to the 29th.
 pub(super) fn apply_edit_to_all_occurrences(
     state: &mut AppState,
     pending: &PendingRecurrenceChoice,
     mut draft: Event,
-) {
+) -> bool {
     let Some(original) = state.event(pending.event_id).cloned() else {
-        return;
+        return true;
     };
     let edited_occurrence_date = draft.date;
     store_source_time(&mut draft, &original, pending.occurrence);
     let delta = draft.date.to_days() - pending.occurrence.to_days();
     let span = draft.span_days();
+    let chosen = draft.date;
     draft.id = original.id;
     draft.date = original.date.add_days(delta);
     draft.end_date = draft.date.add_days(span);
@@ -390,6 +394,9 @@ pub(super) fn apply_edit_to_all_occurrences(
             .map(|date| date.add_days(delta))
             .collect();
     }
+    if !draft.occurs_on(chosen) {
+        return false;
+    }
     if let Some(slot) = state
         .events
         .iter_mut()
@@ -406,6 +413,7 @@ pub(super) fn apply_edit_to_all_occurrences(
         ),
         ToastTone::Success,
     );
+    true
 }
 
 pub(super) fn occurrence_ordinal(series: &Event, occurrence: Date) -> Option<u32> {

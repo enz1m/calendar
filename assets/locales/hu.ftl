@@ -378,3 +378,4 @@ calendar-place = Hely
 calendar-fixed-offset = Rögzített eltérés
 calendar-follows-local-clock-changes = Követi a helyi óraátállítást.
 calendar-show-the-hours-of-another-place-beside-your-own = Másik hely ideje a saját mellett.
+calendar-all-events-would-leave-out-the-date = Válassza az „Ez az esemény” vagy az „Ez és a következők” lehetőséget: a „Minden esemény” kihagyná a választott napot.

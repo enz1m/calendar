@@ -378,3 +378,4 @@ calendar-place = Plaats
 calendar-fixed-offset = Vast tijdsverschil
 calendar-follows-local-clock-changes = Volgt lokale tijdswijzigingen.
 calendar-show-the-hours-of-another-place-beside-your-own = Toon de tijd op een andere plek naast je eigen tijd.
+calendar-all-events-would-leave-out-the-date = Kies ‘Deze afspraak’ of ‘Deze en volgende’: bij ‘Alle afspraken’ valt de gekozen datum weg.

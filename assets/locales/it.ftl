@@ -378,3 +378,4 @@ calendar-place = Luogo
 calendar-fixed-offset = Scarto fisso
 calendar-follows-local-clock-changes = Segue i cambi di ora locali.
 calendar-show-the-hours-of-another-place-beside-your-own = Mostra l’ora di un altro luogo accanto alla tua.
+calendar-all-events-would-leave-out-the-date = Scegli «Solo questo evento» o «Questa e le successive»: con «Tutti gli eventi» la data scelta resterebbe esclusa.

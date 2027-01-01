@@ -358,6 +358,7 @@ impl App {
                     occurrence: on,
                     kind: RecurrenceActionKind::Delete,
                     title,
+                    date_left_out: false,
                 }));
             }
             Message::CalendarDialog(event) => return self.calendar_dialog_event(event),

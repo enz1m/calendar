@@ -381,6 +381,7 @@ pub(super) fn apply_startup_overrides(state: &mut AppState) {
                             occurrence: ev.date.add_days(7),
                             kind: state::RecurrenceActionKind::Delete,
                             title: ev.title,
+                            date_left_out: false,
                         },
                     ));
                 }

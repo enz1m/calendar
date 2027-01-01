@@ -328,4 +328,6 @@ pub(crate) struct PendingRecurrenceChoice {
     pub occurrence: Date,
     pub kind: RecurrenceActionKind,
     pub title: String,
+    /// All Events was chosen, but the moved series would not include the edited date.
+    pub date_left_out: bool,
 }

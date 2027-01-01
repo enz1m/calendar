@@ -446,6 +446,7 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
                         occurrence: on,
                         kind: RecurrenceActionKind::Edit,
                         title: e.title.clone(),
+                        date_left_out: false,
                     }));
                 } else {
                     if e.occurrence_date.is_some() {
@@ -554,10 +555,14 @@ pub(super) fn reduce_state(s: &mut AppState, message: Message) -> Task<Message> 
         }
 
         Message::RecurrenceChoiceAll => {
-            if let Overlay::RecurrencePrompt(p) = std::mem::take(&mut s.overlay) {
+            if let Overlay::RecurrencePrompt(mut p) = std::mem::take(&mut s.overlay) {
                 if p.kind == RecurrenceActionKind::Edit {
-                    if let Some(draft) = s.pending_recurrence_edit.take() {
-                        apply_edit_to_all_occurrences(s, &p, draft);
+                    if let Some(draft) = s.pending_recurrence_edit.take()
+                        && !apply_edit_to_all_occurrences(s, &p, draft.clone())
+                    {
+                        p.date_left_out = true;
+                        s.pending_recurrence_edit = Some(draft);
+                        s.overlay = Overlay::RecurrencePrompt(p);
                     }
                 } else {
                     s.delete_event_with_undo(p.event_id, "All occurrences deleted");

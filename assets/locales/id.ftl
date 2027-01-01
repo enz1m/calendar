@@ -378,3 +378,4 @@ calendar-unsaved-message = Jika tidak disimpan, yang Anda ketik akan hilang.
 calendar-invalid-url = Masukkan alamat web, misalnya example.com.
 calendar-invalid-invitees = Masukkan alamat email setiap tamu.
 calendar-end-before-start = Waktu selesai tidak boleh sebelum waktu mulai
+calendar-all-events-would-leave-out-the-date = Pilih “Acara ini” atau “Ini dan Berikut”: “Semua Acara” akan melewatkan tanggal yang Anda pilih.

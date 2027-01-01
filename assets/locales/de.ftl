@@ -387,3 +387,4 @@ calendar-place = Ort
 calendar-fixed-offset = Fester Zeitversatz
 calendar-follows-local-clock-changes = Folgt der Zeitumstellung vor Ort.
 calendar-show-the-hours-of-another-place-beside-your-own = Zeige die Uhrzeit eines anderen Ortes neben der eigenen.
+calendar-all-events-would-leave-out-the-date = Wählen Sie „Diesen Termin“ oder „Diesen und folgende“: Bei „Alle Termine“ würde das gewählte Datum wegfallen.

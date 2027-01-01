@@ -378,3 +378,4 @@ calendar-unsaved-message = 保存しない場合、入力した内容は失わ�
 calendar-invalid-url = example.com などのウェブアドレスを入力してください。
 calendar-invalid-invitees = 各参加者のメールアドレスを入力してください。
 calendar-end-before-start = 終了時刻を開始時刻より前にすることはできません
+calendar-all-events-would-leave-out-the-date = 「このイベント」か「これ以降」を選んでください。「すべてのイベント」では、選んだ日付が含まれなくなります。

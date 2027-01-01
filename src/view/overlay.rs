@@ -372,9 +372,11 @@ fn recurrence_prompt<'a>(p: &'a PendingRecurrenceChoice) -> Element<'a, Message>
     let title = recurrence_prompt_title(p.kind);
     let body = column![
         enz_text(p.title.clone()).size(TextSize::Headline),
-        enz_text(crate::l10n::tr(
+        enz_text(crate::l10n::tr(if p.date_left_out {
+            "Choose This Event or This and Following: All Events would leave out the date you chose."
+        } else {
             "This is a recurring event. What would you like to change?"
-        ))
+        }))
         .size(TextSize::Callout)
         .tone(TextTone::Muted),
         enz_button(crate::l10n::tr("This Event"), Message::RecurrenceChoiceThis)

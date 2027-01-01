@@ -378,3 +378,4 @@ calendar-place = Plats
 calendar-fixed-offset = Fast tidsskillnad
 calendar-follows-local-clock-changes = Följer lokala tidsomställningar.
 calendar-show-the-hours-of-another-place-beside-your-own = Visa tiden på en annan plats bredvid din egen.
+calendar-all-events-would-leave-out-the-date = Välj ”Den här händelsen” eller ”Det här och efterföljande”: med ”Alla händelser” skulle datumet du valde falla bort.

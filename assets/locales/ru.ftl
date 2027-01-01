@@ -378,3 +378,4 @@ calendar-unsaved-message = Если не сохранить, введённые 
 calendar-invalid-url = Введите веб-адрес, например example.com.
 calendar-invalid-invitees = Укажите электронную почту каждого гостя.
 calendar-end-before-start = Окончание не может быть раньше начала
+calendar-all-events-would-leave-out-the-date = Выберите «Это событие» или «Это и следующее»: при выборе «Все события» указанная дата не войдёт в серию.
