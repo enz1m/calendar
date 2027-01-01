@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.43
+
+- Calendar keeps syncing when a server sends a cancelled event. Moving a repeating event keeps the date you chose.
+
 ## 0.1.42
 
 - The Assistant shows which event it wants to change and asks which days you mean before it changes a repeating event. Repeating events keep their time zone.
