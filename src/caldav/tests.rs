@@ -254,3 +254,30 @@ fn deleting_a_series_includes_moved_occurrences_and_undo_restores_them() {
     let (_, restored) = decode(&mut empty(), &body).unwrap();
     assert_eq!(encode(&restored).unwrap(), encode(&state.events).unwrap());
 }
+
+#[test]
+fn a_cancelled_event_on_the_server_disappears_without_stopping_the_sync() {
+    let (code, body) = report("Original", "v2");
+    let cancelled = body.replace("SUMMARY:", "STATUS:CANCELLED\nSUMMARY:");
+    let other = body
+        .replace("/a/s.ics", "/a/other.ics")
+        .replace("UID:one", "UID:two");
+    let (_, other) = other.split_once("<response>").unwrap();
+    let (other, _) = other.split_once("<sync-token>").unwrap();
+    let both = cancelled.replace("<sync-token>", &format!("<response>{other}<sync-token>"));
+
+    let (mut state, mut index) = initial();
+    let mut edited = index.clone();
+    let (result, _) = exchange(vec![(code, both.clone())], &mut state, &mut edited, false);
+    assert_eq!(result, Err(CONFLICT));
+
+    let (mut state, _) = initial();
+    state.events[0].title = "Original".into();
+    let (result, requests) = exchange(vec![(code, both)], &mut state, &mut index, false);
+    result.unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(state.events.len(), 1);
+    assert_eq!(state.events[0].uid.as_deref(), Some("two"));
+    assert_eq!(index.token.as_deref(), Some("v2"));
+    assert_eq!(index.items["one"].etag, "\"v2\"");
+}

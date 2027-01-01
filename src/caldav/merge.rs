@@ -53,7 +53,8 @@ pub(super) fn sync(
     let mut remote = BTreeMap::new();
     for (name, item) in changes.entries {
         if let Some(item) = item {
-            let (uid, events) = decode(&mut scratch, &item.data)?;
+            let (uid, events) = decode(&mut scratch, &item.data)
+                .inspect_err(|_| eprintln!("Calendar: {name} on the server can't be read"))?;
             if remote.insert(uid, (name, item.etag, events)).is_some() {
                 return Err(INVALID);
             }
@@ -75,11 +76,7 @@ pub(super) fn sync(
         {
             return Err(INVALID);
         }
-        let digest = if events.is_empty() {
-            String::new()
-        } else {
-            hash(&encode(&events)?)
-        };
+        let digest = digest(&events)?;
         let old = index.items.get(&uid);
         let dirty = old.is_none_or(|b| b.digest != digest);
         let incoming = remote.remove(&uid);
@@ -88,7 +85,7 @@ pub(super) fn sync(
             if old.is_some() && !changed {
                 return Err("duplicate server UID");
             }
-            let server_digest = hash(&encode(&fresh)?);
+            let server_digest = super::digest(&fresh)?;
             if server_digest == digest
                 || !dirty
                 || old.is_none_or(|b| b.etag != etag || b.name != name)

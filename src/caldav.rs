@@ -47,6 +47,15 @@ fn encode(events: &[Event]) -> Result<String> {
     }
 }
 
+fn digest(events: &[Event]) -> Result<String> {
+    if events.is_empty() {
+        Ok(String::new())
+    } else {
+        Ok(hash(&encode(events)?))
+    }
+}
+
+// A cancelled event that the server keeps has a UID and no events to show.
 fn decode(scratch: &mut AppState, data: &str) -> Result<(String, Vec<Event>)> {
     let (uid, mut events) = decode_ordered(scratch, data)?;
     events.sort_by_key(|e| e.recurrence_id);
@@ -60,13 +69,16 @@ fn decode_ordered(scratch: &mut AppState, data: &str) -> Result<(String, Vec<Eve
     let mut counts = ics_import::ImportCounters::default();
     ics_import::preflight(data, &mut counts).map_err(|_| INVALID)?;
     let parsed = crate::ics::parse_ics(data, ID).map_err(|_| INVALID)?;
-    if !parsed.warnings.is_empty() || parsed.cancelled_events > 0 {
+    if !parsed.warnings.is_empty()
+        || parsed.cancelled_events > 1
+        || parsed.cancelled_uids.len() != parsed.cancelled_events
+    {
         return Err(INVALID);
     }
-    let uid = parsed
-        .events
-        .first()
-        .and_then(|e| e.uid.clone())
+    let cancelled = parsed.cancelled_uids.first().cloned();
+    let uid = cancelled
+        .clone()
+        .or_else(|| parsed.events.first().and_then(|e| e.uid.clone()))
         .ok_or(INVALID)?;
     if parsed.events.iter().any(|e| e.uid.as_ref() != Some(&uid))
         || parsed
@@ -75,6 +87,14 @@ fn decode_ordered(scratch: &mut AppState, data: &str) -> Result<(String, Vec<Eve
             .any(|(id, _)| id != &uid)
     {
         return Err(INVALID);
+    }
+    if cancelled.is_some() {
+        // Cancelling the series takes its changed dates with it.
+        return if parsed.events.iter().all(|e| e.recurrence_id.is_some()) {
+            Ok((uid, Vec::new()))
+        } else {
+            Err(INVALID)
+        };
     }
     // Keep parent lookup bounded to one resource, including detached instances.
     let report = scratch.commit_import(parsed, ID);

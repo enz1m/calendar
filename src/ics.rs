@@ -127,6 +127,8 @@ pub(crate) struct ParsedIcs {
     pub events: Vec<Event>,
     pub cancelled_occurrences: Vec<(String, Date)>,
     pub cancelled_events: usize,
+    // Of the cancelled events, those that are named and whole.
+    pub cancelled_uids: Vec<String>,
     pub recurrence_instants: std::collections::BTreeMap<(String, Date), i64>,
     pub warnings: Vec<String>,
     pub omitted_warnings: usize,
@@ -200,7 +202,15 @@ pub(crate) fn parse_ics_in(
                                 (true, Some(uid), Some(date)) => {
                                     out.cancelled_occurrences.push((uid.clone(), date));
                                 }
-                                (true, ..) => out.cancelled_events += 1,
+                                (true, uid, _) => {
+                                    out.cancelled_events += 1;
+                                    let whole = !unfolded[i + 1..end].iter().any(|line| {
+                                        Prop::parse(line).is_some_and(|p| {
+                                            p.name.eq_ignore_ascii_case("RECURRENCE-ID")
+                                        })
+                                    });
+                                    out.cancelled_uids.extend(uid.clone().filter(|_| whole));
+                                }
                             }
                             for warning in warnings {
                                 out.push_warning(warning);
